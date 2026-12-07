@@ -84,7 +84,7 @@ function wavePts(a, b) {
 }
 function legProgress(l, t) { return t >= l.arrive ? 1 : t <= l.depart ? 0 : (t - l.depart) / (l.arrive - l.depart); }
 // day focus: legs of other days fade, legs of the current branch stay
-function drawLegs(pos, relayout, fastTransform) {
+function drawLegs(pos, relayout, fastTransform, xform) {
   const cur = itemAt(state.t), curDay = dayOf(state.t);
   const ch = chain();
   if (!ch._liveSet) {
@@ -93,6 +93,7 @@ function drawLegs(pos, relayout, fastTransform) {
     ch._liveSet = s;
   }
   const live = ch._liveSet;
+  const k = xform ? xform.k : 1;
   const legMul = clamp(0.76 + Math.log2(Math.max(0.85, cam.s)) * 0.22, 0.76, 1.55);
   for (const l of allLegs()) {
     const E = legEls[l.id], show = live.has(l.id);
@@ -110,9 +111,15 @@ function drawLegs(pos, relayout, fastTransform) {
     }
     const p = legProgress(l, state.t);
     E.p = p;
-    if (!fastTransform) {
-      E.done.setAttribute('stroke-dasharray', `${(E.len * p).toFixed(1)} ${(E.len + 10).toFixed(1)}`);
-      E.done.style.display = p > 0 ? '' : 'none';
+    if (p <= 0) {
+      E.done.style.display = 'none';
+    } else {
+      E.done.style.display = '';
+      if (p >= 0.9999) {
+        E.done.removeAttribute('stroke-dasharray');
+      } else {
+        E.done.setAttribute('stroke-dasharray', `${(E.len * p * k).toFixed(1)} ${(E.len * k + 10).toFixed(1)}`);
+      }
     }
     const sameDay = dayOf(l.depart) === curDay || (cur.type === 'leg' && cur.x.id === l.id);
     E.g.classList.toggle('dim', !sameDay);

@@ -57,14 +57,16 @@ function quadPt(A, C, B, u) {
   return { x, y, ang: (Math.atan2(ty, tx) * 180) / Math.PI };
 }
 
-function renderVessel() {
+function renderVessel(xform) {
   const cur = itemAt(state.t);
   if (cur.type !== 'leg') { if (gBoat.firstChild) gBoat.textContent = ''; return; }
   gBoat.textContent = '';
   const l = cur.x, E = legEls[l.id];
   if (!E || !(E.len > 0) || !E.spts) return;
+  const k = xform ? xform.k : 1, dx = xform ? xform.dx : 0, dy = xform ? xform.dy : 0;
+  const toScr = (q) => (xform ? { x: q.x * k + dx, y: q.y * k + dy, ang: q.ang } : q);
   const dist = E.len * E.p;
-  const pt = sampleLegPt(E, dist);
+  const pt = toScr(sampleLegPt(E, dist));
   let x = pt.x, y = pt.y, ang = pt.ang;
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(ang)) return;
   const dark = paletteAt(state.t).dark > 0.45;
@@ -75,18 +77,18 @@ function renderVessel() {
     x = q.x; y = q.y; ang = q.ang;
   }
   // Glowing comet tail along the last 46 px of traveled path
-  if (dist > 4 && !(l.mode === 'cable' && state.tilt)) {
-    const tailPts = [], steps = 8, startD = Math.max(0, dist - 46);
+  if (dist * k > 4 && !(l.mode === 'cable' && state.tilt)) {
+    const tailPts = [], steps = 8, startD = Math.max(0, dist - 46 / k);
     for (let i = 0; i <= steps; i++) {
-      const q = sampleLegPt(E, startD + ((dist - startD) * i) / steps);
+      const q = toScr(sampleLegPt(E, startD + ((dist - startD) * i) / steps));
       tailPts.push(`${q.x.toFixed(1)} ${q.y.toFixed(1)}`);
     }
     el('path', { class: 'nav-tail' + (wet ? ' wet' : ''), d: 'M' + tailPts.join('L') }, gBoat);
   }
   if (l.mode === 'walk') {
-    for (let k = 1; k <= 3; k++) {
-      const f = sampleLegPt(E, Math.max(0, dist - k * 10));
-      el('circle', { class: 'walk-dot', cx: f.x.toFixed(1), cy: f.y.toFixed(1), r: (3.2 - k * 0.5).toFixed(1), opacity: (0.85 - k * 0.2).toFixed(2) }, gBoat);
+    for (let idx = 1; idx <= 3; idx++) {
+      const f = toScr(sampleLegPt(E, Math.max(0, dist - (idx * 10) / k)));
+      el('circle', { class: 'walk-dot', cx: f.x.toFixed(1), cy: f.y.toFixed(1), r: (3.2 - idx * 0.5).toFixed(1), opacity: (0.85 - idx * 0.2).toFixed(2) }, gBoat);
     }
   }
   // Bold navigation beacon puck (scales harmoniously with zoom)

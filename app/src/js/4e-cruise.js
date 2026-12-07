@@ -182,6 +182,7 @@ function cruiseFrame(now) {
     }
   }
   // Continuous frame-by-frame smooth follow camera (settles cleanly at stops for crisp HiDPI dwell)
+  let camMoved = false;
   if (state.navFollow) {
     if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; }
     const target = cruiseCam();
@@ -192,8 +193,10 @@ function cruiseFrame(now) {
         cy: cam.cy + (target.cy - cam.cy) * k,
         s: Math.exp(Math.log(cam.s) + (Math.log(target.s) - Math.log(cam.s)) * k),
       });
+      camMoved = true;
     }
   }
+  if (!camMoved && typeof drawOverlay === 'function') drawOverlay();
   if (typeof sndUpdate === 'function') sndUpdate(it, state.t);
   renderCruiseHud();
   if (state.t >= END) { cruiseStop(); return; }
@@ -211,6 +214,7 @@ function cruiseStart() {
     gLegs.removeAttribute('transform');
     gLegs.querySelectorAll('.legg.leg-hov').forEach((g) => g.classList.remove('leg-hov'));
   }
+  if (typeof _legsXform !== 'undefined') _legsXform = null;
   camKeyPrev = '';
   if (state.t >= END - 1) setT(START);
   state.tab = 'stop'; state.follow = true; state.navFollow = true; state.selectedPoi = null;

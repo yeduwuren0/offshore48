@@ -1862,7 +1862,7 @@ function wavePts(a, b) {
 }
 function legProgress(l, t) { return t >= l.arrive ? 1 : t <= l.depart ? 0 : (t - l.depart) / (l.arrive - l.depart); }
 // day focus: legs of other days fade, legs of the current branch stay
-function drawLegs(pos, relayout, fastTransform) {
+function drawLegs(pos, relayout, fastTransform, xform) {
   const cur = itemAt(state.t), curDay = dayOf(state.t);
   const ch = chain();
   if (!ch._liveSet) {
@@ -1871,6 +1871,7 @@ function drawLegs(pos, relayout, fastTransform) {
     ch._liveSet = s;
   }
   const live = ch._liveSet;
+  const k = xform ? xform.k : 1;
   const legMul = clamp(0.76 + Math.log2(Math.max(0.85, cam.s)) * 0.22, 0.76, 1.55);
   for (const l of allLegs()) {
     const E = legEls[l.id], show = live.has(l.id);
@@ -1888,9 +1889,15 @@ function drawLegs(pos, relayout, fastTransform) {
     }
     const p = legProgress(l, state.t);
     E.p = p;
-    if (!fastTransform) {
-      E.done.setAttribute('stroke-dasharray', `${(E.len * p).toFixed(1)} ${(E.len + 10).toFixed(1)}`);
-      E.done.style.display = p > 0 ? '' : 'none';
+    if (p <= 0) {
+      E.done.style.display = 'none';
+    } else {
+      E.done.style.display = '';
+      if (p >= 0.9999) {
+        E.done.removeAttribute('stroke-dasharray');
+      } else {
+        E.done.setAttribute('stroke-dasharray', `${(E.len * p * k).toFixed(1)} ${(E.len * k + 10).toFixed(1)}`);
+      }
     }
     const sameDay = dayOf(l.depart) === curDay || (cur.type === 'leg' && cur.x.id === l.id);
     E.g.classList.toggle('dim', !sameDay);
@@ -2247,7 +2254,7 @@ const GEOLBL = [
 function buildGeoLabels() {
   GEOLBL.forEach((L) => { L.g = el('g', null, gGeoL); L.txtEl = el('text', { class: 'geolbl ' + L.cls, 'text-anchor': 'middle' }, L.g); L._lblKey = ''; });
 }
-let camKeyPrev = '', focusPrev = '', posCache = null, branchPrev = '', _settledCam = null, _settledPos = null, _settledKey = '';
+let camKeyPrev = '', focusPrev = '', posCache = null, branchPrev = '', _settledCam = null, _settledPos = null, _settledKey = '', _legsXform = null;
 const _gratPool = [];
 function _setGratLabel(idx, txt, x, y) {
   let tt = _gratPool[idx];
@@ -2299,6 +2306,7 @@ function drawOverlay() {
       const k = cam.s / _settledCam.s;
       const dx = W / 2 - (cam.cx - _settledCam.cx) * cam.s - (W / 2) * k;
       const dy = H / 2 - (cam.cy - _settledCam.cy) * cam.s - (H / 2) * k;
+      _legsXform = { k, dx, dy };
       gLegs.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) scale(${k.toFixed(5)})`);
       const nextPos = {};
       for (const id in _settledPos) {
@@ -2307,6 +2315,8 @@ function drawOverlay() {
       }
       posCache = nextPos;
     } else {
+      fastTransform = false;
+      _legsXform = null;
       gLegs.removeAttribute('transform');
       const minD = mobile() ? (cam.s < 2 ? 20 : 25) : (cam.s < 1.8 ? 20 : cam.s < 4.5 ? 25 : 29);
       posCache = relax([...mapStops().map((s) => s.id), ...nights.map((n) => n.id)], minD);
@@ -2315,16 +2325,23 @@ function drawOverlay() {
       _settledKey = sKey;
     }
   } else if (relayout) {
+    fastTransform = false;
+    _legsXform = null;
     gLegs.removeAttribute('transform');
+    _settledCam = { cx: cam.cx, cy: cam.cy, s: cam.s };
+    _settledPos = posCache;
+    _settledKey = sKey;
+  } else {
+    fastTransform = !!_legsXform;
   }
   const pos = posCache;
-  drawLegs(pos, relayout, fastTransform);
+  drawLegs(pos, relayout, fastTransform, _legsXform);
   paintMarkers(pos, relayout);
   if (typeof drawExplorePois === 'function') drawExplorePois(pos);
   if (typeof drawAtmo === 'function') drawAtmo();
   if (typeof drawRelief === 'function') drawRelief(pos);
   drawSolar();
-  drawBoat();
+  drawBoat(_legsXform);
   if (typeof drawRoommateNotes === 'function') drawRoommateNotes(pos);
   if (typeof drawRuler === 'function') drawRuler();
 }
@@ -2334,16 +2351,18 @@ function requestOverlay() {
   overlayQueued = true;
   requestAnimationFrame(() => { overlayQueued = false; drawOverlay(); });
 }
-function drawBoat() {
-  if (typeof renderVessel === 'function') { renderVessel(); return; }
+function drawBoat(xform) {
+  if (typeof renderVessel === 'function') { renderVessel(xform); return; }
   gBoat.textContent = '';
   const cur = itemAt(state.t);
   if (cur.type !== 'leg') return;
   const E = legEls[cur.x.id];
   if (!(E.len > 0)) return;
   const pt = E.done.getPointAtLength(E.len * E.p);
-  el('circle', { class: 'ring', cx: pt.x, cy: pt.y, r: 10 }, gBoat);
-  el('circle', { cx: pt.x, cy: pt.y, r: 5 }, gBoat);
+  const bx = xform ? pt.x * xform.k + xform.dx : pt.x;
+  const by = xform ? pt.y * xform.k + xform.dy : pt.y;
+  el('circle', { class: 'ring', cx: bx, cy: by, r: 10 }, gBoat);
+  el('circle', { cx: bx, cy: by, r: 5 }, gBoat);
 }
 
 // ---------------------------------------------------------------- sun: compass dial + sunset cone from the current stop
@@ -2605,14 +2624,16 @@ function quadPt(A, C, B, u) {
   return { x, y, ang: (Math.atan2(ty, tx) * 180) / Math.PI };
 }
 
-function renderVessel() {
+function renderVessel(xform) {
   const cur = itemAt(state.t);
   if (cur.type !== 'leg') { if (gBoat.firstChild) gBoat.textContent = ''; return; }
   gBoat.textContent = '';
   const l = cur.x, E = legEls[l.id];
   if (!E || !(E.len > 0) || !E.spts) return;
+  const k = xform ? xform.k : 1, dx = xform ? xform.dx : 0, dy = xform ? xform.dy : 0;
+  const toScr = (q) => (xform ? { x: q.x * k + dx, y: q.y * k + dy, ang: q.ang } : q);
   const dist = E.len * E.p;
-  const pt = sampleLegPt(E, dist);
+  const pt = toScr(sampleLegPt(E, dist));
   let x = pt.x, y = pt.y, ang = pt.ang;
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(ang)) return;
   const dark = paletteAt(state.t).dark > 0.45;
@@ -2623,18 +2644,18 @@ function renderVessel() {
     x = q.x; y = q.y; ang = q.ang;
   }
   // Glowing comet tail along the last 46 px of traveled path
-  if (dist > 4 && !(l.mode === 'cable' && state.tilt)) {
-    const tailPts = [], steps = 8, startD = Math.max(0, dist - 46);
+  if (dist * k > 4 && !(l.mode === 'cable' && state.tilt)) {
+    const tailPts = [], steps = 8, startD = Math.max(0, dist - 46 / k);
     for (let i = 0; i <= steps; i++) {
-      const q = sampleLegPt(E, startD + ((dist - startD) * i) / steps);
+      const q = toScr(sampleLegPt(E, startD + ((dist - startD) * i) / steps));
       tailPts.push(`${q.x.toFixed(1)} ${q.y.toFixed(1)}`);
     }
     el('path', { class: 'nav-tail' + (wet ? ' wet' : ''), d: 'M' + tailPts.join('L') }, gBoat);
   }
   if (l.mode === 'walk') {
-    for (let k = 1; k <= 3; k++) {
-      const f = sampleLegPt(E, Math.max(0, dist - k * 10));
-      el('circle', { class: 'walk-dot', cx: f.x.toFixed(1), cy: f.y.toFixed(1), r: (3.2 - k * 0.5).toFixed(1), opacity: (0.85 - k * 0.2).toFixed(2) }, gBoat);
+    for (let idx = 1; idx <= 3; idx++) {
+      const f = toScr(sampleLegPt(E, Math.max(0, dist - (idx * 10) / k)));
+      el('circle', { class: 'walk-dot', cx: f.x.toFixed(1), cy: f.y.toFixed(1), r: (3.2 - idx * 0.5).toFixed(1), opacity: (0.85 - idx * 0.2).toFixed(2) }, gBoat);
     }
   }
   // Bold navigation beacon puck (scales harmoniously with zoom)
@@ -5365,6 +5386,7 @@ function cruiseFrame(now) {
     }
   }
   // Continuous frame-by-frame smooth follow camera (settles cleanly at stops for crisp HiDPI dwell)
+  let camMoved = false;
   if (state.navFollow) {
     if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; }
     const target = cruiseCam();
@@ -5375,8 +5397,10 @@ function cruiseFrame(now) {
         cy: cam.cy + (target.cy - cam.cy) * k,
         s: Math.exp(Math.log(cam.s) + (Math.log(target.s) - Math.log(cam.s)) * k),
       });
+      camMoved = true;
     }
   }
+  if (!camMoved && typeof drawOverlay === 'function') drawOverlay();
   if (typeof sndUpdate === 'function') sndUpdate(it, state.t);
   renderCruiseHud();
   if (state.t >= END) { cruiseStop(); return; }
@@ -5394,6 +5418,7 @@ function cruiseStart() {
     gLegs.removeAttribute('transform');
     gLegs.querySelectorAll('.legg.leg-hov').forEach((g) => g.classList.remove('leg-hov'));
   }
+  if (typeof _legsXform !== 'undefined') _legsXform = null;
   camKeyPrev = '';
   if (state.t >= END - 1) setT(START);
   state.tab = 'stop'; state.follow = true; state.navFollow = true; state.selectedPoi = null;

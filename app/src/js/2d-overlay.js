@@ -25,7 +25,7 @@ const GEOLBL = [
 function buildGeoLabels() {
   GEOLBL.forEach((L) => { L.g = el('g', null, gGeoL); L.txtEl = el('text', { class: 'geolbl ' + L.cls, 'text-anchor': 'middle' }, L.g); L._lblKey = ''; });
 }
-let camKeyPrev = '', focusPrev = '', posCache = null, branchPrev = '', _settledCam = null, _settledPos = null, _settledKey = '';
+let camKeyPrev = '', focusPrev = '', posCache = null, branchPrev = '', _settledCam = null, _settledPos = null, _settledKey = '', _legsXform = null;
 const _gratPool = [];
 function _setGratLabel(idx, txt, x, y) {
   let tt = _gratPool[idx];
@@ -77,6 +77,7 @@ function drawOverlay() {
       const k = cam.s / _settledCam.s;
       const dx = W / 2 - (cam.cx - _settledCam.cx) * cam.s - (W / 2) * k;
       const dy = H / 2 - (cam.cy - _settledCam.cy) * cam.s - (H / 2) * k;
+      _legsXform = { k, dx, dy };
       gLegs.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) scale(${k.toFixed(5)})`);
       const nextPos = {};
       for (const id in _settledPos) {
@@ -85,6 +86,8 @@ function drawOverlay() {
       }
       posCache = nextPos;
     } else {
+      fastTransform = false;
+      _legsXform = null;
       gLegs.removeAttribute('transform');
       const minD = mobile() ? (cam.s < 2 ? 20 : 25) : (cam.s < 1.8 ? 20 : cam.s < 4.5 ? 25 : 29);
       posCache = relax([...mapStops().map((s) => s.id), ...nights.map((n) => n.id)], minD);
@@ -93,16 +96,23 @@ function drawOverlay() {
       _settledKey = sKey;
     }
   } else if (relayout) {
+    fastTransform = false;
+    _legsXform = null;
     gLegs.removeAttribute('transform');
+    _settledCam = { cx: cam.cx, cy: cam.cy, s: cam.s };
+    _settledPos = posCache;
+    _settledKey = sKey;
+  } else {
+    fastTransform = !!_legsXform;
   }
   const pos = posCache;
-  drawLegs(pos, relayout, fastTransform);
+  drawLegs(pos, relayout, fastTransform, _legsXform);
   paintMarkers(pos, relayout);
   if (typeof drawExplorePois === 'function') drawExplorePois(pos);
   if (typeof drawAtmo === 'function') drawAtmo();
   if (typeof drawRelief === 'function') drawRelief(pos);
   drawSolar();
-  drawBoat();
+  drawBoat(_legsXform);
   if (typeof drawRoommateNotes === 'function') drawRoommateNotes(pos);
   if (typeof drawRuler === 'function') drawRuler();
 }
@@ -112,16 +122,18 @@ function requestOverlay() {
   overlayQueued = true;
   requestAnimationFrame(() => { overlayQueued = false; drawOverlay(); });
 }
-function drawBoat() {
-  if (typeof renderVessel === 'function') { renderVessel(); return; }
+function drawBoat(xform) {
+  if (typeof renderVessel === 'function') { renderVessel(xform); return; }
   gBoat.textContent = '';
   const cur = itemAt(state.t);
   if (cur.type !== 'leg') return;
   const E = legEls[cur.x.id];
   if (!(E.len > 0)) return;
   const pt = E.done.getPointAtLength(E.len * E.p);
-  el('circle', { class: 'ring', cx: pt.x, cy: pt.y, r: 10 }, gBoat);
-  el('circle', { cx: pt.x, cy: pt.y, r: 5 }, gBoat);
+  const bx = xform ? pt.x * xform.k + xform.dx : pt.x;
+  const by = xform ? pt.y * xform.k + xform.dy : pt.y;
+  el('circle', { class: 'ring', cx: bx, cy: by, r: 10 }, gBoat);
+  el('circle', { cx: bx, cy: by, r: 5 }, gBoat);
 }
 
 // ---------------------------------------------------------------- sun: compass dial + sunset cone from the current stop
