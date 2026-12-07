@@ -1608,13 +1608,13 @@ function bearingDeg(lng1, lat1, lng2, lat2) {
   const y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
   return ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
 }
-const _legKmCache = {};
 function legDistanceKm(l) {
   if (!l || !l.coords || l.coords.length < 2) return 0;
-  if (_legKmCache[l.id] != null) return _legKmCache[l.id];
+  if (l._kmCoords === l.coords && l._km != null) return l._km;
   let sum = 0;
   for (let i = 1; i < l.coords.length; i++) sum += haversineKm(l.coords[i - 1][0], l.coords[i - 1][1], l.coords[i][0], l.coords[i][1]);
-  return (_legKmCache[l.id] = sum);
+  l._kmCoords = l.coords;
+  return (l._km = sum);
 }
 function dm(v, pos, neg) {
   const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
@@ -2778,16 +2778,17 @@ function clientToSvgXY(e) {
   const r = wrap.getBoundingClientRect();
   const sx0 = e.clientX - r.left, sy0 = e.clientY - r.top;
   if (!state.tilt) return [sx0, sy0];
-  const d = 1200, ox = W * 0.5, oy = H * 0.58;
-  const rx = (44 * Math.PI) / 180, yaw = ((state.tiltYaw || -5) * Math.PI) / 180;
+  const d = 1200, ox = W * 0.5, oy = H * 0.62;
+  const rx = (36 * Math.PI) / 180, yaw = ((state.tiltYaw != null ? state.tiltYaw : -4) * Math.PI) / 180;
   const sx = sx0 - ox, sy = sy0 - oy;
   const denom = Math.cos(rx) * d + sy * Math.sin(rx);
   if (Math.abs(denom) < 1) return [sx0, sy0];
   const v1 = (sy * d) / denom;
   const z2 = v1 * Math.sin(rx);
   const u1 = (sx * (d - z2)) / d;
+  const u2 = u1 / 1.22, v2 = v1 / 1.22;
   const cy = Math.cos(yaw), syaw = Math.sin(yaw);
-  return [ox + u1 * cy + v1 * syaw, oy - u1 * syaw + v1 * cy];
+  return [ox + u2 * cy + v2 * syaw, oy - u2 * syaw + v2 * cy];
 }
 
 function snapStopAt(sx, sy) {
@@ -4684,11 +4685,12 @@ function costSheet() {
   for (const k of Object.keys(C)) {
     const c = C[k], v = B[sel].by_cat[k];
     let itemsHtml = '';
-    if (state.customChain || modeDiff) {
+    if (state.customChain || modeDiff || state.branch === 'alt') {
       const list = [];
+      const nodeLab = (n) => (!n ? '00' : n.id[0] === 'N' ? (L === 'en' ? 'Night ' : '宿') + n.id.slice(1) : n.no || (n.kind === 'gate' ? '▸' : '00'));
       for (const it of chain()) {
         if (it.type === 'leg' && k === 'transport') {
-          const x = it.x; list.push({ label_zh: `${x.mode_zh} · ${byId[x.from].no || '00'}→${byId[x.to].no || '00'}`, label_en: `${x.mode_en} · ${byId[x.from].no || '00'}→${byId[x.to].no || '00'}`, min: x.cost.min, max: x.cost.max, confidence: x.cost.confidence });
+          const x = it.x; list.push({ label_zh: `${x.mode_zh} · ${nodeLab(byId[x.from])}→${nodeLab(byId[x.to])}`, label_en: `${x.mode_en} · ${nodeLab(byId[x.from])}→${nodeLab(byId[x.to])}`, min: x.cost.min, max: x.cost.max, confidence: x.cost.confidence });
         } else if (it.type === 'night' && k === 'lodging') {
           list.push({ label_zh: `${it.x.name_zh} (${state.party}人)`, label_en: `${it.x.name_en} (${state.party}p)`, min: it.x.cost.min, max: it.x.cost.max, confidence: it.x.cost.confidence });
         } else if (it.type === 'stop' && it.x.kind === 'stop' && !state.skipped.has(it.x.id)) {
@@ -4824,7 +4826,7 @@ function patchLive(it, f) {
   if (chip && f.hours) { const h = statusChip(f); if (chip.dataset.h !== h) { chip.innerHTML = h; chip.dataset.h = h; } }
 }
 let tAnim = null;
-function stopTimeAnim() { if (tAnim) cancelAnimationFrame(tAnim); tAnim = null; }
+function stopTimeAnim() { if (tAnim) cancelAnimationFrame(tAnim); tAnim = null; if (typeof _studioTimer !== 'undefined' && _studioTimer) { clearTimeout(_studioTimer); _studioTimer = 0; } }
 function animateT(target, ms) {
   stopTimeAnim();
   const from = state.t, t0 = performance.now(), dur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms;
@@ -5057,6 +5059,8 @@ function openSheetRefresh() {
     : w === 'postcard' ? postcardSheet()
     : w === 'card' && typeof driverCardSheet === 'function' ? driverCardSheet(state.cardStopId)
     : passSheet();
+  if (w === 'postcard' && typeof renderPostcardCanvas === 'function') renderPostcardCanvas();
+  if (w === 'pass' && typeof paintPassPreview === 'function') paintPassPreview();
 }
 // ---------------------------------------------------------------- launch card (Boarding Pass Stub)
 function renderLaunch() {
@@ -5119,6 +5123,9 @@ function setLang(l) {
   if (typeof renderMapbar === 'function') renderMapbar();
   if (typeof renderDelayPop === 'function') renderDelayPop();
   if (typeof renderFerryDock === 'function') renderFerryDock();
+  if (typeof renderDepPop === 'function') renderDepPop();
+  if (typeof renderLensHud === 'function') renderLensHud();
+  if (typeof renderStampBar === 'function') renderStampBar();
   lastDrawerKey = ''; camKeyPrev = ''; setT(state.t); $('#drawer').scrollTop = sc;
   if (state.sheet) { openSheetRefresh(); $('#sheet').scrollTop = sh; }
 }
@@ -6840,7 +6847,7 @@ function renderStampBar() {
   const n = state.stamped.size;
   sb.hidden = n === 0;
   if (!n) { sb.innerHTML = ''; return; }
-  const tot = Object.keys(STAMP_CODES).length;
+  const tot = Math.max(n, Object.keys(STAMP_CODES).length);
   const dots = [...state.stamped].slice(-6).map((id) => {
     const inf = stampInfoFor(id);
     const lbl = inf ? inf[1] : id;
@@ -6921,7 +6928,7 @@ function renderPostcardCanvas() {
       const [sx, sy] = sProject(pt[0], pt[1]);
       if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
     });
-    ctx.strokeStyle = it.x.mode === 'boat' || it.x.mode === 'cable' ? '#0E7C7B' : '#C83E24';
+    ctx.strokeStyle = it.x.mode === 'ferry' || it.x.mode === 'cable' ? '#0E7C7B' : '#C83E24';
     ctx.lineWidth = 4.2;
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -6947,7 +6954,7 @@ function renderPostcardCanvas() {
       const sx = _splitX(W) * scaleFactor;
       ctx.save();
       ctx.beginPath(); ctx.rect(sx, 0, vw - sx, vh); ctx.clip();
-      drawBaseScene(ctx, paletteAt(tPeek), tPeek, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase });
+      drawBaseScene(ctx, paletteAt(tPeek), tPeek, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase, offlineOnly: true });
       ctx.restore();
       ctx.strokeStyle = '#E6C27A'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, vh); ctx.stroke();
@@ -6956,14 +6963,15 @@ function renderPostcardCanvas() {
       const Lx = L.x * scaleFactor, Ly = L.y * scaleFactor, Lr = L.r * scaleFactor;
       ctx.save();
       ctx.beginPath(); ctx.arc(Lx, Ly, Lr, 0, Math.PI * 2); ctx.clip();
-      drawBaseScene(ctx, paletteAt(tPeek), tPeek, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase, tone: culture ? 'culture' : 'normal' });
+      drawBaseScene(ctx, paletteAt(tPeek), tPeek, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase, tone: culture ? 'culture' : 'normal', offlineOnly: true });
       ctx.restore();
       ctx.beginPath(); ctx.arc(Lx, Ly, Lr, 0, Math.PI * 2);
       ctx.strokeStyle = '#C99B48'; ctx.lineWidth = 5; ctx.stroke();
     }
   }
 
-  const posM = typeof vesselAt === 'function' ? vesselAt(state.t) : null;
+  const curIt = typeof itemAt === 'function' ? itemAt(state.t) : null;
+  const posM = (curIt && curIt.type === 'leg' && typeof where === 'function') ? { p: project(...where()) } : null;
   if (posM) {
     const [bx, by] = [(posM.p[0] - snapCam.cx) * snapCam.s + vw / 2, (posM.p[1] - snapCam.cy) * snapCam.s + vh / 2];
     ctx.beginPath(); ctx.arc(bx, by, 16, 0, Math.PI * 2);
@@ -7786,12 +7794,19 @@ async function renderPassFront(opts) {
   }
   let y = 722;
   ctx.textBaseline = 'alphabetic';
-  const dayName = [['FRI 12·18 · 黎安 → 陵水县城', "FRI 12·18 · Li'an → county town"], ['SAT 12·19 · 分界洲岛 → 新村', 'SAT 12·19 · Fenjiezhou → Xincun'], ['SUN 12·20 · 早市 → 猴岛 → 回程', 'SUN 12·20 · market → Monkey Island → home']];
-  const rowH = 44;
+  const dayName = [
+    [`${DAYS[0]} ${DATES[0]} · 黎安 → 陵水县城`, `${DAYS[0]} ${DATES[0]} · Li'an → county town`],
+    [`${DAYS[1]} ${DATES[1]} · 分界洲岛 → 新村`, `${DAYS[1]} ${DATES[1]} · Fenjiezhou → Xincun`],
+    [`${DAYS[2]} ${DATES[2]} · 早市 → 猴岛 → 回程`, `${DAYS[2]} ${DATES[2]} · market → Monkey Island → home`],
+  ];
+  const nDays = 3, nStops = rows.filter((r) => r.s).length, nNights = rows.filter((r) => r.n).length;
+  const baseH = nDays * 34 + nStops * (L === 'bi' ? 44 : 36) + nNights * 36;
+  const rowScale = baseH > 730 ? 730 / baseH : 1;
+  const rowH = Math.round(44 * rowScale), stepS = Math.round(36 * rowScale), dayH = Math.round(34 * rowScale);
   for (const r of rows) {
     if (r.day != null) {
       ctx.fillStyle = P_.row; ctx.fillRect(m, y - 26, 968, 34); ctx.fillStyle = P_.accent; ctx.font = `600 17px ${FM}`;
-      ctx.fillText(L === 'en' ? dayName[r.day][1] : dayName[r.day][0], m + 12, y - 3); y += 34; continue;
+      ctx.fillText(L === 'en' ? dayName[r.day][1] : dayName[r.day][0], m + 12, y - 3); y += dayH; continue;
     }
     if (r.s) {
       const s = r.s, l = legInto(s.id), sk = state.skipped.has(s.id);
@@ -7813,8 +7828,8 @@ async function renderPassFront(opts) {
       ctx.font = `600 19px ${L === 'en' ? FN : FS}`; ctx.fillStyle = P_.ink; ctx.fillText(fit(ctx, L === 'en' ? n.name_en : n.name_zh, 420, 19, L === 'en' ? FN : FS, 14), m + 140, y);
       ctx.fillStyle = P_.ink; ctx.font = `17px ${FM}`; ctx.textAlign = 'right'; ctx.fillText('≈¥' + n.cost.min + '–' + n.cost.max, m + 968, y); ctx.textAlign = 'left';
     }
-    ctx.fillStyle = P_.rule; ctx.fillRect(m, y + (r.s && L === 'bi' ? 26 : 12), 968, 1);
-    y += r.s && L === 'bi' ? rowH : 36;
+    ctx.fillStyle = P_.rule; ctx.fillRect(m, y + (r.s && L === 'bi' ? Math.min(26, Math.max(12, rowH - 18)) : 12), 968, 1);
+    y += r.s && L === 'bi' ? rowH : stepS;
   }
   tearStub(ctx, P_, L);
   return c;
@@ -8108,7 +8123,7 @@ function init() {
   if (h.get('tab')) state.tab = h.get('tab');
   if (h.get('tier') === 'comfort') state.tier = 'comfort';
   if (h.get('t') || h.get('s') || h.get('p') || h.get('dep')) state.touched = true;
-  if (['cost', 'check', 'pass'].includes(h.get('p'))) state.touched = true;
+  if (['cost', 'check', 'pass', 'tide', 'postcard'].includes(h.get('p'))) state.touched = true;
   renderTop(); renderLaunch();
   if (typeof renderMapbar === 'function') renderMapbar();
   if (state.touched) { $('#launch').classList.add('gone'); $('#launch').inert = true; }
@@ -8118,7 +8133,7 @@ function init() {
   const f = focusItem().id;
   if ((h.get('s') || h.get('cam') === 'follow') && h.get('cam') !== 'fit' && f !== 'S00' && f !== 'S13') { state.follow = true; setCam(focusCam(f)); } else setCam(fitAll());
   lastDrawerKey = ''; setT(t);
-  if (['cost', 'check', 'pass'].includes(h.get('p'))) { openSheet(h.get('p')); if (h.get('p') === 'pass') paintPassPreview(); }
+  if (['cost', 'check', 'pass', 'tide', 'postcard'].includes(h.get('p'))) { openSheet(h.get('p')); if (h.get('p') === 'pass') paintPassPreview(); if (h.get('p') === 'postcard' && typeof renderPostcardCanvas === 'function') renderPostcardCanvas(); }
   hashLock = false;
   let rz = null;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { setDock(state.dock, true); layout(); if (!state.follow) setCam(fitAll()); if (typeof syncFloatingTops === 'function') syncFloatingTops(); }, 80); });

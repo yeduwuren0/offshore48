@@ -24,11 +24,12 @@ function costSheet() {
   for (const k of Object.keys(C)) {
     const c = C[k], v = B[sel].by_cat[k];
     let itemsHtml = '';
-    if (state.customChain || modeDiff) {
+    if (state.customChain || modeDiff || state.branch === 'alt') {
       const list = [];
+      const nodeLab = (n) => (!n ? '00' : n.id[0] === 'N' ? (L === 'en' ? 'Night ' : '宿') + n.id.slice(1) : n.no || (n.kind === 'gate' ? '▸' : '00'));
       for (const it of chain()) {
         if (it.type === 'leg' && k === 'transport') {
-          const x = it.x; list.push({ label_zh: `${x.mode_zh} · ${byId[x.from].no || '00'}→${byId[x.to].no || '00'}`, label_en: `${x.mode_en} · ${byId[x.from].no || '00'}→${byId[x.to].no || '00'}`, min: x.cost.min, max: x.cost.max, confidence: x.cost.confidence });
+          const x = it.x; list.push({ label_zh: `${x.mode_zh} · ${nodeLab(byId[x.from])}→${nodeLab(byId[x.to])}`, label_en: `${x.mode_en} · ${nodeLab(byId[x.from])}→${nodeLab(byId[x.to])}`, min: x.cost.min, max: x.cost.max, confidence: x.cost.confidence });
         } else if (it.type === 'night' && k === 'lodging') {
           list.push({ label_zh: `${it.x.name_zh} (${state.party}人)`, label_en: `${it.x.name_en} (${state.party}p)`, min: it.x.cost.min, max: it.x.cost.max, confidence: it.x.cost.confidence });
         } else if (it.type === 'stop' && it.x.kind === 'stop' && !state.skipped.has(it.x.id)) {

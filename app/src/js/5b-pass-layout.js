@@ -50,12 +50,19 @@ async function renderPassFront(opts) {
   }
   let y = 722;
   ctx.textBaseline = 'alphabetic';
-  const dayName = [['FRI 12·18 · 黎安 → 陵水县城', "FRI 12·18 · Li'an → county town"], ['SAT 12·19 · 分界洲岛 → 新村', 'SAT 12·19 · Fenjiezhou → Xincun'], ['SUN 12·20 · 早市 → 猴岛 → 回程', 'SUN 12·20 · market → Monkey Island → home']];
-  const rowH = 44;
+  const dayName = [
+    [`${DAYS[0]} ${DATES[0]} · 黎安 → 陵水县城`, `${DAYS[0]} ${DATES[0]} · Li'an → county town`],
+    [`${DAYS[1]} ${DATES[1]} · 分界洲岛 → 新村`, `${DAYS[1]} ${DATES[1]} · Fenjiezhou → Xincun`],
+    [`${DAYS[2]} ${DATES[2]} · 早市 → 猴岛 → 回程`, `${DAYS[2]} ${DATES[2]} · market → Monkey Island → home`],
+  ];
+  const nDays = 3, nStops = rows.filter((r) => r.s).length, nNights = rows.filter((r) => r.n).length;
+  const baseH = nDays * 34 + nStops * (L === 'bi' ? 44 : 36) + nNights * 36;
+  const rowScale = baseH > 730 ? 730 / baseH : 1;
+  const rowH = Math.round(44 * rowScale), stepS = Math.round(36 * rowScale), dayH = Math.round(34 * rowScale);
   for (const r of rows) {
     if (r.day != null) {
       ctx.fillStyle = P_.row; ctx.fillRect(m, y - 26, 968, 34); ctx.fillStyle = P_.accent; ctx.font = `600 17px ${FM}`;
-      ctx.fillText(L === 'en' ? dayName[r.day][1] : dayName[r.day][0], m + 12, y - 3); y += 34; continue;
+      ctx.fillText(L === 'en' ? dayName[r.day][1] : dayName[r.day][0], m + 12, y - 3); y += dayH; continue;
     }
     if (r.s) {
       const s = r.s, l = legInto(s.id), sk = state.skipped.has(s.id);
@@ -77,8 +84,8 @@ async function renderPassFront(opts) {
       ctx.font = `600 19px ${L === 'en' ? FN : FS}`; ctx.fillStyle = P_.ink; ctx.fillText(fit(ctx, L === 'en' ? n.name_en : n.name_zh, 420, 19, L === 'en' ? FN : FS, 14), m + 140, y);
       ctx.fillStyle = P_.ink; ctx.font = `17px ${FM}`; ctx.textAlign = 'right'; ctx.fillText('≈¥' + n.cost.min + '–' + n.cost.max, m + 968, y); ctx.textAlign = 'left';
     }
-    ctx.fillStyle = P_.rule; ctx.fillRect(m, y + (r.s && L === 'bi' ? 26 : 12), 968, 1);
-    y += r.s && L === 'bi' ? rowH : 36;
+    ctx.fillStyle = P_.rule; ctx.fillRect(m, y + (r.s && L === 'bi' ? Math.min(26, Math.max(12, rowH - 18)) : 12), 968, 1);
+    y += r.s && L === 'bi' ? rowH : stepS;
   }
   tearStub(ctx, P_, L);
   return c;

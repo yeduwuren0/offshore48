@@ -533,7 +533,7 @@ function renderStampBar() {
   const n = state.stamped.size;
   sb.hidden = n === 0;
   if (!n) { sb.innerHTML = ''; return; }
-  const tot = Object.keys(STAMP_CODES).length;
+  const tot = Math.max(n, Object.keys(STAMP_CODES).length);
   const dots = [...state.stamped].slice(-6).map((id) => {
     const inf = stampInfoFor(id);
     const lbl = inf ? inf[1] : id;
@@ -614,7 +614,7 @@ function renderPostcardCanvas() {
       const [sx, sy] = sProject(pt[0], pt[1]);
       if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
     });
-    ctx.strokeStyle = it.x.mode === 'boat' || it.x.mode === 'cable' ? '#0E7C7B' : '#C83E24';
+    ctx.strokeStyle = it.x.mode === 'ferry' || it.x.mode === 'cable' ? '#0E7C7B' : '#C83E24';
     ctx.lineWidth = 4.2;
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -640,7 +640,7 @@ function renderPostcardCanvas() {
       const sx = _splitX(W) * scaleFactor;
       ctx.save();
       ctx.beginPath(); ctx.rect(sx, 0, vw - sx, vh); ctx.clip();
-      drawBaseScene(ctx, paletteAt(tPeek), tPeek, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase });
+      drawBaseScene(ctx, paletteAt(tPeek), tPeek, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase, offlineOnly: true });
       ctx.restore();
       ctx.strokeStyle = '#E6C27A'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, vh); ctx.stroke();
@@ -649,14 +649,15 @@ function renderPostcardCanvas() {
       const Lx = L.x * scaleFactor, Ly = L.y * scaleFactor, Lr = L.r * scaleFactor;
       ctx.save();
       ctx.beginPath(); ctx.arc(Lx, Ly, Lr, 0, Math.PI * 2); ctx.clip();
-      drawBaseScene(ctx, paletteAt(tPeek), tPeek, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase, tone: culture ? 'culture' : 'normal' });
+      drawBaseScene(ctx, paletteAt(tPeek), tPeek, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase, tone: culture ? 'culture' : 'normal', offlineOnly: true });
       ctx.restore();
       ctx.beginPath(); ctx.arc(Lx, Ly, Lr, 0, Math.PI * 2);
       ctx.strokeStyle = '#C99B48'; ctx.lineWidth = 5; ctx.stroke();
     }
   }
 
-  const posM = typeof vesselAt === 'function' ? vesselAt(state.t) : null;
+  const curIt = typeof itemAt === 'function' ? itemAt(state.t) : null;
+  const posM = (curIt && curIt.type === 'leg' && typeof where === 'function') ? { p: project(...where()) } : null;
   if (posM) {
     const [bx, by] = [(posM.p[0] - snapCam.cx) * snapCam.s + vw / 2, (posM.p[1] - snapCam.cy) * snapCam.s + vh / 2];
     ctx.beginPath(); ctx.arc(bx, by, 16, 0, Math.PI * 2);

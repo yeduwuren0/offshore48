@@ -50,7 +50,7 @@ function init() {
   if (h.get('tab')) state.tab = h.get('tab');
   if (h.get('tier') === 'comfort') state.tier = 'comfort';
   if (h.get('t') || h.get('s') || h.get('p') || h.get('dep')) state.touched = true;
-  if (['cost', 'check', 'pass'].includes(h.get('p'))) state.touched = true;
+  if (['cost', 'check', 'pass', 'tide', 'postcard'].includes(h.get('p'))) state.touched = true;
   renderTop(); renderLaunch();
   if (typeof renderMapbar === 'function') renderMapbar();
   if (state.touched) { $('#launch').classList.add('gone'); $('#launch').inert = true; }
@@ -60,7 +60,7 @@ function init() {
   const f = focusItem().id;
   if ((h.get('s') || h.get('cam') === 'follow') && h.get('cam') !== 'fit' && f !== 'S00' && f !== 'S13') { state.follow = true; setCam(focusCam(f)); } else setCam(fitAll());
   lastDrawerKey = ''; setT(t);
-  if (['cost', 'check', 'pass'].includes(h.get('p'))) { openSheet(h.get('p')); if (h.get('p') === 'pass') paintPassPreview(); }
+  if (['cost', 'check', 'pass', 'tide', 'postcard'].includes(h.get('p'))) { openSheet(h.get('p')); if (h.get('p') === 'pass') paintPassPreview(); if (h.get('p') === 'postcard' && typeof renderPostcardCanvas === 'function') renderPostcardCanvas(); }
   hashLock = false;
   let rz = null;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { setDock(state.dock, true); layout(); if (!state.follow) setCam(fitAll()); if (typeof syncFloatingTops === 'function') syncFloatingTops(); }, 80); });

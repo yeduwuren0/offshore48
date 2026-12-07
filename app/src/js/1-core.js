@@ -501,13 +501,13 @@ function bearingDeg(lng1, lat1, lng2, lat2) {
   const y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
   return ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
 }
-const _legKmCache = {};
 function legDistanceKm(l) {
   if (!l || !l.coords || l.coords.length < 2) return 0;
-  if (_legKmCache[l.id] != null) return _legKmCache[l.id];
+  if (l._kmCoords === l.coords && l._km != null) return l._km;
   let sum = 0;
   for (let i = 1; i < l.coords.length; i++) sum += haversineKm(l.coords[i - 1][0], l.coords[i - 1][1], l.coords[i][0], l.coords[i][1]);
-  return (_legKmCache[l.id] = sum);
+  l._kmCoords = l.coords;
+  return (l._km = sum);
 }
 function dm(v, pos, neg) {
   const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;

@@ -28,7 +28,7 @@ function patchLive(it, f) {
   if (chip && f.hours) { const h = statusChip(f); if (chip.dataset.h !== h) { chip.innerHTML = h; chip.dataset.h = h; } }
 }
 let tAnim = null;
-function stopTimeAnim() { if (tAnim) cancelAnimationFrame(tAnim); tAnim = null; }
+function stopTimeAnim() { if (tAnim) cancelAnimationFrame(tAnim); tAnim = null; if (typeof _studioTimer !== 'undefined' && _studioTimer) { clearTimeout(_studioTimer); _studioTimer = 0; } }
 function animateT(target, ms) {
   stopTimeAnim();
   const from = state.t, t0 = performance.now(), dur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms;
@@ -261,6 +261,8 @@ function openSheetRefresh() {
     : w === 'postcard' ? postcardSheet()
     : w === 'card' && typeof driverCardSheet === 'function' ? driverCardSheet(state.cardStopId)
     : passSheet();
+  if (w === 'postcard' && typeof renderPostcardCanvas === 'function') renderPostcardCanvas();
+  if (w === 'pass' && typeof paintPassPreview === 'function') paintPassPreview();
 }
 // ---------------------------------------------------------------- launch card (Boarding Pass Stub)
 function renderLaunch() {
@@ -323,6 +325,9 @@ function setLang(l) {
   if (typeof renderMapbar === 'function') renderMapbar();
   if (typeof renderDelayPop === 'function') renderDelayPop();
   if (typeof renderFerryDock === 'function') renderFerryDock();
+  if (typeof renderDepPop === 'function') renderDepPop();
+  if (typeof renderLensHud === 'function') renderLensHud();
+  if (typeof renderStampBar === 'function') renderStampBar();
   lastDrawerKey = ''; camKeyPrev = ''; setT(state.t); $('#drawer').scrollTop = sc;
   if (state.sheet) { openSheetRefresh(); $('#sheet').scrollTop = sh; }
 }
