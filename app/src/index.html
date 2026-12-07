@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>离岸48小时 · Offshore 48 Hours</title>
+<style>
+/*@FONTS*/
+/*@CSS*/
+</style>
+</head>
+<body>
+<div id="app" data-lang="bi">
+  <header id="top">
+    <div class="brand">
+      <span class="brand-mark mono">LA·48H</span>
+      <div class="logo"><span class="logo-zh">离岸48小时</span><span class="logo-en">Offshore 48 Hours</span></div>
+      <div class="pos mono" id="pos">18°23.9′N 110°00.7′E</div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tools">
+      <div class="seg" id="langSeg" role="group" aria-label="language">
+ <button data-l="zh">中</button><button data-l="bi">双语</button><button data-l="en">EN</button>
+      </div>
+      <button class="tbtn" id="btnCost"></button>
+      <button class="tbtn cta" id="btnPrint"></button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="mapwrap">
+      <div id="mapstage">
+        <canvas id="mapcv" aria-hidden="true"></canvas>
+        <svg id="map" xmlns="http://www.w3.org/2000/svg" aria-label="map">
+          <defs>
+            <radialGradient id="glow"><stop offset="0" stop-color="var(--warm)" stop-opacity=".75"/><stop offset="1" stop-color="var(--warm)" stop-opacity="0"/></radialGradient>
+            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatchline"/></pattern>
+          </defs>
+          <g id="world"></g>
+          <g id="overlay"></g>
+        </svg>
+        <div id="skyglow" aria-hidden="true"></div>
+      </div>
+      <div id="lensui" hidden></div>
+      <div id="ferrydock" hidden></div>
+      <div id="deppop" class="crop-card" hidden></div>
+      <div id="stampbar" hidden></div>
+      <div id="sonarpop" hidden></div>
+      <div id="storyfork" hidden></div>
+      <div id="storybar" hidden role="navigation" aria-label="电影分镜章节 Chapters"></div>
+      <div id="mapbar" role="toolbar" aria-label="路线与导航 Route deck"></div>
+      <div id="explorepop" hidden></div>
+      <div id="ghostcard" hidden></div>
+      <div id="toolrail" role="toolbar" aria-label="海图工具 Chart tools"></div>
+      <div id="delaypop" hidden></div>
+      <div id="notelayer" aria-hidden="true"></div>
+      <div id="compass" role="group" aria-label="太阳罗盘 Sun dial"></div>
+      <div id="scale"><div class="bar"></div><span class="mono"></span></div>
+      <div id="mapctl">
+        <button id="zIn" aria-label="zoom in">+</button><button id="zOut" aria-label="zoom out">−</button><button id="zFit" class="txt"></button>
+      </div>
+      <div id="cruisehud" hidden></div>
+      <div id="launch"></div>
+      <div id="attrib" class="mono">Base map © OpenStreetMap contributors · ODbL</div>
+      <div id="sheet" hidden></div>
+    </section>
+    <aside id="drawer"></aside>
+  </main>
+
+  <footer id="tl">
+    <div class="tl-left">
+      <div class="clock mono editable" id="clock" role="button" tabindex="0" title="点击修改出发日期、时刻与出行方式 / Edit departure & transport">FRI 14:00</div>
+      <div class="now" id="nowline"></div>
+      <div class="steps"><button id="play" class="play" aria-label="play"><i></i></button><button id="prev" aria-label="previous stop"></button><button id="next" aria-label="next stop"></button></div>
+    </div>
+    <div class="tl-track" id="track"><svg id="tlsvg"></svg></div>
+  </footer>
+</div>
+<script>/*@DATA*/</script>
+<script>/*@JS*/</script>
+</body>
+</html>

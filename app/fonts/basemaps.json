@@ -1,0 +1,56 @@
+{
+  "sat": {
+    "bounds": [
+      109.52,
+      18.14,
+      110.58,
+      18.86
+    ],
+    "file": "sat-lingshui.webp"
+  },
+  "satCore": {
+    "bounds": [
+      109.85,
+      18.35,
+      110.23,
+      18.61
+    ],
+    "file": "sat-core.webp"
+  },
+  "satHub": {
+    "bounds": [
+      109.955,
+      18.388,
+      110.048,
+      18.436
+    ],
+    "file": "sat-hub.webp"
+  },
+  "satTown": {
+    "bounds": [
+      110.012,
+      18.496,
+      110.044,
+      18.522
+    ],
+    "file": "sat-town.webp"
+  },
+  "topo": {
+    "bounds": [
+      109.52,
+      18.14,
+      110.58,
+      18.86
+    ],
+    "file": "topo-lingshui.webp"
+  },
+  "topoCore": {
+    "bounds": [
+      109.85,
+      18.35,
+      110.23,
+      18.61
+    ],
+    "file": "topo-core.webp"
+  }
+}

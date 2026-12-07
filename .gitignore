@@ -1,0 +1,10 @@
+app/node_modules/
+app/tools/out/
+research/geo/.venv/
+research/geo/cache/
+ops/tmp/
+**/__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,165 @@
+{
+  "meta": {
+    "project": "离岸48小时 Offshore 48 Hours",
+    "scope": "黎安/陵水一带花费基准（住宿3档 + 餐饮 + 冲浪 + 门票学生优惠）",
+    "checked_at": "2026-11-30",
+    "conventions": "价格单位人民币；区间 [min, max]；两人合住时房间价除以2记为人均；查不到写 null，不估。"
+  },
+  "accommodation": [
+    {
+      "tier": "budget（青旅床位/县城小宾馆）",
+      "per_night_cny": [45, 132],
+      "per_person_if_shared": [45, 132],
+      "examples": "清水湾筑梦青年旅舍床位45元起；县城雅致宾馆72元起、星久源旅租132元起（床位价本就按人头计，与 per_night_cny 同值）",
+      "notes": "青旅床位价来自住宿吧聚合页（清水湾度假区，非黎安镇内）；县城宾馆距黎安约20公里。适合学生预算。启明之星青年客栈（县城）床位约50-80元（第三方攻略口径，unverified）。",
+      "sources": [
+        "http://www.zhusuba.com/hotellist1103-0-0-0-7-0-0-1-0",
+        "https://www.zhinanlvyou.com/article.php?id=15296"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "tier": "mid（黎安镇/清水湾民宿，两人合住）",
+      "per_night_cny": [150, 350],
+      "per_person_if_shared": [75, 175],
+      "examples": "芙瑶美宿酒店（黎安镇大墩村）约150-300元/晚；新村海景民宿220元/晚（Trip.com实测）；赶海小苑民宿约HK$270≈250元/晚",
+      "notes": "两人合住一间为民宿档的主流玩法：Trip.com用户2026-08实测新村海景民宿220元/晚、县城140元/晚也可住。HKD按≈0.92 CNY换算为参考，实际以平台结算价为准。",
+      "sources": [
+        "https://www.zhinanlvyou.com/article.php?id=24027",
+        "https://hk.trip.com/moments/detail/lingshui-1509-151275860/",
+        "https://hk.trip.com/hotels/lingshui-li-an-port/hotels-c55m18472086/"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "tier": "high（度假区酒店）",
+      "per_night_cny": [435, 800],
+      "per_person_if_shared": [218, 400],
+      "examples": "海南海洋欢乐世界度假区凯悦酒店（黎安镇海风大道8号）约HK$474-498≈435-460元起，有799元含早晚的套餐口径；清水湾威珀斯约HK$574≈530元",
+      "notes": "凯悦就在黎安镇内、含双早的套餐799元口径来自住客点评（2026年），两人分摊约400元/人。冬季（12月-2月）为海南旺季前段，春节前后价格大涨，建议12月上中旬出行。",
+      "sources": [
+        "https://hk.trip.com/hotels/lingshui-hotels-list-55/",
+        "https://hk.trip.com/hotels/lingshui-li-an-port/hotels-c55m18472086/"
+      ],
+      "confidence": "likely"
+    }
+  ],
+  "food": [
+    {
+      "item": "早餐（陵水酸粉/后安粉/海南粉汤）",
+      "per_person_cny": [8, 15],
+      "notes": "后安粉8元/碗（崔记）；陵水酸粉10元/碗（滨河南夜市）、12元（2026-08实测）、沙虫酸粉小碗15元、豪华版40元；县城老阿哥酸粉王15元/份。",
+      "sources": [
+        "https://travelnews.qunar.com/ugc/lingshui-food-night-market-four-areas",
+        "https://www.zhunaqu.com/lingshui/article/17769",
+        "https://hk.trip.com/moments/detail/lingshui-1509-151275860/",
+        "https://www.sina.cn/gc/article/niuyxut5121236.html"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "item": "简餐/夜市小吃",
+      "per_person_cny": [40, 90],
+      "notes": "滨河南夜市人均40-90元：烤生蚝35元/打（新村夜市约50元/打）、炒冰10元、清补凉10-15元、炸串约12元。Trip.com实测日均餐饮130元可吃得很满足。",
+      "sources": [
+        "https://www.zhunaqu.com/lingshui/article/17769",
+        "https://travelnews.qunar.com/ugc/lingshui-food-night-market-four-areas"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "item": "海鲜（渔排/大排档）",
+      "per_person_cny": [50, 200],
+      "notes": "香水湾沙滩大排档人均50元；新村港疍家渔排人均约80元（2025-12口径）；疍家渔悦海上餐厅人均120-200元；海上渔排套餐约300元/人（2026-10新浪口径，高端档）。区间跨度大，取决于现点现捞的品种；加工费'十幾塊一斤'。",
+      "sources": [
+        "https://travelnews.qunar.com/ugc/lingshui-winter-food-budget-tour",
+        "https://www.sina.cn/gc/article/nisvytv0930377.html",
+        "https://www.sina.cn/gc/article/niuyxut5121236.html",
+        "https://hk.trip.com/moments/detail/lingshui-1509-151275860/"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "item": "咖啡/饮品",
+      "per_person_cny": [10, 20],
+      "notes": "鲜榨果汁人均10元、椰子水约5-10元/个（夜市口径）；清补凉10-20元档。黎安镇内独立咖啡馆价格未查到，写 null 部分——清水湾度假区内的咖啡会高于此区间。",
+      "sources": [
+        "https://www.zhunaqu.com/lingshui/article/17769",
+        "https://travelnews.qunar.com/ugc/lingshui-food-night-market-four-areas"
+      ],
+      "confidence": "likely"
+    }
+  ],
+  "surf_and_activities": [
+    {
+      "item": "冲浪体验课（小班，教练1对3-4）",
+      "per_person_cny": [280, 450],
+      "notes": "天天游清水湾小班体验课450元（挂牌580，60-120分钟，1对3-4）；浪人会富力湾体验课280-350元/人（90分钟，1对2或1对3，第三方口径）。课程多含板、防晒服、拍摄、冲澡。需预约，天气可改期。",
+      "sources": [
+        "https://1407149mtty.sjdzp.cn/Miniwx/Index/buy.html?goods_id=8267851",
+        "https://www.zhinanlvyou.com/article.php?id=1890"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "item": "冲浪私教课（1对1）",
+      "per_person_cny": [500, 780],
+      "notes": "天天游精品私教780元（挂牌880，1.5小时）；浪人会进阶私教500-600元/120分钟。Trip.com用户2026-07实测清水湾教练1对1约380元/2小时——三个口径并存，最低可见380元。",
+      "sources": [
+        "https://1407149mtty.sjdzp.cn/Miniwx/Index/buy.html?goods_id=8269624",
+        "https://www.zhinanlvyou.com/article.php?id=1890",
+        "https://hk.trip.com/moments/detail/sanya-61-147834751/"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "item": "冲浪板单租",
+      "per_person_cny": [60, 100],
+      "basis": "唯一具体来源为浪人会富力湾俱乐部'单租板约80元/小时，含防晒泥与淡水冲洗'（第三方攻略口径）。海南冲浪板时租无第二来源，按该口径 ±25% 给区间 60-100 元/小时。多数俱乐部另有'租板半天/全天'档（如三亚后海常见 100-150 元/天，重庆旅行社2022口径），需门店现询。",
+      "notes": "体验课已含板，只有单独下海补浪时才需要租板。",
+      "sources": [
+        "https://www.zhinanlvyou.com/article.php?id=1890",
+        "http://www.cqtrvl.com/info/6776"
+      ],
+      "confidence": "estimate"
+    }
+  ],
+  "tickets_student_policy": [
+    {
+      "item": "分界洲岛门船票（含往返轮渡）",
+      "adult_cny": [122, 132],
+      "student_cny": [63, 66],
+      "notes": "官方政府定价：旺季（10月-次年4月）132元、淡季127元（最高限价，可下浮）；OTA平台实售约122元起。学生（全日制大中小学生，不含成人教育研究生）凭证半价约63-66元，且半价/免票只能现场窗口凭有效证件办理，线上不售优惠票。线上购票需刷身份证原件入园——外国同学用护照购票时能否线上刷证入园需现场确认。电瓶车40元另收。开放08:30起，17:30停止登岛。",
+      "sources": [
+        "https://haikou.bendibao.com/tour/20241120/70064.shtm",
+        "https://www.sina.cn/gc/article/niwttrx3841602.html",
+        "https://www.dahuanxian.com.cn/fenjiezhou-dao-5a/"
+      ],
+      "confidence": "verified"
+    },
+    {
+      "item": "南湾猴岛（含往返缆车/轮渡）",
+      "adult_cny": [154, 154],
+      "student_cny": [110, 110],
+      "notes": "门市价154元/人（含缆车或轮渡）；学生优惠票110元（2026年11月26日陵水旅文官微口径，'秋假学生优惠'有效期至2026-12-31，16岁以下凭身份证、满16岁凭学生证，须到售票大厅1-5号窗口办理）。官网另有77元起的猴岛基础套（部分渠道）。开放08:00-17:20，16:50停止入园。",
+      "sources": [
+        "http://news.hainan.net/hainan/hot/zx/2026/11/26/4809070.shtml",
+        "http://monkeyisland.com.cn/cn/bookingonline/detail/24",
+        "https://sight.qunar.com/3581448808"
+      ],
+      "confidence": "verified"
+    },
+    {
+      "item": "海南海洋欢乐世界（黎安镇内，备选）",
+      "adult_cny": [288, 318],
+      "student_cny": [149, 238],
+      "notes": "全日畅玩票（含极地世界）：成人288元起（去哪儿实售），标准票318元（陵水本地宝口径）；学生票门市238元、'秋假学生活动价'149元（陵水旅文官微2026-11-26口径，有效期至2026-12-30文章标注'截至2026年11月30日'、限18岁以下，16岁以下凭身份证/户口本）。下午场票138-158元不限人群。园区20:30闭园。地址：陵水双湖大道1号，咨询电话400-186-2777。",
+      "sources": [
+        "https://touch.piao.qunar.com/touch/detail_516175.html",
+        "http://lingshui.bendibao.com/jingdian/price/",
+        "http://news.hainan.net/hainan/hot/zx/2026/11/26/4809070.shtml"
+      ],
+      "confidence": "verified"
+    }
+  ]
+}

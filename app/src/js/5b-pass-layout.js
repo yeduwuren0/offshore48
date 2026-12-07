@@ -1,0 +1,138 @@
+// ---------------------------------------------------------------- boarding pass layout: front and back
+function frame(ctx, P_) {
+  ctx.fillStyle = P_.bg; ctx.fillRect(0, 0, PASS.w, PASS.h);
+  ctx.strokeStyle = P_.ink; ctx.lineWidth = 2; ctx.strokeRect(24, 24, 1032, 1872);
+  ctx.strokeStyle = P_.coast; ctx.lineWidth = 0.75; ctx.strokeRect(32, 32, 1016, 1856);
+}
+function head(ctx, P_, L, back) {
+  const m = PASS.m;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.fillStyle = P_.ink; ctx.font = `600 52px ${FZ}`;
+  const title = back ? (L === 'en' ? 'Confirm before you go' : '出发前核实清单') : L === 'en' ? 'Offshore 48 Hours' : '离岸48小时';
+  ctx.fillText(fit(ctx, title, 700, 52, FZ, 36), m, 114);
+  ctx.fillStyle = P_.ink2; ctx.font = `italic 22px ${FN}`;
+  ctx.fillText(back ? 'BOARDING PASS · BACK · pre-departure checklist' : 'OFFSHORE 48 HOURS · BOARDING PASS', m, 150);
+  ctx.font = `16px ${FM}`; ctx.fillText(back ? 'Tick each line after you have asked.' : "LI'AN ⇄ LINGSHUI · 18°24′N 110°01′E", m, 182);
+  ctx.fillStyle = P_.ink; ctx.fillRect(m, 210, 968, 2);
+  // stamp
+  ctx.save(); ctx.translate(900, 118); ctx.rotate(-0.044);
+  ctx.strokeStyle = P_.teal; ctx.lineWidth = 2.5; ctx.strokeRect(-112, -52, 224, 104);
+  ctx.fillStyle = P_.teal; ctx.textAlign = 'center'; ctx.font = `500 21px ${FM}`;
+  ctx.fillText(`${M.verify.firm} SOURCED`, 0, -14); ctx.fillText(`${M.verify.open} TO CONFIRM`, 0, 14); ctx.font = `14px ${FM}`; ctx.fillText('CHECKED ' + M.checked_at, 0, 38);
+  ctx.restore(); ctx.textAlign = 'left';
+}
+async function renderPassFront(opts) {
+  await document.fonts.ready;
+  const P_ = TONES[opts.tone], L = opts.lang, c = cv(PASS.w, PASS.h), ctx = c.getContext('2d'), m = PASS.m, zh = L !== 'en', en = L !== 'zh';
+  frame(ctx, P_); head(ctx, P_, L, false);
+  // voyage strip
+  const B = typeof computeBudget === 'function' ? computeBudget() : { lean: M.tiers.lean, comfort: M.tiers.comfort };
+  const names = opts.names.trim() || (L === 'en' ? 'Two travellers' : '两位同行者');
+  const tot = B[opts.tier].total, tlabel = opts.tier === 'lean' ? tx0(L, ['轻装', 'Lean']) : tx0(L, ['舒适', 'Comfort']);
+  const activeCount = chain().filter((c) => c.type === 'stop' && c.x.kind === 'stop' && !state.skipped.has(c.x.id)).length;
+  const cols = [[L === 'en' ? 'TRAVELLERS' : '同行者 TRAVELLERS', names], ['VOYAGE', `${DAYS[0]} ${DATES[0]} ${hhmm(START)} → ${DAYS[2]} ${hhmm(END)}`], [L === 'en' ? 'STOPS' : '行程 STOPS', activeCount + (L === 'en' ? ' stops · 2 nights' : ' 站 · 2 夜')], [L === 'en' ? 'EST. PER PERSON' : '人均 EST.', `${tlabel} ¥${money(tot)}`]];
+  cols.forEach(([k, v], i) => {
+    const x = m + i * 242;
+    if (i) { ctx.fillStyle = P_.rule; ctx.fillRect(x - 12, 224, 1, 76); }
+    ctx.fillStyle = P_.ink2; ctx.font = `13px ${FM}`; ctx.fillText(k, x, 246);
+    ctx.fillStyle = i === 3 ? P_.accent : P_.ink; ctx.font = fit(ctx, v, 222, i === 3 ? 28 : 22, i === 0 ? FS : FM, 14) && ctx.font; ctx.fillText(fit(ctx, v, 222, i === 3 ? 28 : 22, i === 0 ? FS : FM, 14), x, 284);
+  });
+  ctx.fillStyle = P_.rule; ctx.fillRect(m, 312, 968, 1);
+  drawMiniMap(ctx, m, 328, 968, 370, P_);
+  // itinerary: numbered stops only, plus the two nights; 3 day headers
+  const rows = [];
+  for (let d = 0; d < 3; d++) {
+    rows.push({ day: d });
+    for (const it of chain0()) {
+      if (dayOf(it.a) !== d) continue;
+      if (it.type === 'stop' && it.x.kind === 'stop') rows.push({ s: it.x }); else if (it.type === 'night') rows.push({ n: it.x });
+    }
+  }
+  let y = 722;
+  ctx.textBaseline = 'alphabetic';
+  const dayName = [['FRI 12·18 · 黎安 → 陵水县城', "FRI 12·18 · Li'an → county town"], ['SAT 12·19 · 分界洲岛 → 新村', 'SAT 12·19 · Fenjiezhou → Xincun'], ['SUN 12·20 · 早市 → 猴岛 → 回程', 'SUN 12·20 · market → Monkey Island → home']];
+  const rowH = 44;
+  for (const r of rows) {
+    if (r.day != null) {
+      ctx.fillStyle = P_.row; ctx.fillRect(m, y - 26, 968, 34); ctx.fillStyle = P_.accent; ctx.font = `600 17px ${FM}`;
+      ctx.fillText(L === 'en' ? dayName[r.day][1] : dayName[r.day][0], m + 12, y - 3); y += 34; continue;
+    }
+    if (r.s) {
+      const s = r.s, l = legInto(s.id), sk = state.skipped.has(s.id);
+      ctx.save(); if (sk) ctx.globalAlpha = 0.4;
+      ctx.fillStyle = P_.ink2; ctx.font = `18px ${FM}`; ctx.fillText(hhmm(s.arrive), m + 6, y);
+      ctx.strokeStyle = P_.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(m + 112, y - 6, 13, 0, 7); if (s.coord.precision !== 'exact' || sk) ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = P_.ink; ctx.font = `500 13px ${FM}`; ctx.textAlign = 'center'; ctx.fillText(s.no, m + 112, y - 1); ctx.textAlign = 'left';
+      ctx.fillStyle = P_.ink; const t1 = (L === 'en' ? s.card_title_en : s.card_title_zh) + (sk ? (L === 'en' ? ' (skipped)' : '（已跳过）') : '');
+      ctx.font = `600 20px ${L === 'en' ? FN : FS}`; ctx.fillText(fit(ctx, t1, 420, 20, L === 'en' ? FN : FS, 14), m + 140, y);
+      if (L === 'bi') { ctx.fillStyle = P_.ink2; ctx.font = `italic 15px ${FN}`; ctx.fillText(fit(ctx, s.card_title_en, 420, 15, FN, 11), m + 140, y + 17); }
+      ctx.fillStyle = P_.ink2; ctx.font = `15px ${FS}`;
+      if (l) ctx.fillText(fit(ctx, (L === 'en' ? l.mode_en : l.mode_zh) + ' ' + l.planned_min + ' min', 230, 15, FS, 11), m + 580, y);
+      const mn = sk ? 0 : s.costs.reduce((a, q) => a + (q.optional || q.water ? 0 : q.min), 0), mx = sk ? 0 : s.costs.reduce((a, q) => a + q.max, 0);
+      ctx.fillStyle = P_.ink; ctx.font = `17px ${FM}`; ctx.textAlign = 'right'; ctx.fillText(mx ? (s.costs.some((q) => q.confidence === 'estimate') ? '≈' : '') + (mn === mx ? '¥' + mx : '¥' + mn + '–' + mx) : '¥0', m + 968, y); ctx.textAlign = 'left';
+      ctx.restore();
+    } else {
+      const n = r.n; ctx.fillStyle = P_.ink2; ctx.font = `18px ${FM}`; ctx.fillText(hhmm(n.start), m + 6, y);
+      ctx.fillStyle = P_.ink2; ctx.beginPath(); ctx.arc(m + 112, y - 6, 8, 0.5, 5.8); ctx.fill();
+      ctx.font = `600 19px ${L === 'en' ? FN : FS}`; ctx.fillStyle = P_.ink; ctx.fillText(fit(ctx, L === 'en' ? n.name_en : n.name_zh, 420, 19, L === 'en' ? FN : FS, 14), m + 140, y);
+      ctx.fillStyle = P_.ink; ctx.font = `17px ${FM}`; ctx.textAlign = 'right'; ctx.fillText('≈¥' + n.cost.min + '–' + n.cost.max, m + 968, y); ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = P_.rule; ctx.fillRect(m, y + (r.s && L === 'bi' ? 26 : 12), 968, 1);
+    y += r.s && L === 'bi' ? rowH : 36;
+  }
+  tearStub(ctx, P_, L);
+  return c;
+}
+const chain0 = () => chain();
+const tx0 = (L, p) => (L === 'en' ? p[1] : p[0]);
+function tearStub(ctx, P_, L) {
+  const m = PASS.m, y0 = 1480;
+  ctx.fillStyle = P_.bg; ctx.beginPath(); ctx.arc(24, y0, 18, -1.57, 1.57); ctx.fill(); ctx.beginPath(); ctx.arc(1056, y0, 18, 1.57, 4.71); ctx.fill();
+  ctx.strokeStyle = P_.ink2; ctx.setLineDash([8, 6]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(44, y0); ctx.lineTo(1036, y0); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = P_.ink2; ctx.font = `13px ${FM}`; ctx.fillText('✂ TEAR HERE', m, y0 - 10);
+  const T = M.tiers, B = typeof computeBudget === 'function' ? computeBudget() : { lean: T.lean, comfort: T.comfort }, sx = m, sw = 560;
+  const cats = [['transport', '交通', 'Transport'], ['food', '餐饮', 'Food'], ['tickets', '门票与体验', 'Tickets & activities'], ['lodging', '住宿', 'Lodging']];
+  const mx = Math.max(1, ...Object.values(B.comfort.by_cat));
+  cats.forEach(([k, z, e], i) => {
+    const yy = 1530 + i * 46, lo = B.lean.by_cat[k], hi = B.comfort.by_cat[k];
+    ctx.fillStyle = P_.ink; ctx.font = `17px ${FS}`; ctx.fillText(L === 'en' ? e : z, sx, yy);
+    ctx.fillStyle = P_.rule; ctx.fillRect(sx + 150, yy - 14, 250, 14);
+    ctx.fillStyle = P_.ink; ctx.fillRect(sx + 150, yy - 14, 250 * lo / mx, 14);
+    ctx.fillStyle = P_.warm; ctx.globalAlpha = 0.65; ctx.fillRect(sx + 150 + 250 * lo / mx, yy - 14, 250 * (hi - lo) / mx, 14); ctx.globalAlpha = 1;
+    ctx.fillStyle = P_.ink; ctx.font = `16px ${FM}`; ctx.textAlign = 'right'; ctx.fillText(`¥${lo}–${hi}`, sx + sw, yy); ctx.textAlign = 'left';
+  });
+  ctx.fillStyle = P_.ink; ctx.font = `600 20px ${FM}`; ctx.fillText(`${tx0(L, ['轻装', 'LEAN'])} ¥${money(B.lean.total)}   ·   ${tx0(L, ['舒适', 'COMFORT'])} ¥${money(B.comfort.total)}`, sx, 1736);
+  ctx.fillStyle = P_.ink2; ctx.font = `14px ${FS}`; wrapText(ctx, L === 'en' ? T.party_en : T.party_zh, sw, 20, sx, 1764, 2);
+  // right box: top 3 open items
+  const bx = 648, by = 1510, bw = 376, bh = 262;
+  ctx.fillStyle = P_.note; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = P_.warm; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
+  ctx.fillStyle = P_.warm; ctx.font = `700 16px ${FS}`; ctx.fillText(L === 'en' ? 'CHECK THESE 3 BEFORE YOU GO' : '出发前先确认这 3 件事', bx + 16, by + 32);
+  const top3 = R.verify_checklist.slice(0, 3);
+  ctx.fillStyle = P_.ink; ctx.font = `15px ${FS}`;
+  let yy = by + 66;
+  top3.forEach((c, i) => { yy = wrapText(ctx, `${i + 1}. ` + (L === 'en' ? c.item_en : c.item_zh), bw - 32, 21, bx + 16, yy, 3) + 8; });
+  ctx.fillStyle = P_.ink2; ctx.font = `13px ${FM}`; ctx.fillText(L === 'en' ? `Full ${R.verify_checklist.length}-item list on the back` : `完整 ${R.verify_checklist.length} 项见背面`, 56, 1850);
+  ctx.textAlign = 'right'; ctx.fillText('offshore48 · base map © OpenStreetMap contributors', 1024, 1850); ctx.textAlign = 'left';
+  for (let i = 0; i < 40; i++) { const bw2 = 2 + ((i * 7) % 4); ctx.fillStyle = P_.ink; ctx.fillRect(780 + i * 6, 1800, bw2, 34); }
+}
+async function renderPassBack(opts) {
+  await document.fonts.ready;
+  const P_ = TONES[opts.tone], L = opts.lang, c = cv(PASS.w, PASS.h), ctx = c.getContext('2d'), m = PASS.m;
+  frame(ctx, P_); head(ctx, P_, L, true);
+  const items = R.verify_checklist, rowH = Math.min(106, Math.floor(1560 / items.length));
+  let y = 252;
+  items.forEach((it, i) => {
+    ctx.strokeStyle = P_.ink; ctx.lineWidth = 2; ctx.strokeRect(m, y - 20, 22, 22);
+    const col = it.impact === 'high' ? P_.accent : it.impact === 'medium' ? P_.warm : P_.ink2;
+    ctx.fillStyle = col; ctx.font = `600 13px ${FM}`; ctx.fillText(it.impact.toUpperCase(), m + 40, y - 5);
+    ctx.fillStyle = P_.ink; ctx.font = `600 19px ${L === 'en' ? FN : FS}`;
+    ctx.fillText(fit(ctx, L === 'en' ? it.item_en : it.item_zh, 800, 19, L === 'en' ? FN : FS, 13), m + 110, y - 4);
+    ctx.fillStyle = P_.ink2; ctx.font = `15px ${L === 'en' ? FN : FS}`;
+    const how = (L === 'en' ? it.how_en : it.how_zh); wrapText(ctx, how, 820, 20, m + 110, y + 20, 2);
+    ctx.font = `13px ${FM}`; ctx.fillStyle = P_.ink; ctx.fillText(fit(ctx, L === 'en' ? it.channel_en : it.channel_zh, 820, 13, FM, 10), m + 110, y + rowH - 40);
+    ctx.fillStyle = P_.rule; ctx.fillRect(m, y + rowH - 28, 968, 1);
+    y += rowH;
+  });
+  ctx.fillStyle = P_.ink2; ctx.font = `14px ${FM}`; ctx.fillText(`CHECKED ${M.checked_at} · ${M.verify.firm} sourced · ${M.verify.open} to confirm`, 56, 1850);
+  return c;
+}

@@ -1,0 +1,577 @@
+{
+  "file": "file:///C:/Users/admin/offshore48/app/dist/index.html",
+  "engines": {
+    "chrome": {
+      "title": "离岸48小时 · Offshore 48 Hours",
+      "lang": "zh-CN",
+      "online": false,
+      "dpr": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "scroll": [
+        1440,
+        900
+      ],
+      "textCount": 84,
+      "emptyText": 13,
+      "zeroBBox": 0,
+      "zeroSamples": [],
+      "fonts": [
+        {
+          "family": "NR",
+          "weight": "300 700",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "NR",
+          "weight": "300 700",
+          "style": "italic",
+          "status": "loaded"
+        },
+        {
+          "family": "PM",
+          "weight": "400",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "PM",
+          "weight": "500",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "SC Serif",
+          "weight": "600",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "SC Sans",
+          "weight": "400",
+          "style": "normal",
+          "status": "loaded"
+        }
+      ],
+      "fontChecks": {
+        "NR": true,
+        "PM": true,
+        "SC Serif": true,
+        "SC Sans": true
+      },
+      "measure": {
+        "zhSerif": 113.43,
+        "zhSans": 151.75,
+        "latinSerif": 174.33,
+        "mono": 126
+      },
+      "families": {
+        "body": "\"SC Sans\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Noto Sans CJK SC\", system-ui, sans-serif",
+        "zhLogo": "\"SC Serif\", \"Songti SC\", \"Noto Serif CJK SC\", serif",
+        "enLogo": "NR, serif",
+        "mono": "PM, \"SC Sans\", ui-monospace, Consolas, monospace",
+        "geoLabel": "\"SC Serif\", \"Songti SC\", \"Noto Serif CJK SC\", serif",
+        "markerLabel": "\"SC Sans\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei UI\", \"Noto Sans CJK SC\", system-ui, sans-serif"
+      },
+      "support": {
+        "paintOrder": true,
+        "vectorEffect": true,
+        "mixBlend": true,
+        "backdrop": true,
+        "dvh": true,
+        "has": true,
+        "textWrapBalance": true,
+        "fontVar": true,
+        "scrollbarWidth": true
+      },
+      "rects": {
+        "top": [
+          0,
+          0,
+          1440,
+          60
+        ],
+        "stage": [
+          0,
+          60,
+          1440,
+          708
+        ],
+        "mapwrap": [
+          0,
+          60,
+          1036,
+          708
+        ],
+        "drawer": [
+          1036,
+          60,
+          404,
+          708
+        ],
+        "tl": [
+          0,
+          768,
+          1440,
+          132
+        ],
+        "launch": [
+          606,
+          536.11,
+          360,
+          215.89
+        ],
+        "mapctl": [
+          984,
+          658,
+          34,
+          92
+        ],
+        "pos": [
+          301.88,
+          23.47,
+          144,
+          19.8
+        ],
+        "stats": [
+          522.41,
+          4.3,
+          598.14,
+          50.41
+        ],
+        "tabs": [
+          1037,
+          60,
+          403,
+          42.63
+        ],
+        "map": [
+          0,
+          60,
+          1036,
+          708
+        ],
+        "track": [
+          212,
+          769,
+          1228,
+          131
+        ]
+      },
+      "counts": {
+        "worldChildren": 5,
+        "overlayChildren": 7,
+        "tlChildren": 113,
+        "paths": 606,
+        "polygons": 0,
+        "circles": 40,
+        "images": 0,
+        "foreignObjects": 0,
+        "filters": 0,
+        "patterns": 1,
+        "gradients": 1
+      },
+      "perf": [],
+      "errors": [],
+      "browserVersion": "158.0.8127.108",
+      "requestEvents": 1
+    },
+    "webkit": {
+      "title": "离岸48小时 · Offshore 48 Hours",
+      "lang": "zh-CN",
+      "online": false,
+      "dpr": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "scroll": [
+        1440,
+        900
+      ],
+      "textCount": 84,
+      "emptyText": 13,
+      "zeroBBox": 0,
+      "zeroSamples": [],
+      "fonts": [
+        {
+          "family": "NR",
+          "weight": "300 700",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "NR",
+          "weight": "300 700",
+          "style": "italic",
+          "status": "loaded"
+        },
+        {
+          "family": "PM",
+          "weight": "400",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "PM",
+          "weight": "500",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "SC Serif",
+          "weight": "600",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "SC Sans",
+          "weight": "400",
+          "style": "normal",
+          "status": "loaded"
+        }
+      ],
+      "fontChecks": {
+        "NR": true,
+        "PM": true,
+        "SC Serif": true,
+        "SC Sans": true
+      },
+      "measure": {
+        "zhSerif": 113.43,
+        "zhSans": 151.75,
+        "latinSerif": 174.33,
+        "mono": 126
+      },
+      "families": {
+        "body": "SC Sans, PingFang SC, Hiragino Sans GB, Microsoft YaHei UI, Noto Sans CJK SC, system-ui, sans-serif",
+        "zhLogo": "SC Serif, Songti SC, Noto Serif CJK SC, serif",
+        "enLogo": "NR, serif",
+        "mono": "PM, SC Sans, ui-monospace, Consolas, monospace",
+        "geoLabel": "SC Serif, Songti SC, Noto Serif CJK SC, serif",
+        "markerLabel": "SC Sans, PingFang SC, Hiragino Sans GB, Microsoft YaHei UI, Noto Sans CJK SC, system-ui, sans-serif"
+      },
+      "support": {
+        "paintOrder": true,
+        "vectorEffect": true,
+        "mixBlend": true,
+        "backdrop": true,
+        "dvh": true,
+        "has": true,
+        "textWrapBalance": true,
+        "fontVar": true,
+        "scrollbarWidth": true
+      },
+      "rects": {
+        "top": [
+          0,
+          0,
+          1440,
+          60
+        ],
+        "stage": [
+          0,
+          60,
+          1440,
+          708
+        ],
+        "mapwrap": [
+          0,
+          60,
+          1036,
+          708
+        ],
+        "drawer": [
+          1036,
+          60,
+          404,
+          708
+        ],
+        "tl": [
+          0,
+          768,
+          1440,
+          132
+        ],
+        "launch": [
+          606,
+          536.11,
+          360,
+          215.89
+        ],
+        "mapctl": [
+          984,
+          658,
+          34,
+          92
+        ],
+        "pos": [
+          301.88,
+          23.66,
+          144,
+          19.8
+        ],
+        "stats": [
+          522.41,
+          4.3,
+          598.14,
+          50.41
+        ],
+        "tabs": [
+          1037,
+          60,
+          403,
+          42.63
+        ],
+        "map": [
+          0,
+          60,
+          1036,
+          708
+        ],
+        "track": [
+          212,
+          769,
+          1228,
+          131
+        ]
+      },
+      "counts": {
+        "worldChildren": 5,
+        "overlayChildren": 7,
+        "tlChildren": 113,
+        "paths": 606,
+        "polygons": 0,
+        "circles": 40,
+        "images": 0,
+        "foreignObjects": 0,
+        "filters": 0,
+        "patterns": 1,
+        "gradients": 1
+      },
+      "perf": [],
+      "errors": [],
+      "browserVersion": "27.2",
+      "requestEvents": 1
+    },
+    "firefox": {
+      "title": "离岸48小时 · Offshore 48 Hours",
+      "lang": "zh-CN",
+      "online": false,
+      "dpr": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "scroll": [
+        1440,
+        900
+      ],
+      "textCount": 84,
+      "emptyText": 13,
+      "zeroBBox": 2,
+      "zeroSamples": [
+        "8a",
+        "8b"
+      ],
+      "fonts": [
+        {
+          "family": "NR",
+          "weight": "300 700",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "NR",
+          "weight": "300 700",
+          "style": "italic",
+          "status": "loaded"
+        },
+        {
+          "family": "PM",
+          "weight": "400",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "PM",
+          "weight": "500",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "SC Serif",
+          "weight": "600",
+          "style": "normal",
+          "status": "loaded"
+        },
+        {
+          "family": "SC Sans",
+          "weight": "400",
+          "style": "normal",
+          "status": "loaded"
+        }
+      ],
+      "fontChecks": {
+        "NR": true,
+        "PM": true,
+        "SC Serif": true,
+        "SC Sans": true
+      },
+      "measure": {
+        "zhSerif": 113.43,
+        "zhSans": 151.73,
+        "latinSerif": 174.33,
+        "mono": 126
+      },
+      "families": {
+        "body": "SC Sans, PingFang SC, Hiragino Sans GB, Microsoft YaHei UI, Noto Sans CJK SC, system-ui, sans-serif",
+        "zhLogo": "SC Serif, Songti SC, Noto Serif CJK SC, serif",
+        "enLogo": "NR, serif",
+        "mono": "PM, SC Sans, ui-monospace, Consolas, monospace",
+        "geoLabel": "SC Serif, Songti SC, Noto Serif CJK SC, serif",
+        "markerLabel": "SC Sans, PingFang SC, Hiragino Sans GB, Microsoft YaHei UI, Noto Sans CJK SC, system-ui, sans-serif"
+      },
+      "support": {
+        "paintOrder": true,
+        "vectorEffect": true,
+        "mixBlend": true,
+        "backdrop": true,
+        "dvh": true,
+        "has": true,
+        "textWrapBalance": true,
+        "fontVar": true,
+        "scrollbarWidth": true
+      },
+      "rects": {
+        "top": [
+          0,
+          0,
+          1440,
+          60
+        ],
+        "stage": [
+          0,
+          60,
+          1440,
+          708
+        ],
+        "mapwrap": [
+          0,
+          60,
+          1036,
+          708
+        ],
+        "drawer": [
+          1036,
+          60,
+          404,
+          708
+        ],
+        "tl": [
+          0,
+          768,
+          1440,
+          132
+        ],
+        "launch": [
+          606,
+          536.08,
+          360,
+          215.92
+        ],
+        "mapctl": [
+          984,
+          658,
+          34,
+          92
+        ],
+        "pos": [
+          301.93,
+          23.65,
+          144,
+          19.8
+        ],
+        "stats": [
+          520.23,
+          4.28,
+          598.07,
+          50.42
+        ],
+        "tabs": [
+          1037,
+          60,
+          403,
+          42.63
+        ],
+        "map": [
+          0,
+          60,
+          1036,
+          708
+        ],
+        "track": [
+          212,
+          769,
+          1228,
+          131
+        ]
+      },
+      "counts": {
+        "worldChildren": 5,
+        "overlayChildren": 7,
+        "tlChildren": 113,
+        "paths": 606,
+        "polygons": 0,
+        "circles": 40,
+        "images": 0,
+        "foreignObjects": 0,
+        "filters": 0,
+        "patterns": 1,
+        "gradients": 1
+      },
+      "perf": [],
+      "errors": [],
+      "browserVersion": "159.0",
+      "requestEvents": 0
+    }
+  },
+  "touch": {
+    "chrome": {
+      "clockBefore": "FRI 14:00",
+      "clockAfter": "FRI 15:40",
+      "changed": true,
+      "mq": {
+        "coarse": true,
+        "hoverNone": true,
+        "maxTouch": 1
+      },
+      "errors": []
+    },
+    "webkit": {
+      "clockBefore": "FRI 14:00",
+      "clockAfter": "SAT 18:05",
+      "changed": true,
+      "mq": {
+        "coarse": true,
+        "hoverNone": true,
+        "maxTouch": 0
+      },
+      "errors": []
+    },
+    "firefox": {
+      "clockBefore": "FRI 14:00",
+      "clockAfter": "SAT 18:05",
+      "changed": true,
+      "mq": {
+        "coarse": true,
+        "hoverNone": true,
+        "maxTouch": 0
+      },
+      "errors": []
+    }
+  }
+}

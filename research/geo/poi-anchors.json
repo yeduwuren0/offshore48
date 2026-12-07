@@ -1,0 +1,72 @@
+[
+ {
+  "name_zh": "黎安试验区公交站（transport.json, GCJ-02→WGS84）",
+  "lat": 18.396441,
+  "lng": 110.019366,
+  "source": "research/transport.json (GCJ-02) via research/coord.py",
+  "raw": {
+   "lng_gcj02": 110.0236,
+   "lat_gcj02": 18.3948
+  }
+ },
+ {
+  "name_zh": "陵水站",
+  "lat": 18.537974,
+  "lng": 110.028812,
+  "source": "OpenStreetMap node 3924117307",
+  "osm_id": [
+   "node",
+   3924117307
+  ]
+ },
+ {
+  "name_zh": "南湾猴岛",
+  "lat": 18.398051,
+  "lng": 109.98094,
+  "source": "OpenStreetMap node 4756299282",
+  "osm_id": [
+   "node",
+   4756299282
+  ]
+ },
+ {
+  "name_zh": "新村码头生态停车场",
+  "lat": 18.41197,
+  "lng": 109.967163,
+  "source": "OpenStreetMap node 13392593601",
+  "osm_id": [
+   "node",
+   13392593601
+  ]
+ },
+ {
+  "name_zh": "新村镇",
+  "lat": 18.415008,
+  "lng": 109.967077,
+  "source": "OpenStreetMap node 1806984590",
+  "osm_id": [
+   "node",
+   1806984590
+  ]
+ },
+ {
+  "name_zh": "黎安镇",
+  "lat": 18.434881,
+  "lng": 110.066902,
+  "source": "OpenStreetMap node 1806984919",
+  "osm_id": [
+   "node",
+   1806984919
+  ]
+ },
+ {
+  "name_zh": "分界洲岛",
+  "lat": 18.578303,
+  "lng": 110.196538,
+  "source": "OpenStreetMap relation 19260764 (place=island, name=分界洲)",
+  "osm_id": [
+   "relation",
+   19260764
+  ]
+ }
+]

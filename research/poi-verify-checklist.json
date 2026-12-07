@@ -1,0 +1,389 @@
+[
+  {
+    "poi_id": "vibes-space-cafe",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“Vibes 空间餐吧”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"Vibes 空间餐吧\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "low"
+  },
+  {
+    "poi_id": "vibes-space-cafe",
+    "field": "opening_hours",
+    "our_estimate": "约10:00-22:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "vibes-space-cafe",
+    "field": "cost_cny_pp",
+    "our_estimate": "30-80 CNY (西式简餐/咖啡，按菜单)",
+    "how_to_verify_zh": "打电话或看店内价目表确认人均/加工费。",
+    "how_to_verify_en": "Call or check the in-store menu to confirm per-person price / processing fee.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "gangmenling-park",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“港门岭公园（老猫岭）”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"港门岭公园（老猫岭）\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "high"
+  },
+  {
+    "poi_id": "lian-kayak-donglong",
+    "field": "opening_hours",
+    "our_estimate": "约08:00-18:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "lian-kayak-donglong",
+    "field": "cost_cny_pp",
+    "our_estimate": "50-200 CNY (按项目/船次，需现场询价)",
+    "how_to_verify_zh": "打电话或看店内价目表确认人均/加工费。",
+    "how_to_verify_en": "Call or check the in-store menu to confirm per-person price / processing fee.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "lian-night-market",
+    "field": "opening_hours",
+    "our_estimate": "约18:00-次日01:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "diaoluoshan",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“吊罗山国家森林公园”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"吊罗山国家森林公园\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "0898-83381388",
+    "impact": "high"
+  },
+  {
+    "poi_id": "fengguo-waterfall",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“枫果山瀑布群”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"枫果山瀑布群\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "high"
+  },
+  {
+    "poi_id": "shuangfan-ocean-sports",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“双帆石海洋运动中心”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"双帆石海洋运动中心\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "high"
+  },
+  {
+    "poi_id": "awen-surf-club",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“阿文冲浪俱乐部（香水湾店）”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"阿文冲浪俱乐部（香水湾店）\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "high"
+  },
+  {
+    "poi_id": "tanka-museum",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“海南疍家博物馆”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"海南疍家博物馆\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "0898-83363118",
+    "impact": "high"
+  },
+  {
+    "poi_id": "lingshui-museum",
+    "field": "status",
+    "our_estimate": "存在，但开放状态/门票/时间均未核实",
+    "how_to_verify_zh": "出发前电话或公众号确认“陵水黎族自治县博物馆”是否开放、是否需要预约。",
+    "how_to_verify_en": "Before going, call or check official channels to confirm \"陵水黎族自治县博物馆\" is open and whether booking is required.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "high"
+  },
+  {
+    "poi_id": "dan-art-museum",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“旦美术馆”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"旦美术馆\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "low"
+  },
+  {
+    "poi_id": "dan-art-museum",
+    "field": "status",
+    "our_estimate": "存在，但开放状态/门票/时间均未核实",
+    "how_to_verify_zh": "出发前电话或公众号确认“旦美术馆”是否开放、是否需要预约。",
+    "how_to_verify_en": "Before going, call or check official channels to confirm \"旦美术馆\" is open and whether booking is required.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "high"
+  },
+  {
+    "poi_id": "xincun-night-market",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“新村夜市”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"新村夜市\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "xincun-night-market",
+    "field": "opening_hours",
+    "our_estimate": "约18:00-次日02:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "chengnan-startup-market",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“城南创业集市”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"城南创业集市\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "chengnan-startup-market",
+    "field": "opening_hours",
+    "our_estimate": "约18:00-24:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "yingzhou-night-market",
+    "field": "opening_hours",
+    "our_estimate": "约18:00-24:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "hu-shiguang-suanfen",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“胡仕光陵水酸粉”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"胡仕光陵水酸粉\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "+8618289527012",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "anma-suanfen",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“安马酸粉”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"安马酸粉\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "anma-suanfen",
+    "field": "opening_hours",
+    "our_estimate": "约08:30-21:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "anma-suanfen",
+    "field": "cost_cny_pp",
+    "our_estimate": "15-25 CNY (按份，估计)",
+    "how_to_verify_zh": "打电话或看店内价目表确认人均/加工费。",
+    "how_to_verify_en": "Call or check the in-store menu to confirm per-person price / processing fee.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "zhengzong-suanfen-wang",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“正宗陵水酸粉王（原竹棚酸粉王）”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"正宗陵水酸粉王（原竹棚酸粉王）\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "+8615108978893",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "zhengzong-suanfen-wang",
+    "field": "opening_hours",
+    "our_estimate": "约09:00-21:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "+8615108978893",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "lanwan-bibo-yupai",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“蓝湾碧波鱼排”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"蓝湾碧波鱼排\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "lanwan-bibo-yupai",
+    "field": "opening_hours",
+    "our_estimate": "约10:00-21:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "danjia-yuyue",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“疍家渔悦餐厅（海上渔排）”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"疍家渔悦餐厅（海上渔排）\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "danjia-yuyue",
+    "field": "opening_hours",
+    "our_estimate": "约10:00-21:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "laowen-goose",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“老温鹅肉店”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"老温鹅肉店\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "laowen-goose",
+    "field": "opening_hours",
+    "our_estimate": "约10:00-20:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "bifenggang-dessert",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“避风港甜品店”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"避风港甜品店\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "low"
+  },
+  {
+    "poi_id": "bifenggang-dessert",
+    "field": "opening_hours",
+    "our_estimate": "约12:00-23:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "bifenggang-dessert",
+    "field": "cost_cny_pp",
+    "our_estimate": "10-20 CNY (糖水/清补凉，估计)",
+    "how_to_verify_zh": "打电话或看店内价目表确认人均/加工费。",
+    "how_to_verify_en": "Call or check the in-store menu to confirm per-person price / processing fee.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "sea-salted-fish-cafe",
+    "field": "cost_cny_pp",
+    "our_estimate": "30-60 CNY (咖啡/饮品，估计)",
+    "how_to_verify_zh": "打电话或看店内价目表确认人均/加工费。",
+    "how_to_verify_en": "Call or check the in-store menu to confirm per-person price / processing fee.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "yunshang-niuling-coffee",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“云上牛岭咖啡庄园”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"云上牛岭咖啡庄园\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "0898-83081611",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "yunshang-niuling-coffee",
+    "field": "opening_hours",
+    "our_estimate": "约09:00-18:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "0898-83081611",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "yunshang-niuling-coffee",
+    "field": "cost_cny_pp",
+    "our_estimate": "50-200 CNY (免门票；人均数十至数百元（来源原文区间）)",
+    "how_to_verify_zh": "打电话或看店内价目表确认人均/加工费。",
+    "how_to_verify_en": "Call or check the in-store menu to confirm per-person price / processing fee.",
+    "phone_or_channel": "0898-83081611",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "dongdongyuan-studio",
+    "field": "wgs84",
+    "our_estimate": "null（未找到可靠坐标）",
+    "how_to_verify_zh": "在高德/腾讯地图搜索“冬冬沅艺术工作室”，长按地图取点，确认门牌/地址与记录一致后记录坐标（GCJ-02 再换算 WGS84）。",
+    "how_to_verify_en": "Search \"冬冬沅艺术工作室\" in Amap/Tencent Maps, long-press to drop a pin, confirm the address matches, then convert GCJ-02 to WGS-84.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "low"
+  },
+  {
+    "poi_id": "dongdongyuan-studio",
+    "field": "cost_cny_pp",
+    "our_estimate": "50-150 CNY (手作单项目，估计)",
+    "how_to_verify_zh": "打电话或看店内价目表确认人均/加工费。",
+    "how_to_verify_en": "Call or check the in-store menu to confirm per-person price / processing fee.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "jianjian-cafe",
+    "field": "opening_hours",
+    "our_estimate": "约09:00-19:00",
+    "how_to_verify_zh": "打电话或到店确认当日营业时间、是否午休。",
+    "how_to_verify_en": "Call or visit to confirm today's opening hours and lunch break.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  },
+  {
+    "poi_id": "jianjian-cafe",
+    "field": "cost_cny_pp",
+    "our_estimate": "30-60 CNY (咖啡/饮品，估计)",
+    "how_to_verify_zh": "打电话或看店内价目表确认人均/加工费。",
+    "how_to_verify_en": "Call or check the in-store menu to confirm per-person price / processing fee.",
+    "phone_or_channel": "高德/腾讯地图搜店名（无公开电话）",
+    "impact": "medium"
+  }
+]

@@ -1,0 +1,5176 @@
+{
+ "meta": {
+  "title_zh": "离岸48小时",
+  "title_en": "Offshore 48 Hours",
+  "subtitle_zh": "从黎安半岛出发，带国际室友走一趟明码标价、能逐项对表的 48 小时陵水。",
+  "subtitle_en": "Forty-eight hours out of Li'an with a local and a newcomer. Every fare is marked as confirmed or estimated.",
+  "reference_weekend": {
+   "fri": "2026-12-18",
+   "sat": "2026-12-19",
+   "sun": "2026-12-20",
+   "note_zh": "以 12-18（周五）起算的周末为参考。门票和营业时间在其他周末可能不同。",
+   "note_en": "Built for the weekend starting Friday 18 December. Prices and opening hours may differ on other weekends."
+  },
+  "start": 840,
+  "end": 3720,
+  "time_unit": "minutes since FRI 00:00",
+  "weekday_by_day": [
+   5,
+   6,
+   0
+  ],
+  "day_labels": [
+   "FRI",
+   "SAT",
+   "SUN"
+  ],
+  "party_size": 2,
+  "party_note_zh": "两人同行：打车按一辆车两人均摊，住宿按两人合住计。",
+  "party_note_en": "Priced for two: cab fares split per car, rooms shared.",
+  "sun": {
+   "sunrise": "07:06",
+   "sunset": "18:07",
+   "golden_start": "17:30",
+   "blue_end": "18:26",
+   "approx": false,
+   "lat": 18.4,
+   "lng": 110.0,
+   "confidence": "verified",
+   "checked_at": "2026-12-06",
+   "days": [
+    {
+     "date": "2026-12-18",
+     "sunrise": "07:06",
+     "sunset": "18:07"
+    },
+    {
+     "date": "2026-12-19",
+     "sunrise": "07:06",
+     "sunset": "18:08"
+    },
+    {
+     "date": "2026-12-20",
+     "sunrise": "07:07",
+     "sunset": "18:08"
+    }
+   ],
+   "sources": [
+    {
+     "title": "USNO Astronomical Applications Dept. — Rise/Set/Transit Times (API v4.0.1)",
+     "url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-18&coords=18.4,110.0&tz=8",
+     "accessed": "2026-12-06"
+    },
+    {
+     "title": "USNO — 12-19",
+     "url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-19&coords=18.4,110.0&tz=8",
+     "accessed": "2026-12-06"
+    },
+    {
+     "title": "USNO — 12-20",
+     "url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2026-12-20&coords=18.4,110.0&tz=8",
+     "accessed": "2026-12-06"
+    }
+   ],
+   "cross_check_zh": "按秒复算（太阳上缘过地平线，含 34′ 大气折射）：NOAA 算法与 sunrise-sunset.org 与 USNO 最多相差 27 秒，取整到分钟后完全一致。",
+   "cross_check_en": "Recomputed to the second (upper limb on the horizon, 34′ refraction): NOAA's algorithm and sunrise-sunset.org differ from USNO by at most 27 s and agree to the minute.",
+   "note_zh": "三天分别取值：日出 07:06 / 07:06 / 07:07，日落 18:07 / 18:08 / 18:08。坐标用 18.4°N、110.0°E，与陵水县城相差不到 10 秒。",
+   "note_en": "One value per day: sunrise 07:06 / 07:06 / 07:07, sunset 18:07 / 18:08 / 18:08. Computed at 18.4°N, 110.0°E, within 10 s of the county town."
+  },
+  "checked_at": "2026-12-07",
+  "currency": "CNY",
+  "coordinate_system": "WGS84 stored; GCJ-02 derived",
+  "verify": {
+   "firm": 29,
+   "open": 31,
+   "total": 60,
+   "by_kind": {
+    "hours": [
+     9,
+     12
+    ],
+    "cost": [
+     8,
+     15
+    ],
+    "place": [
+     6,
+     20
+    ],
+    "fare": [
+     6,
+     13
+    ]
+   },
+   "line_zh": "29 项有依据 · 31 项待电询",
+   "line_en": "29 items sourced · 31 to confirm",
+   "definition_zh": "路线里每个营业时间、每笔费用、每个位置的精度、每段非步行车船费，共 60 项。资料里写明来源并核对过的算'有依据'；其余是带依据的估计，列在出发前核实清单里。",
+   "definition_en": "Every opening time, every cost line, every place position and every non-walking fare on the route: 60 items. Those with a stated source we checked count as sourced; the rest are reasoned estimates and appear in the pre-departure checklist."
+  },
+  "tiers": {
+   "lean": {
+    "label_zh": "轻装",
+    "label_en": "Lean",
+    "total": 803,
+    "by_cat": {
+     "transport": 121,
+     "food": 224,
+     "tickets": 276,
+     "lodging": 182
+    },
+    "rows": [
+     {
+      "cat": "transport",
+      "ref": "L01",
+      "zh": "网约车 · S00→S14",
+      "en": "Ride-hail",
+      "value": 10,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L02",
+      "zh": "网约车 · S14→S01",
+      "en": "Ride-hail",
+      "value": 9,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L03",
+      "zh": "网约车 · S01→S02",
+      "en": "Ride-hail",
+      "value": 14,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L04",
+      "zh": "网约车 · S02→S03",
+      "en": "Ride-hail",
+      "value": 14,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L07",
+      "zh": "网约车 · S05→G1",
+      "en": "Ride-hail",
+      "value": 21,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L10",
+      "zh": "网约车 · G2→S07",
+      "en": "Ride-hail",
+      "value": 34,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L11",
+      "zh": "公交船 · S07→S08",
+      "en": "Water bus",
+      "value": 0,
+      "conf": "likely"
+     },
+     {
+      "cat": "transport",
+      "ref": "L12",
+      "zh": "餐厅接送艇 · S08→S09",
+      "en": "Restaurant shuttle boat",
+      "value": 0,
+      "conf": "likely"
+     },
+     {
+      "cat": "transport",
+      "ref": "L18",
+      "zh": "网约车 · G4→S12",
+      "en": "Ride-hail",
+      "value": 19,
+      "conf": "estimate"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S14",
+      "zh": "黎安海归小镇 · 街区免费；园内电动车可选",
+      "en": "Li'an Returnee Town · Streets free; in-park e-cart optional",
+      "value": 0,
+      "conf": "likely"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S01",
+      "zh": "非遗馆·黎锦 · 门票",
+      "en": "Li brocade hall · Entry",
+      "value": 0,
+      "conf": "likely"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S02",
+      "zh": "黎安潟湖·日落 · 桨板或拉地笼体验（可选）",
+      "en": "Li'an lagoon sunset · Paddle board or trap-hauling (optional)",
+      "value": 0,
+      "conf": "estimate"
+     },
+     {
+      "cat": "food",
+      "ref": "S03",
+      "zh": "滨河南夜市 · 夜市晚饭",
+      "en": "Binhe South market · Night-market dinner",
+      "value": 40,
+      "conf": "likely"
+     },
+     {
+      "cat": "food",
+      "ref": "S05",
+      "zh": "胡仕光酸粉 · 酸粉早餐",
+      "en": "Hu Shiguang suanfen · Suanfen breakfast",
+      "value": 16,
+      "conf": "verified"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S06",
+      "zh": "分界洲岛 · 门船票（含往返船）",
+      "en": "Fenjiezhou Island · Entry incl. return ferry",
+      "value": 122,
+      "conf": "likely"
+     },
+     {
+      "cat": "food",
+      "ref": "S06",
+      "zh": "分界洲岛 · 岛上午饭",
+      "en": "Fenjiezhou Island · Lunch on the island",
+      "value": 40,
+      "conf": "estimate"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S07",
+      "zh": "疍家博物馆 · 门票（需实名预约）",
+      "en": "Tanka Museum · Entry (book with your real name)",
+      "value": 0,
+      "conf": "verified"
+     },
+     {
+      "cat": "food",
+      "ref": "S08",
+      "zh": "疍家渔排·晚饭 · 渔排海鲜晚饭",
+      "en": "Tanka rafts dinner · Seafood dinner on the rafts",
+      "value": 80,
+      "conf": "estimate"
+     },
+     {
+      "cat": "food",
+      "ref": "S09",
+      "zh": "清补凉 · 清补凉",
+      "en": "Qingbuliang dessert · Qingbuliang",
+      "value": 10,
+      "conf": "estimate"
+     },
+     {
+      "cat": "food",
+      "ref": "S10",
+      "zh": "新村港早市 · 码头早餐粉",
+      "en": "Xincun dawn market · Noodle breakfast by the pier",
+      "value": 8,
+      "conf": "likely"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S11",
+      "zh": "南湾猴岛 · 门票（含往返缆车）",
+      "en": "Nanwan Monkey Island · Entry incl. return cable car",
+      "value": 154,
+      "conf": "verified"
+     },
+     {
+      "cat": "food",
+      "ref": "S12",
+      "zh": "Vibes 餐吧 · 午饭",
+      "en": "Vibes student diner · Lunch",
+      "value": 30,
+      "conf": "estimate"
+     },
+     {
+      "cat": "lodging",
+      "ref": "N1",
+      "zh": "宿 · 陵水县城",
+      "en": "Night 1 · Lingshui county town",
+      "value": 72,
+      "conf": "estimate"
+     },
+     {
+      "cat": "lodging",
+      "ref": "N2",
+      "zh": "宿 · 新村镇",
+      "en": "Night 2 · Xincun town",
+      "value": 110,
+      "conf": "estimate"
+     }
+    ]
+   },
+   "comfort": {
+    "label_zh": "舒适",
+    "label_en": "Comfort",
+    "total": 1705,
+    "by_cat": {
+     "transport": 239,
+     "food": 631,
+     "tickets": 528,
+     "lodging": 307
+    },
+    "rows": [
+     {
+      "cat": "transport",
+      "ref": "L01",
+      "zh": "网约车 · S00→S14",
+      "en": "Ride-hail",
+      "value": 17,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L02",
+      "zh": "网约车 · S14→S01",
+      "en": "Ride-hail",
+      "value": 15,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L03",
+      "zh": "网约车 · S01→S02",
+      "en": "Ride-hail",
+      "value": 22,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L04",
+      "zh": "网约车 · S02→S03",
+      "en": "Ride-hail",
+      "value": 23,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L07",
+      "zh": "网约车 · S05→G1",
+      "en": "Ride-hail",
+      "value": 34,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L10",
+      "zh": "网约车 · G2→S07",
+      "en": "Ride-hail",
+      "value": 55,
+      "conf": "estimate"
+     },
+     {
+      "cat": "transport",
+      "ref": "L11",
+      "zh": "公交船 · S07→S08",
+      "en": "Water bus",
+      "value": 2,
+      "conf": "likely"
+     },
+     {
+      "cat": "transport",
+      "ref": "L12",
+      "zh": "餐厅接送艇 · S08→S09",
+      "en": "Restaurant shuttle boat",
+      "value": 40,
+      "conf": "likely"
+     },
+     {
+      "cat": "transport",
+      "ref": "L18",
+      "zh": "网约车 · G4→S12",
+      "en": "Ride-hail",
+      "value": 31,
+      "conf": "estimate"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S14",
+      "zh": "黎安海归小镇 · 街区免费；园内电动车可选",
+      "en": "Li'an Returnee Town · Streets free; in-park e-cart optional",
+      "value": 30,
+      "conf": "likely"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S01",
+      "zh": "非遗馆·黎锦 · 门票",
+      "en": "Li brocade hall · Entry",
+      "value": 0,
+      "conf": "likely"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S02",
+      "zh": "黎安潟湖·日落 · 桨板或拉地笼体验（可选）",
+      "en": "Li'an lagoon sunset · Paddle board or trap-hauling (optional)",
+      "value": 200,
+      "conf": "estimate"
+     },
+     {
+      "cat": "food",
+      "ref": "S03",
+      "zh": "滨河南夜市 · 夜市晚饭",
+      "en": "Binhe South market · Night-market dinner",
+      "value": 90,
+      "conf": "likely"
+     },
+     {
+      "cat": "food",
+      "ref": "S05",
+      "zh": "胡仕光酸粉 · 酸粉早餐",
+      "en": "Hu Shiguang suanfen · Suanfen breakfast",
+      "value": 24,
+      "conf": "verified"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S06",
+      "zh": "分界洲岛 · 门船票（含往返船）",
+      "en": "Fenjiezhou Island · Entry incl. return ferry",
+      "value": 144,
+      "conf": "likely"
+     },
+     {
+      "cat": "food",
+      "ref": "S06",
+      "zh": "分界洲岛 · 岛上午饭",
+      "en": "Fenjiezhou Island · Lunch on the island",
+      "value": 90,
+      "conf": "estimate"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S07",
+      "zh": "疍家博物馆 · 门票（需实名预约）",
+      "en": "Tanka Museum · Entry (book with your real name)",
+      "value": 0,
+      "conf": "verified"
+     },
+     {
+      "cat": "food",
+      "ref": "S08",
+      "zh": "疍家渔排·晚饭 · 渔排海鲜晚饭",
+      "en": "Tanka rafts dinner · Seafood dinner on the rafts",
+      "value": 312,
+      "conf": "estimate"
+     },
+     {
+      "cat": "food",
+      "ref": "S09",
+      "zh": "清补凉 · 清补凉",
+      "en": "Qingbuliang dessert · Qingbuliang",
+      "value": 20,
+      "conf": "estimate"
+     },
+     {
+      "cat": "food",
+      "ref": "S10",
+      "zh": "新村港早市 · 码头早餐粉",
+      "en": "Xincun dawn market · Noodle breakfast by the pier",
+      "value": 15,
+      "conf": "likely"
+     },
+     {
+      "cat": "tickets",
+      "ref": "S11",
+      "zh": "南湾猴岛 · 门票（含往返缆车）",
+      "en": "Nanwan Monkey Island · Entry incl. return cable car",
+      "value": 154,
+      "conf": "verified"
+     },
+     {
+      "cat": "food",
+      "ref": "S12",
+      "zh": "Vibes 餐吧 · 午饭",
+      "en": "Vibes student diner · Lunch",
+      "value": 80,
+      "conf": "estimate"
+     },
+     {
+      "cat": "lodging",
+      "ref": "N1",
+      "zh": "宿 · 陵水县城",
+      "en": "Night 1 · Lingshui county town",
+      "value": 132,
+      "conf": "estimate"
+     },
+     {
+      "cat": "lodging",
+      "ref": "N2",
+      "zh": "宿 · 新村镇",
+      "en": "Night 2 · Xincun town",
+      "value": 175,
+      "conf": "estimate"
+     }
+    ]
+   },
+   "formula_zh": "轻装档 = 每一项取公开价的低端，不含可选项和水上项目，门票取成人公开价，住宿取步行范围内的具名样本。舒适档 = 每一项取高端，含桨板等体验，住宿取舒适档。两人同行：打车均摊、住宿合住。",
+   "formula_en": "Lean = the low end of every line, excluding optional items and water activities, with tickets at the adult public price and lodging at a walkable named sample. Comfort = the high end of every line, including paddle boards and the like, with comfort-tier lodging. For two travellers: cab fares split, rooms shared.",
+   "student_note_zh": "若学生优惠适用，可再省约 ¥100–125（外国学生证能否享受没有结论，不计入档位）。",
+   "student_note_en": "If student discounts apply you could save about ¥100–125 more (not confirmed for foreign student cards, so not counted in either tier).",
+   "student_saves": [
+    {
+     "ref": "S06",
+     "title_zh": "分界洲岛",
+     "min": 56,
+     "max": 81
+    },
+    {
+     "ref": "S11",
+     "title_zh": "南湾猴岛",
+     "min": 44,
+     "max": 44
+    }
+   ],
+   "party_zh": "两人同行：打车均摊、住宿合住。",
+   "party_en": "Two travellers: cab fares split, rooms shared."
+  },
+  "license_note": "Base map © OpenStreetMap contributors (ODbL 1.0)"
+ },
+ "stops": [
+  {
+   "id": "S00",
+   "kind": "origin",
+   "poi_id": "lian-campus-binhai",
+   "name_zh": "黎安国际教育创新试验区",
+   "name_en": "Li'an International Education Innovation Pilot Zone",
+   "card_title_zh": "黎安试验区",
+   "card_title_en": "Li'an campus",
+   "themes": [],
+   "coord": {
+    "wgs84": {
+     "lat": 18.39861,
+     "lng": 110.01209
+    },
+    "gcj02": {
+     "lat": 18.396935,
+     "lng": 110.016289
+    },
+    "precision": "area",
+    "basis_user_zh": "黎安国际教育创新试验区滨海校区，地图数据中的校区范围点。",
+    "basis_user_en": "Pilot-zone Binhai campus, a mapped point of the campus.",
+    "basis_dev": "pois.json lian-campus-binhai; OSM way 1125998151",
+    "confidence": "estimate"
+   },
+   "arrive": 840,
+   "depart": 840,
+   "arrive_label": "FRI 14:00",
+   "depart_label": "FRI 14:00",
+   "hours": {
+    "display_zh": "园区公共区域",
+    "display_en": "Public campus areas",
+    "intervals": [
+     [
+      0,
+      1440
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "起点，不受营业时间约束。",
+    "basis_user_en": "Start point; not tied to opening hours.",
+    "basis_dev": ""
+   },
+   "costs": [],
+   "guide_zh": "周五 14:00 从试验区出发。跨镇的公交白天只有 9 路（原 91 路，17:00 末班，约 57 分钟一班），夜里只有夜 11 路（原 92 路，18:00–23:00，约 100 分钟一班），所以跨镇的路段都打车，两个人拼一辆，车费按人头摊。",
+   "guide_en": "We leave the pilot zone at 14:00 on Friday. Cross-town buses are thin: route 9 (the old 91) ends at 17:00 and runs about every 57 minutes, and the night service is route 11 (the old 92, 18:00–23:00, about every 100 minutes), so every cross-town leg is a ride-hail car, one car for two, fare split.",
+   "roommate_en": "Before we leave the dorm Wi-Fi: bind a card to Alipay, test a ¥1 payment, and pocket some small notes. Street stalls are QR-first.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "中国传媒大学2024级新生入学须知（海南国际学院）",
+     "url": "https://yz.cuc.edu.cn/_upload/article/files/02/2d/8fcf29e1458db1a64c895c18fe78/3fd13f30-edf5-4aac-8a2a-bc4b7e3a8d1d.pdf",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "OpenStreetMap: 黎安国际教育创新试验区",
+     "url": "https://www.openstreetmap.org/way/1125998151",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "没有围墙的中外合办大学园区，国际学生日常生活的原点。",
+   "one_liner_en": "A wall-less campus shared by Chinese and foreign universities, where international students live.",
+   "poi_confidence": "verified",
+   "address_zh": "黎安国际教育创新试验区滨海校区",
+   "address_en": "Binhai campus, Li'an Pilot Zone",
+   "no": "00"
+  },
+  {
+   "id": "S14",
+   "kind": "stop",
+   "poi_id": "lian-haigui-town",
+   "name_zh": "黎安海归小镇",
+   "name_en": "Li'an Returnee Town",
+   "card_title_zh": "黎安海归小镇",
+   "card_title_en": "Li'an Returnee Town",
+   "themes": [
+    "sea"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.4585,
+     "lng": 110.0685
+    },
+    "gcj02": {
+     "lat": 18.456942,
+     "lng": 110.072837
+    },
+    "precision": "area",
+    "basis_user_zh": "黎安海归小镇（海风小镇）红顶别墅建筑群核心区，已对照高德/谷歌卫星影像与 OSM 路网核准（修正旧资料约 2.6 km 的黎安老镇错位）。",
+    "basis_user_en": "Core red-roof villa cluster of Li'an Returnee (Haifeng) Town, verified on satellite imagery & OSM road grid (fixed 2.6 km offset from Li'an Old Town).",
+    "basis_dev": "Esri z15 & Google/Bing Haifeng villa complex 18.45850,110.06850",
+    "confidence": "estimate"
+   },
+   "arrive": 860,
+   "depart": 925,
+   "arrive_label": "FRI 14:20",
+   "depart_label": "FRI 15:25",
+   "hours": {
+    "display_zh": "全天开放",
+    "display_en": "Open all day",
+    "intervals": [
+     [
+      0,
+      1440
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "多篇游记写全天开放，没有官方时间表。",
+    "basis_user_en": "Several travel write-ups say it is open all day; there is no official timetable.",
+    "basis_dev": ""
+   },
+   "costs": [
+    {
+     "category": "tickets",
+     "label_zh": "街区免费；园内电动车可选",
+     "label_en": "Streets free; in-park e-cart optional",
+     "min": 0,
+     "max": 30,
+     "confidence": "likely",
+     "basis_user_zh": "街区免费；园内电动车约 30 元/小时，不租也能逛完。",
+     "basis_user_en": "Free to walk around; in-park e-carts are about ¥30 an hour and you can skip them.",
+     "basis_dev": "",
+     "floor": 0,
+     "optional": true
+    }
+   ],
+   "guide_zh": "坐标只到黎安镇，导航搜'海归小镇'。下午两点太阳大、遮阴少，所以只留不到一小时，戴帽子。",
+   "guide_en": "Our dot is only the Li'an town centre; navigate to '海归小镇'. Two o'clock is bright with little shade, so we stay under an hour. Wear a hat.",
+   "roommate_en": "Pastel walls, thatched huts and water the colour of mouthwash. A short first stop close to campus. Bring a hat; there is almost no shade.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "去哪儿：3天2夜陵水黎安毕业玩海",
+     "url": "https://travelnews.qunar.com/ugc/lingshui-lian-3-day-sea-trip",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "海南在线 · 黎安海归小镇",
+     "url": "https://news.hainan.net/zixun/2026/08/19/4806654.shtml",
+     "accessed": "2026-11-30",
+     "title_dev": "海南在线：陵水宝藏小众点位"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "粉色通道、椰林草屋和马卡龙色街区拼成的海边小镇，走到尽头就是果冻色浅滩。",
+   "one_liner_en": "A seaside cluster of pink walkways, thatched huts and pastel houses, ending in a jelly-coloured shallow bay.",
+   "poi_confidence": "likely",
+   "address_zh": "黎安镇黎安半岛（海归小镇）",
+   "address_en": "Li'an Peninsula, Li'an Town (Returnee Town)",
+   "no": "01"
+  },
+  {
+   "id": "S01",
+   "kind": "stop",
+   "poi_id": "lingshui-ich-hall",
+   "name_zh": "陵水非遗展览馆",
+   "name_en": "Lingshui Intangible Heritage Hall",
+   "card_title_zh": "非遗馆·黎锦",
+   "card_title_en": "Li brocade hall",
+   "themes": [
+    "li"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.51391,
+     "lng": 110.02666
+    },
+    "gcj02": {
+     "lat": 18.512254,
+     "lng": 110.030908
+    },
+    "precision": "exact",
+    "basis_user_zh": "陵水城乡规划展览馆（非遗馆在其 3 层）的建筑位置。",
+    "basis_user_en": "Footprint of the Lingshui Planning Exhibition building (the heritage hall is on its 3rd floor).",
+    "basis_dev": "OSM way 486339083 centroid; pois.json lingshui-ich-hall",
+    "confidence": "likely"
+   },
+   "arrive": 945,
+   "depart": 1005,
+   "arrive_label": "FRI 15:45",
+   "depart_label": "FRI 16:45",
+   "hours": {
+    "display_zh": "约 09:00–17:00，周一闭馆（按陵水县博物馆及文化场馆常规推定）",
+    "display_en": "≈ 09:00–17:00, closed Mon (inferred from county museum hours)",
+    "intervals": [
+     [
+      540,
+      1020
+     ]
+    ],
+    "closed_weekdays": [
+     1
+    ],
+    "confidence": "estimate",
+    "basis_user_zh": "2026-12-07 核查：未检出独立官网与固定门牌的\"非遗展览馆\"，参照同城陵水县博物馆（中山东路141号）与海南公共文博场馆 09:00–17:00、周一闭馆推定。",
+    "basis_user_en": "Checked 2026-12-07: no standalone museum listing under that exact name; inferred from Lingshui County Museum (141 Zhongshan E Rd) 09:00–17:00, closed Mondays.",
+    "basis_dev": "pois.json lingshui-ich-hall opening_hours null; analogue tanka-museum 09:00-17:00"
+   },
+   "costs": [
+    {
+     "category": "tickets",
+     "label_zh": "门票",
+     "label_en": "Entry",
+     "min": 0,
+     "max": 0,
+     "confidence": "likely",
+     "basis_user_zh": "报道说免费开放（2018 年的信息），以当天为准。",
+     "basis_user_en": "Reported free, from a 2018 article. Confirm on the day.",
+     "basis_dev": "",
+     "floor": 0
+    }
+   ],
+   "guide_zh": "展馆开放时间没公示，工作日下午最稳。黎锦那面墙多停十分钟。万一闭馆，楼下的规划展照常开，或者提前去潟湖。",
+   "guide_en": "The hall doesn't publish its hours; weekday afternoons are the safest bet. Give the Li brocade wall ten extra minutes. If it's shut, the planning exhibition downstairs may be open, or head to the lagoon early.",
+   "roommate_en": "Li brocade lives on the third floor of a city-planning building, which is not where I'd have looked. Find the backstrap loom: the weaver's own body keeps the threads tight. Admission was reported free; check Friday's opening hours before you go.",
+   "culture_tag": {
+    "zh": "黎锦",
+    "en": "Li brocade",
+    "gloss_en": "Hand-woven textile of the Li people, Hainan's oldest residents. Li textile techniques were listed by UNESCO in 2009 as heritage in need of urgent safeguarding."
+   },
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "海南日报：陵水非遗展览馆免费开放",
+     "url": "https://news.hndaily.cn/html/2018-05/18/content_8_9.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "OpenStreetMap: 陵水黎族自治县城乡规划展览馆",
+     "url": "https://www.openstreetmap.org/way/486339083",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "在城乡规划展览馆 3 楼，用 1:1 场景复原黎锦、黎陶、藤编、疍家调和酸粉制作技艺。",
+   "one_liner_en": "On the third floor of the planning exhibition hall, life-size scenes of Li brocade, pottery, basketry, Tanka songs and sour-noodle making.",
+   "poi_confidence": "likely",
+   "address_zh": "陵水城乡规划展览馆 3 楼（椰林镇）",
+   "address_en": "3/F, Lingshui Planning Exhibition Hall (Yelin Town)",
+   "no": "02"
+  },
+  {
+   "id": "S02",
+   "kind": "stop",
+   "poi_id": "lian-lagoon",
+   "name_zh": "黎安港潟湖",
+   "name_en": "Li'an Harbour Lagoon",
+   "card_title_zh": "黎安潟湖·日落",
+   "card_title_en": "Li'an lagoon sunset",
+   "themes": [
+    "sea",
+    "sunset"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.418343,
+     "lng": 110.041337
+    },
+    "gcj02": {
+     "lat": 18.416742,
+     "lng": 110.04562
+    },
+    "precision": "area",
+    "basis_user_zh": "黎安潟湖桨板体验点（岭仔村、黎安港码头一侧的岸边）。位置取自攻略文章，不是测绘点；潟湖有 8.48 平方公里，请按名称导航。",
+    "basis_user_en": "Paddle-board launch on the lagoon shore (Lingzai village / Li'an harbour pier side). The point comes from a guide article, not a survey; the lagoon covers 8.48 sq km, so navigate by name.",
+    "basis_dev": "pois.json lian-kayak-donglong wgs84",
+    "confidence": "estimate"
+   },
+   "arrive": 1030,
+   "depart": 1110,
+   "arrive_label": "FRI 17:10",
+   "depart_label": "FRI 18:30",
+   "hours": {
+    "display_zh": "潟湖全天开放；桨板约 08:00–18:00（估计）",
+    "display_en": "Lagoon open all day; boards ≈ 08:00–18:00 (est.)",
+    "intervals": [
+     [
+      0,
+      1440
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "verified",
+    "basis_user_zh": "潟湖本身全天开放。桨板没有公示时段，参照同县水上项目白天班次估计 08:00–18:00。",
+    "basis_user_en": "The lagoon itself is open all day. Board hire has no published hours; assumed 08:00–18:00 like other water activities in the county.",
+    "basis_dev": "pois.json lian-lagoon 全天开放 verified; board hours est from shuangfan-ocean-sports",
+    "sub": {
+     "label_zh": "桨板",
+     "label_en": "Board hire",
+     "intervals": [
+      [
+       480,
+       1080
+      ]
+     ],
+     "confidence": "estimate"
+    }
+   },
+   "costs": [
+    {
+     "category": "tickets",
+     "label_zh": "桨板或拉地笼体验（可选）",
+     "label_en": "Paddle board or trap-hauling (optional)",
+     "min": 0,
+     "max": 200,
+     "confidence": "estimate",
+     "basis_user_zh": "按项目或船次收费 50–200 元，没有公示是按人还是按次，到岸边先问清'一人多少钱'。不玩就是 0 元。",
+     "basis_user_en": "Priced by activity or boat at ¥50–200, with no published unit; ask 'how much per person?' on the shore. Skip it and it costs nothing.",
+     "basis_dev": "pois.json lian-kayak-donglong 50-200 per item/trip, estimate; min 0 because optional",
+     "floor": 0,
+     "optional": true,
+     "water": true
+    }
+   ],
+   "guide_zh": "潟湖里几乎没浪，但水上项目请找有资质的经营者，穿救生衣，只在获准的内湖水域活动，别往东边的出海口去。桨板请在 18:00 前还，日落 18:07 前后坐在岸边看。傍晚蚊子多，带驱蚊液。",
+   "guide_en": "There are almost no waves in the lagoon, but book water activities with a qualified operator, wear a life jacket and stay in the designated lagoon area, away from the channel to the open sea on the east side. Return boards before 18:00, then watch the sun go down from the bank around 18:07. Bring mosquito spray.",
+   "roommate_en": "The lagoon is a bathtub with a 40-metre plughole. Ask the operator what the rental costs per person, put the life jacket on before the board touches water, and stay inside. Then we sit on the bank and watch the sun drop straight into the water.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "百度百科：黎安港",
+     "url": "https://baike.baidu.com/item/%E9%BB%8E%E5%AE%89%E6%B8%AF/23805631",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "OpenStreetMap: 黎安潟湖",
+     "url": "https://www.openstreetmap.org/relation/15578954",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "住哪去：陵水黎安港赶海攻略",
+     "url": "https://www.zhunaqu.com/lingshui/article/17773",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "南海网：黎安港海草修复与生态赶海",
+     "url": "https://www.shanshui.org/information/8451/",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": true,
+   "one_liner_zh": "8.48 平方公里的半封闭潟湖，只有一条 40 米宽水道通向外海，湖内几乎无浪。",
+   "one_liner_en": "An 8.48 sq km semi-enclosed lagoon linked to the sea by a 40 m channel: glassy inside, breaking waves outside.",
+   "poi_confidence": "verified",
+   "address_zh": "黎安镇岭仔村 / 黎安港码头",
+   "address_en": "Lingzai Village / Li'an Harbour Pier",
+   "no": "03"
+  },
+  {
+   "id": "S03",
+   "kind": "stop",
+   "poi_id": "binhenan-night-market",
+   "name_zh": "滨河南夜市（海韵夜市街）",
+   "name_en": "Binhe South Night Market",
+   "card_title_zh": "滨河南夜市",
+   "card_title_en": "Binhe South market",
+   "themes": [
+    "food",
+    "night_market"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.51315,
+     "lng": 110.03008
+    },
+    "gcj02": {
+     "lat": 18.511504,
+     "lng": 110.034338
+    },
+    "precision": "street",
+    "basis_user_zh": "滨河南夜市，滨河南三横路（海韵广场/红日烧烤旁）。夜市沿街展开，已与海韵广场 OSM 节点交叉核对。",
+    "basis_user_en": "Binhe South night market, Binhe South 3rd Cross Road (next to Haiyun Square / Hongri BBQ), cross-checked with OSM plaza.",
+    "basis_dev": "pois.json binhenan-night-market wgs84; OSM way 434103897 海韵广场",
+    "confidence": "estimate"
+   },
+   "arrive": 1140,
+   "depart": 1220,
+   "arrive_label": "FRI 19:00",
+   "depart_label": "FRI 20:20",
+   "hours": {
+    "display_zh": "约 18:00–次日 02:00（19:00 后全开）",
+    "display_en": "≈ 18:00–02:00 (fully open after 19:00)",
+    "intervals": [
+     [
+      1080,
+      1560
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "住哪去的实测口径：约 18:00 开，19:00 后全开。平台写的 06:00–18:00 不对。",
+    "basis_user_en": "A local food guide's on-site report: opens about 18:00 and is fully open after 19:00. Listings that say 06:00–18:00 are wrong.",
+    "basis_dev": ""
+   },
+   "costs": [
+    {
+     "category": "food",
+     "label_zh": "夜市晚饭",
+     "label_en": "Night-market dinner",
+     "min": 40,
+     "max": 90,
+     "confidence": "likely",
+     "basis_user_zh": "滨河南夜市人均 40–90 元，生蚝约 35 元一打，炒冰约 10 元。",
+     "basis_user_en": "About ¥40–90 a head: oysters around ¥35 a dozen, shaved ice around ¥10.",
+     "basis_dev": "",
+     "floor": 40
+    }
+   ],
+   "guide_zh": "县城本地人吃饭的地方，比新村夜市便宜。19:00 以后摊位才全开，约 19:05 到刚好挑位置。海鲜按份卖的，先问一份多少钱。",
+   "guide_en": "Where county-town locals eat, cheaper than Xincun's night market. Stalls are fully open after 19:00, so arriving around 19:05 gets you first pick. If seafood is sold by the portion, ask the price per portion first.",
+   "roommate_en": "This is where Lingshui actually eats. Point, scan, sit on a plastic stool. Oysters run about ¥35 a dozen. 'Bú yào là' gets you no chili; 'wēi là' gets you a little.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "住哪去：陵水滨河南夜市怎么吃",
+     "url": "https://www.zhunaqu.com/lingshui/article/17769",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "本地人扎堆的县城夜市，统一餐车、不排队，生蚝 35 元一打比新村便宜。",
+   "one_liner_en": "The locals' county-town market: uniform food carts, short queues, and oysters at 35 yuan a dozen.",
+   "poi_confidence": "likely",
+   "address_zh": "椰林镇滨河南三横路（红日烧烤旁）",
+   "address_en": "Binhe South 3rd Cross Rd, Yelin (next to Hongri BBQ)",
+   "no": "04"
+  },
+  {
+   "id": "S05",
+   "kind": "stop",
+   "poi_id": "hu-shiguang-suanfen",
+   "name_zh": "胡仕光陵水酸粉",
+   "name_en": "Hu Shiguang Lingshui Suanfen",
+   "card_title_zh": "胡仕光酸粉",
+   "card_title_en": "Hu Shiguang suanfen",
+   "themes": [
+    "food",
+    "breakfast"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.5034,
+     "lng": 110.0271
+    },
+    "gcj02": {
+     "lat": 18.501747,
+     "lng": 110.031349
+    },
+    "precision": "street",
+    "basis_user_zh": "2026-12-07 已核实文化路中段 155 号门店在营（营业至 23:00），已沿文化路 155 号定位；街道级精度。",
+    "basis_user_en": "Verified 2026-12-07: No. 155 Wenhua Rd central stretch shop is active (until 23:00); placed on Wenhua Rd (street precision).",
+    "basis_dev": "OSM way 316857898 Wenhua Rd middle + Google/Bing offset calibration",
+    "confidence": "estimate"
+   },
+   "arrive": 1950,
+   "depart": 1985,
+   "arrive_label": "SAT 08:30",
+   "depart_label": "SAT 09:05",
+   "hours": {
+    "display_zh": "08:30–23:00",
+    "display_en": "08:30–23:00",
+    "intervals": [
+     [
+      510,
+      1380
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "verified",
+    "basis_user_zh": "两篇报道一致：08:30–23:00。",
+    "basis_user_en": "Two write-ups agree: 08:30–23:00.",
+    "basis_dev": "pois.json hu-shiguang-suanfen"
+   },
+   "costs": [
+    {
+     "category": "food",
+     "label_zh": "酸粉早餐",
+     "label_en": "Suanfen breakfast",
+     "min": 16,
+     "max": 24,
+     "confidence": "verified",
+     "basis_user_zh": "小份约 16 元，加沙虫约 30 元。",
+     "basis_user_en": "About ¥16 for a small bowl, about ¥30 with sand worm.",
+     "basis_dev": "",
+     "floor": 16
+    }
+   ],
+   "guide_zh": "8:30 开门。2026-12 线上核实营业地址为椰林镇文化路中段 155 号（08:30–23:00）。酸粉凉吃偏酸辣，怕辣别加黄灯笼辣椒；节假日早晨仍建议电询 182 8952 7012。",
+   "guide_en": "Opens 08:30. Online listing (Dec 2026) confirms the active shop at 155 Wenhua Rd (08:30–23:00). Served cool and tangy-spicy; skip the yellow chili if unsure.",
+   "roommate_en": "Suanfen means 'sour noodles': thick rice noodles, barely warm, in a tangy gravy with peanuts, dried beef and crispy fish. The yellow chili sauce is not a garnish. Get the small bowl, add sand worm if you're brave.",
+   "culture_tag": {
+    "zh": "酸粉",
+    "en": "Suanfen",
+    "gloss_en": "Lingshui's signature breakfast. The sour note comes from a fermented rice-noodle gravy, not from vinegar."
+   },
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "海口本地宝：陵水口碑店家",
+     "url": "http://haikou.bendibao.com/tour/202622/80142.shtm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "中新网海南：胡仕光与陵水酸粉",
+     "url": "https://www.hi.chinanews.com.cn/hnnew/2026-06-26/742139.html",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "非遗传承人胡仕光的店，酸粉“料比粉多”，配牛肉干、鱼饼、小银鱼和沙虫。",
+   "one_liner_en": "The shop of ICH inheritor Hu Shiguang: toppings outnumber the noodles, with beef jerky, fish cake, silver fish and sand worms.",
+   "poi_confidence": "verified",
+   "address_zh": "椰林镇文化路 155 号",
+   "address_en": "155 Wenhua Rd, Yelin",
+   "no": "05"
+  },
+  {
+   "id": "G1",
+   "kind": "gate",
+   "poi_id": null,
+   "name_zh": "牛岭码头（购票与候船）",
+   "name_en": "Niuling pier (tickets and boarding)",
+   "card_title_zh": "牛岭码头",
+   "card_title_en": "Niuling pier",
+   "themes": [],
+   "coord": {
+    "wgs84": {
+     "lat": 18.589243,
+     "lng": 110.177151
+    },
+    "gcj02": {
+     "lat": 18.587586,
+     "lng": 110.181411
+    },
+    "precision": "approx",
+    "basis_user_zh": "分界洲岛码头（牛岭）。资料给的位置 18.5851, 110.1859 在地图上落在海面，离岸约 0.8 公里，不能确定是栈桥还是坐标偏差。图上取离它最近、通向海岸的一条路的尽头，仅作示意。出发前以地图 App 里的牛岭码头为准。",
+    "basis_user_en": "Fenjiezhou ferry pier (Niuling). The published point 18.5851, 110.1859 falls in open water on our map, about 0.8 km offshore, so we can't tell a pier from a coordinate error. The dot sits at the nearest road end leading to the coast and is only indicative. Use the Niuling pier on your map app.",
+    "basis_dev": "R1 pier 18.5851,110.1859 is 'sea' on base-map (nearest land 825 m); snapped to nearest drivable road end OSM service way 394469814 end (1031 m from R1 point)",
+    "confidence": "estimate",
+    "source_wgs84": {
+     "lat": 18.5851,
+     "lng": 110.1859
+    }
+   },
+   "arrive": 2025,
+   "depart": 2070,
+   "arrive_label": "SAT 09:45",
+   "depart_label": "SAT 10:30",
+   "hours": {
+    "display_zh": "08:30–18:00（末班离岛船 18:00），17:30 停止登岛",
+    "display_en": "08:30–18:00 (last boat off the island 18:00); last boat to the island 17:30",
+    "intervals": [
+     [
+      510,
+      1080
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "景区公告写 08:30 开放、20:00 闭园、17:30 停止登岛；但渡船最晚 18:00 离岛，18:00 以后没有船回大陆，所以按 18:00 收。",
+    "basis_user_en": "The park notice says it opens 08:30, closes 20:00 and stops boarding at 17:30; but the last ferry leaves the island at 18:00 and there is no way back after that, so we close at 18:00.",
+    "basis_dev": "R-ferry 2026-12-06 同程 最晚离岛18:00; 景区公告 20:00 闭园 冲突",
+    "last_entry": 1050
+   },
+   "costs": [],
+   "guide_zh": "位于 G98 环岛高速牛岭出口处。日间船班约 08:30–17:00 每 10 分钟一班；外籍护照持有人需携带护照原件至景区人工窗口购票登记，多数线上小程序仅支持身份证下单。",
+   "guide_en": "Located at G98 Niuling exit. Daytime boats run ~every 10 min (08:30–17:00). Foreign passport holders must bring original passports to the manual ticket window.",
+   "roommate_en": "",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [],
+   "view_sunset": false,
+   "one_liner_zh": "",
+   "one_liner_en": "",
+   "poi_confidence": "likely",
+   "transfer_note_zh": "买票约 15 分钟，外国护照到窗口办再留 15 分钟，候船约 15 分钟。线上票要刷身份证，外国护照能不能刷闸机没确认，直接去窗口最稳。",
+   "transfer_note_en": "About 15 minutes to buy tickets, another 15 at the window with a foreign passport, then about 15 minutes waiting to board. Online tickets scan a Chinese ID card, and whether a foreign passport works at the gate is unconfirmed, so go to the window.",
+   "no": null
+  },
+  {
+   "id": "S06",
+   "kind": "stop",
+   "poi_id": "fenjiezhou-island",
+   "name_zh": "分界洲岛",
+   "name_en": "Fenjiezhou Island",
+   "card_title_zh": "分界洲岛",
+   "card_title_en": "Fenjiezhou Island",
+   "themes": [
+    "sea"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.57824,
+     "lng": 110.19637
+    },
+    "gcj02": {
+     "lat": 18.576549,
+     "lng": 110.200595
+    },
+    "precision": "area",
+    "basis_user_zh": "分界洲岛岛体中心点；岛上游览范围在岛内。",
+    "basis_user_en": "Centre of Fenjiezhou Island; the visit takes place across the island.",
+    "basis_dev": "pois.json fenjiezhou-island (OSM island polygon centroid)",
+    "confidence": "estimate"
+   },
+   "arrive": 2085,
+   "depart": 2235,
+   "arrive_label": "SAT 10:45",
+   "depart_label": "SAT 13:15",
+   "hours": {
+    "display_zh": "08:30–18:00（末班离岛船 18:00），17:30 停止登岛",
+    "display_en": "08:30–18:00 (last boat off the island 18:00); last boat to the island 17:30",
+    "intervals": [
+     [
+      510,
+      1080
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "景区公告写 08:30 开放、20:00 闭园、17:30 停止登岛；但渡船最晚 18:00 离岛，18:00 以后没有船回大陆，所以按 18:00 收。",
+    "basis_user_en": "The park notice says it opens 08:30, closes 20:00 and stops boarding at 17:30; but the last ferry leaves the island at 18:00 and there is no way back after that, so we close at 18:00.",
+    "basis_dev": "R-ferry 2026-12-06 同程 最晚离岛18:00; 景区公告 20:00 闭园 冲突",
+    "last_entry": 1050
+   },
+   "costs": [
+    {
+     "category": "tickets",
+     "label_zh": "门船票（含往返船）",
+     "label_en": "Entry incl. return ferry",
+     "min": 122,
+     "max": 144,
+     "confidence": "likely",
+     "basis_user_zh": "成人公开价：线上约 122 元起，旺季门市 132 元，另有渠道卖到 144 元。一票制含往返船票，不单卖门票。学生半价约 63–66 元，只能到窗口凭证件办。",
+     "basis_user_en": "Adult public price: about ¥122 online, ¥132 at the window in peak season, and up to ¥144 on some channels. One ticket covers the return ferry; the ferry is not sold separately. Student half-price is about ¥63–66, window only, with ID.",
+     "basis_dev": "R-ferry 2026-12-06 122-144 渠道/淡旺季浮动; costs.json adult 122-132 student 63-66",
+     "floor": 122,
+     "student_save": {
+      "min": 56,
+      "max": 81,
+      "zh": "若学生优惠适用，可再省约 ¥56–81（按成人 122–144、学生 63–66 估算；外国学生证能否享受未核实）",
+      "en": "If the student discount applies you'd save about ¥56–81 (estimated from ¥122–144 adult and ¥63–66 student; not confirmed for foreign student cards)"
+     }
+    },
+    {
+     "category": "food",
+     "label_zh": "岛上午饭",
+     "label_en": "Lunch on the island",
+     "min": 40,
+     "max": 90,
+     "confidence": "estimate",
+     "basis_user_zh": "岛上餐饮没有公开价，借用简餐档 40–90 元，实际可能更高；从县城带水和零食更稳。",
+     "basis_user_en": "No published island menu prices. We borrowed the snack tier (¥40–90); it may run higher. Packing water and snacks from town is safer.",
+     "basis_dev": "no source; borrowed costs.json food 40-90",
+     "floor": 40
+    }
+   ],
+   "guide_zh": "岛上约 2.5 小时：浮潜、魔鬼鱼和环岛观光车（观光车 40 元另收）。外籍护照须凭原件在牛岭码头人工窗口购票。岛上餐饮偏贵，水与零食可提前备好；末班离岛船 18:00，路线 13:15 即返航，余量充足。",
+   "guide_en": "About 2.5h on the island. Foreign passports must buy at the Niuling pier manual ticket window with original passport. Bring water/snacks; last return boat is 18:00 (route leaves 13:15).",
+   "roommate_en": "Fifteen minutes by boat to the island that splits Hainan's weather, north from south. Bring your passport and your student card to the ticket window: the half-price ticket is window-only, never online.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "同程旅行：分界洲岛门票与营业时间公告",
+     "url": "https://www.ly.com/scenery/BookSceneryTicket_8142.html",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "海口本地宝：分界洲岛门票价格",
+     "url": "https://haikou.bendibao.com/tour/20241120/70064.shtm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "分界洲岛旅游区官网：交通指南",
+     "url": "https://www.hnfjz.com/",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "5A 级离岸岛，船程约 15 分钟，以浮潜、魔鬼鱼互动和环岛电瓶车闻名。",
+   "one_liner_en": "A 5A offshore island reached by a short ferry, known for snorkelling, ray feeding and the loop-bus viewpoints.",
+   "poi_confidence": "verified",
+   "address_zh": "分界洲岛（牛岭码头乘船）",
+   "address_en": "Fenjiezhou Island (boat from Niuling pier)",
+   "no": "06"
+  },
+  {
+   "id": "G2",
+   "kind": "gate",
+   "poi_id": null,
+   "name_zh": "牛岭码头（候车）",
+   "name_en": "Niuling pier (pickup)",
+   "card_title_zh": "牛岭码头（候车）",
+   "card_title_en": "Niuling pier (pickup)",
+   "themes": [],
+   "coord": {
+    "wgs84": {
+     "lat": 18.589243,
+     "lng": 110.177151
+    },
+    "gcj02": {
+     "lat": 18.587586,
+     "lng": 110.181411
+    },
+    "precision": "approx",
+    "basis_user_zh": "分界洲岛码头（牛岭）。资料给的位置 18.5851, 110.1859 在地图上落在海面，离岸约 0.8 公里，不能确定是栈桥还是坐标偏差。图上取离它最近、通向海岸的一条路的尽头，仅作示意。出发前以地图 App 里的牛岭码头为准。",
+    "basis_user_en": "Fenjiezhou ferry pier (Niuling). The published point 18.5851, 110.1859 falls in open water on our map, about 0.8 km offshore, so we can't tell a pier from a coordinate error. The dot sits at the nearest road end leading to the coast and is only indicative. Use the Niuling pier on your map app.",
+    "basis_dev": "R1 pier 18.5851,110.1859 is 'sea' on base-map (nearest land 825 m); snapped to nearest drivable road end OSM service way 394469814 end (1031 m from R1 point)",
+    "confidence": "estimate",
+    "source_wgs84": {
+     "lat": 18.5851,
+     "lng": 110.1859
+    }
+   },
+   "arrive": 2265,
+   "depart": 2285,
+   "arrive_label": "SAT 13:45",
+   "depart_label": "SAT 14:05",
+   "hours": {
+    "display_zh": "08:30–18:00（末班离岛船 18:00），17:30 停止登岛",
+    "display_en": "08:30–18:00 (last boat off the island 18:00); last boat to the island 17:30",
+    "intervals": [
+     [
+      510,
+      1080
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "景区公告写 08:30 开放、20:00 闭园、17:30 停止登岛；但渡船最晚 18:00 离岛，18:00 以后没有船回大陆，所以按 18:00 收。",
+    "basis_user_en": "The park notice says it opens 08:30, closes 20:00 and stops boarding at 17:30; but the last ferry leaves the island at 18:00 and there is no way back after that, so we close at 18:00.",
+    "basis_dev": "R-ferry 2026-12-06 同程 最晚离岛18:00; 景区公告 20:00 闭园 冲突",
+    "last_entry": 1050
+   },
+   "costs": [],
+   "guide_zh": "下船就叫车，留 20 分钟",
+   "guide_en": "Call a car as you land",
+   "roommate_en": "",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [],
+   "view_sunset": false,
+   "one_liner_zh": "",
+   "one_liner_en": "",
+   "poi_confidence": "likely",
+   "transfer_note_zh": "码头偏僻，下船就开始叫车，留 20 分钟等车。",
+   "transfer_note_en": "The pier is remote. Start calling a car as you step off the boat, and allow 20 minutes.",
+   "no": null
+  },
+  {
+   "id": "S07",
+   "kind": "stop",
+   "poi_id": "tanka-museum",
+   "name_zh": "海南疍家博物馆",
+   "name_en": "Hainan Tanka Museum",
+   "card_title_zh": "疍家博物馆",
+   "card_title_en": "Tanka Museum",
+   "themes": [
+    "tanka"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.419,
+     "lng": 109.9752
+    },
+    "gcj02": {
+     "lat": 18.417211,
+     "lng": 109.979287
+    },
+    "precision": "exact",
+    "basis_user_zh": "海南疍家博物馆（新村镇疏港大道）。经高清卫星影像与高德/谷歌地图核对，四连体“疍家帽”圆顶主馆正位于新村港北岸该处。",
+    "basis_user_en": "Hainan Tanka Museum (Shugang Ave, Xincun). Cross-verified on satellite & map layers directly on the 4-dome bamboo-hat building beside Xincun Lagoon.",
+    "basis_dev": "Esri z17 & Google Satellite verified 4-dome complex @ 18.419003,109.975200",
+    "confidence": "likely"
+   },
+   "arrive": 2345,
+   "depart": 2405,
+   "arrive_label": "SAT 15:05",
+   "depart_label": "SAT 16:05",
+   "hours": {
+    "display_zh": "09:00–17:00，16:30 停止入馆，周一闭馆",
+    "display_en": "09:00–17:00, last entry 16:30, closed Mon",
+    "intervals": [
+     [
+      540,
+      1020
+     ]
+    ],
+    "closed_weekdays": [
+     1
+    ],
+    "confidence": "verified",
+    "basis_user_zh": "官网参馆指南：09:00 开馆，16:30 停止入馆，周一闭馆。",
+    "basis_user_en": "The museum's visitor guide: opens 09:00, last entry 16:30, closed Mondays.",
+    "basis_dev": "pois.json tanka-museum",
+    "last_entry": 990
+   },
+   "costs": [
+    {
+     "category": "tickets",
+     "label_zh": "门票（需实名预约）",
+     "label_en": "Entry (book with your real name)",
+     "min": 0,
+     "max": 0,
+     "confidence": "verified",
+     "basis_user_zh": "免费，需在公众号实名预约。",
+     "basis_user_en": "Free; book a real-name slot on the museum's WeChat account.",
+     "basis_dev": "",
+     "floor": 0
+    }
+   ],
+   "guide_zh": "位于新村镇疏港大道（新村港畔），咨询电话 0898-83363118。免费入馆但需提前通过官方微信小程序实名预约（09:00–17:00，16:30 停止入馆，周一闭馆）；先逛馆再上渔排，更能看懂水上人家。",
+   "guide_en": "Located on Shugang Ave beside Xincun Harbor (tel. 0898-83363118). Free with WeChat mini-program real-name booking (09:00–17:00, last entry 16:30, closed Mon).",
+   "roommate_en": "The building is shaped like a Tanka bamboo hat. The Tanka are 'boat people' who lived on the water for generations. You'll see the rafts up close after the museum.",
+   "culture_tag": {
+    "zh": "疍家",
+    "en": "Tanka",
+    "gloss_en": "A seafaring community of south China's coast who historically lived on boats and, in Xincun, on floating rafts. Tanka salt-water songs are listed as national intangible heritage."
+   },
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "海南疍家博物馆官网：参馆指南",
+     "url": "https://www.tankamuseum.com/",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "海南在线：海南疍家博物馆延时开放",
+     "url": "https://news.hainan.net/wenti/wentiliebiao/2026/07/16/4805856.shtml",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "全国首个疍家文化主题博物馆，疍家帽造型建筑里陈列老船模、渔具和疍歌故事。",
+   "one_liner_en": "China's first Tanka-culture museum, in a building shaped like a Tanka hat, with boat models, fishing gear and Tanka songs.",
+   "poi_confidence": "verified",
+   "address_zh": "新村镇疏港大道（新村港畔）",
+   "address_en": "Shugang Ave (Xincun Harbor), Xincun",
+   "no": "07"
+  },
+  {
+   "id": "S08",
+   "kind": "stop",
+   "poi_id": "tanka-floating-village",
+   "name_zh": "新村港疍家渔排",
+   "name_en": "Xincun Port Tanka Rafts",
+   "card_title_zh": "疍家渔排·晚饭",
+   "card_title_en": "Tanka rafts dinner",
+   "themes": [
+    "tanka",
+    "sea",
+    "sunset",
+    "food"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.41227,
+     "lng": 109.97588
+    },
+    "gcj02": {
+     "lat": 18.410484,
+     "lng": 109.979968
+    },
+    "precision": "exact",
+    "basis_user_zh": "疍家渔排，位置在新村潟湖水面上。",
+    "basis_user_en": "The Tanka rafts, on the water of Xincun Lagoon.",
+    "basis_dev": "OSM node 6550739485 tourism=attraction",
+    "confidence": "likely"
+   },
+   "arrive": 2430,
+   "depart": 2590,
+   "arrive_label": "SAT 16:30",
+   "depart_label": "SAT 19:10",
+   "hours": {
+    "display_zh": "蓝湾碧波 10:00–21:30；渔排本身全天在",
+    "display_en": "Lanwan Bibo 10:00–21:30; the rafts themselves are always there",
+    "intervals": [
+     [
+      600,
+      1290
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "蓝湾碧波在 Trip.com 登记的营业时间是 10:00–21:30。",
+    "basis_user_en": "Lanwan Bibo lists 10:00–21:30 on Trip.com.",
+    "basis_dev": "R-rafts 2026-12-06 Trip.com rest-20761934 10:00-21:30"
+   },
+   "costs": [
+    {
+     "category": "food",
+     "label_zh": "渔排海鲜晚饭",
+     "label_en": "Seafood dinner on the rafts",
+     "min": 80,
+     "max": 312,
+     "confidence": "estimate",
+     "basis_user_zh": "按时价，先问斤价、加工费和人均。资料里同片区渔排餐厅的公开人均是 221–312 元（疍家湾），也有攻略写 80–150 元；蓝湾碧波没有公开人均，订位时问清。",
+     "basis_user_en": "Market price: ask the per-jin price, the cooking fee and the per-head price first. Published per-head figures for a raft restaurant nearby run ¥221–312 (Danjia Bay) while some guides say ¥80–150; Lanwan Bibo publishes none, so ask when you book.",
+     "basis_dev": "R-rafts 2026-12-06 携程 疍家湾 人均约312 / 去哪儿 约221; 既有 80-150 口径",
+     "floor": 80
+    }
+   ],
+   "guide_zh": "订蓝湾碧波（电话 13389888456，联系人郭龙贵），落座前把三件事说清：两个人、外国护照、19:10 返程，让他们把返程船一起排好。营业到 21:30，末班返程船约 21:15，接送含在餐费里不另收费。上排先问斤价、加工费和人均。风浪是唯一硬风险：当天下午看陵水气象预警，17:00 前再打一次电话确认今晚船开不开。确认不了就改走新村岸上的备选。",
+   "guide_en": "Book Lanwan Bibo (13389888456, ask for Guo Longgui) and say three things before you sit down: two people, a foreign passport, and a 19:10 return, so they schedule the boat home with you. It is open until 21:30, the last boat back is about 21:15, and the shuttle is included in the meal. On the raft ask the per-jin price, the cooking fee and the per-head price first. Weather is the one hard risk: check the Lingshui forecast that afternoon and call again before 17:00 to confirm the boats are running. If you can't confirm, use the shore alternative.",
+   "roommate_en": "A floating neighbourhood: houses, dogs, karaoke and fish pens, all on rafts. Book the boat home before you order, and ask the price per jin (500 g) before anything goes on the scale.",
+   "culture_tag": {
+    "zh": "斤",
+    "en": "Jin",
+    "gloss_en": "500 grams. Seafood is priced per jin, alive, before cooking. Watch the scale."
+   },
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "去哪儿：陵水疍家渔排春节玩法",
+     "url": "https://travelnews.qunar.com/ugc/lingshui-danjiayupai-spring",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "山海志：陵水疍家渔排",
+     "url": "https://www.daoyouzaixian.com/scenic/hainan/lingshui/danjia-yupai/",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "高德地图：蓝湾碧波·疍家渔排海上餐厅（地址、电话）",
+     "url": "https://www.amap.com/place/B0IA3ZREE0",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "Trip.com：蓝湾碧波（营业时间 10:00–21:30）",
+     "url": "https://tw.trip.com/restaurant/china/lingshui/detail/rest-20761934/",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "八方资源网：码头渔船往返接驳、联系人",
+     "url": "https://www.b2b168.com/news/c0-i42978845.html",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": true,
+   "one_liner_zh": "数百户疍家人把房子建在渔排上，公交船 2 元就能穿行“海上街市”。",
+   "one_liner_en": "Hundreds of Tanka households live on rafts; a 2-yuan water bus threads through this floating market.",
+   "poi_confidence": "verified",
+   "address_zh": "新村镇望海大道 1 号新村疍家渔排码头（乘船登排）",
+   "address_en": "Tanka raft pier, 1 Wanghai Ave, Xincun (boat out to the rafts)",
+   "branch": {
+    "id": "raft-return",
+    "role": "main"
+   },
+   "no": "08"
+  },
+  {
+   "id": "S09",
+   "kind": "stop",
+   "poi_id": "bifenggang-dessert",
+   "name_zh": "避风港甜品店",
+   "name_en": "Bifenggang Dessert Shop",
+   "card_title_zh": "清补凉",
+   "card_title_en": "Qingbuliang dessert",
+   "themes": [
+    "food",
+    "night"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.4159,
+     "lng": 109.9676
+    },
+    "gcj02": {
+     "lat": 18.414091,
+     "lng": 109.971665
+    },
+    "precision": "street",
+    "basis_user_zh": "避风港甜品店所在的镇区新建路 180 号街区（已对照地图街区节点）。",
+    "basis_user_en": "Xinjian Rd (No. 180) commercial block in Xincun where Bifenggang Dessert sits.",
+    "basis_dev": "Bing GCJ-02 18.41424,109.97099 shifted to Xinjian Rd corridor",
+    "confidence": "estimate"
+   },
+   "arrive": 2610,
+   "depart": 2650,
+   "arrive_label": "SAT 19:30",
+   "depart_label": "SAT 20:10",
+   "hours": {
+    "display_zh": "约 12:00–23:00（估计）",
+    "display_en": "≈ 12:00–23:00 (est.)",
+    "intervals": [
+     [
+      720,
+      1380
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "estimate",
+    "basis_user_zh": "没有公示的营业时间，按糖水铺常见的 12:00–23:00 估计。",
+    "basis_user_en": "No published hours; assumed 12:00–23:00, typical for a dessert shop.",
+    "basis_dev": "pois.json bifenggang-dessert estimate"
+   },
+   "costs": [
+    {
+     "category": "food",
+     "label_zh": "清补凉",
+     "label_en": "Qingbuliang",
+     "min": 10,
+     "max": 20,
+     "confidence": "estimate",
+     "basis_user_zh": "滨河南夜市清补凉 10 元一份，糖水铺按 10–20 元估计。",
+     "basis_user_en": "Qingbuliang is ¥10 a bowl at Binhe South market; a dessert shop is assumed ¥10–20.",
+     "basis_dev": "pois.json bifenggang-dessert",
+     "floor": 10
+    }
+   ],
+   "guide_zh": "清补凉 10 到 20 块，晚饭吃撑了也还塞得下。营业时间是估的，到了要是关门，同一条新建路上的新村夜市也有。",
+   "guide_en": "Qingbuliang runs ¥10–20 and still fits after a big dinner. The hours are an estimate; if it's closed, the Xincun night market on the same road sells it too.",
+   "roommate_en": "Qingbuliang: coconut milk poured over beans, taro, sago and jelly. A dessert that is somehow also a salad bar. Ask for less ice if the boat ride left you cold.",
+   "culture_tag": {
+    "zh": "清补凉",
+    "en": "Qingbuliang",
+    "gloss_en": "Literally 'clear, nourishing, cool'. Hainan's coconut-milk dessert soup."
+   },
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "海口本地宝：陵水口碑店家",
+     "url": "http://haikou.bendibao.com/tour/202622/80142.shtm",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "新村老街的糖水铺，主打海南清补凉，逛完夜市来一碗解腻。",
+   "one_liner_en": "An old-street dessert shop serving Hainan qingbuliang, a cooling coconut-milk dessert.",
+   "poi_confidence": "estimate",
+   "address_zh": "新村镇新建路 180 号",
+   "address_en": "180 Xinjian Rd, Xincun",
+   "no": "09"
+  },
+  {
+   "id": "S10",
+   "kind": "stop",
+   "poi_id": "xincun-fish-port",
+   "name_zh": "新村港渔港海鲜市场",
+   "name_en": "Xincun Port Fish Market",
+   "card_title_zh": "新村港早市",
+   "card_title_en": "Xincun dawn market",
+   "themes": [
+    "food",
+    "breakfast",
+    "tanka"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.4133,
+     "lng": 109.9685
+    },
+    "gcj02": {
+     "lat": 18.411494,
+     "lng": 109.972568
+    },
+    "precision": "street",
+    "basis_user_zh": "新村港渔港码头水岸突堤，紧邻望海大道与渔港市场。",
+    "basis_user_en": "Xincun fishing port piers along Wanghai Ave beside the seafood market.",
+    "basis_dev": "Esri z16 & Google satellite waterfront piers @ 18.41330,109.96850",
+    "confidence": "estimate"
+   },
+   "arrive": 3300,
+   "depart": 3350,
+   "arrive_label": "SUN 07:00",
+   "depart_label": "SUN 07:50",
+   "hours": {
+    "display_zh": "05:00–18:00（渔船早市高峰 05:00–07:30）",
+    "display_en": "05:00–18:00 (dawn boat catch 05:00–07:30)",
+    "intervals": [
+     [
+      300,
+      1080
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "2026-12-07 综合旅游攻略与商户信息核实：新村港码头与农贸市场摊位日间 07:00–18:00 营业，渔船归港早市集中于 05:00–07:30。",
+    "basis_user_en": "Verified 2026-12-07: morning boat landing trade peaks 05:00–07:30 at Xincun pier, regular market stalls continue until 18:00.",
+    "basis_dev": "pois.json xincun-fish-port"
+   },
+   "costs": [
+    {
+     "category": "food",
+     "label_zh": "码头早餐粉",
+     "label_en": "Noodle breakfast by the pier",
+     "min": 8,
+     "max": 15,
+     "confidence": "likely",
+     "basis_user_zh": "后安粉约 8 元一碗，酸粉 10–15 元。",
+     "basis_user_en": "Hou'an noodles are about ¥8 a bowl, suanfen ¥10–15.",
+     "basis_dev": "",
+     "floor": 8
+    }
+   ],
+   "guide_zh": "渔船清晨回港，七点到正好。看人砍价比自己买有意思。真要买就盯着秤，别跟'免费带路'的人走。早饭就在码头边吃碗粉。",
+   "guide_en": "Boats come in at dawn, so 7:00 is right. Watching the bargaining beats buying. If you do buy, watch the scale and ignore anyone offering to 'guide you for free'. Breakfast is a bowl of noodles by the pier.",
+   "roommate_en": "The boats come in at first light and the good stuff is gone by nine. You don't have to buy anything; the haggling is the show.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "去哪儿：陵水疍家菜去哪家吃",
+     "url": "https://travelnews.qunar.com/ugc/lingshui-danjia-cuisine-restaurant-pick",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "山海志：陵水疍家渔排（避坑提示）",
+     "url": "https://www.daoyouzaixian.com/scenic/hainan/lingshui/danjia-yupai/",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "在码头自己挑刚上岸的鱼虾蟹，拎到旁边加工店现做，是陵水最划算的海鲜吃法。",
+   "one_liner_en": "Pick the morning catch at the pier, then hand it to a nearby kitchen: the cheapest way to eat seafood here.",
+   "poi_confidence": "likely",
+   "address_zh": "新村镇新村港码头",
+   "address_en": "Xincun Port pier",
+   "no": "10"
+  },
+  {
+   "id": "G3",
+   "kind": "gate",
+   "poi_id": null,
+   "name_zh": "南湾猴岛售票处与缆车站",
+   "name_en": "Monkey Island ticket hall and cable-car station",
+   "card_title_zh": "猴岛售票处",
+   "card_title_en": "Monkey Isl. tickets",
+   "themes": [],
+   "coord": {
+    "wgs84": {
+     "lat": 18.41191,
+     "lng": 109.96682
+    },
+    "gcj02": {
+     "lat": 18.4101,
+     "lng": 109.970883
+    },
+    "precision": "exact",
+    "basis_user_zh": "南湾猴岛售票处和跨海索道北站（望海大道 1 号），已对照 OSM 索道站节点与卫星站房核准，距猴岛上站约 2.14 公里。",
+    "basis_user_en": "Monkey Island ticket hall and cross-sea cableway north station (1 Wanghai Ave), aligned with the OSM aerialway=station node (~2.14 km span).",
+    "basis_dev": "OSM node 2918457813 aerialway=station 18.411908,109.966818",
+    "confidence": "likely"
+   },
+   "arrive": 3360,
+   "depart": 3390,
+   "arrive_label": "SUN 08:00",
+   "depart_label": "SUN 08:30",
+   "hours": {
+    "display_zh": "08:00–17:20，16:50 停止入园",
+    "display_en": "08:00–17:20, last entry 16:50",
+    "intervals": [
+     [
+      480,
+      1040
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "verified",
+    "basis_user_zh": "官网购票须知。",
+    "basis_user_en": "Park ticketing notice.",
+    "basis_dev": "pois.json nanwan-monkey-island",
+    "last_entry": 1010
+   },
+   "costs": [],
+   "guide_zh": "售票处位于新村镇望海大道 1 号（0898-83360902）。08:00–17:20 开放（16:50 停止入园），跨海缆车为流水发车、随到随走，单程约 6 分钟；外籍护照与学生证件请至人工窗口办理核验购票。",
+   "guide_en": "Ticket hall at 1 Wanghai Ave, Xincun (0898-83360902). Open 08:00–17:20 (last entry 16:50). Cable cars run continuously (~6 min one-way); foreign passports buy at manual windows.",
+   "roommate_en": "",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [],
+   "view_sunset": false,
+   "one_liner_zh": "",
+   "one_liner_en": "",
+   "poi_confidence": "likely",
+   "transfer_note_zh": "08:00 开门。买票约 15 分钟（学生价要到 1–5 号窗口办），外国护照再留 15 分钟，缆车排队不多。",
+   "transfer_note_en": "Opens 08:00. About 15 minutes to buy tickets (the student price is sold at windows 1–5), 15 more with a foreign passport, and little queue for the cable car.",
+   "no": null
+  },
+  {
+   "id": "S11",
+   "kind": "stop",
+   "poi_id": "nanwan-monkey-island",
+   "name_zh": "南湾猴岛",
+   "name_en": "Nanwan Monkey Island",
+   "card_title_zh": "南湾猴岛",
+   "card_title_en": "Nanwan Monkey Island",
+   "themes": [
+    "sea",
+    "tanka"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.39805,
+     "lng": 109.98094
+    },
+    "gcj02": {
+     "lat": 18.396282,
+     "lng": 109.985042
+    },
+    "precision": "exact",
+    "basis_user_zh": "南湾猴岛景区，在南湾半岛一侧。景区售票处在新村镇这一岸，坐缆车过去。",
+    "basis_user_en": "Nanwan Monkey Island park, on the Nanwan Peninsula side. The ticket hall is on the Xincun shore; you ride the cable car across.",
+    "basis_dev": "OSM node 4756299282",
+    "confidence": "likely"
+   },
+   "arrive": 3405,
+   "depart": 3570,
+   "arrive_label": "SUN 08:45",
+   "depart_label": "SUN 11:30",
+   "hours": {
+    "display_zh": "08:00–17:20，16:50 停止入园",
+    "display_en": "08:00–17:20, last entry 16:50",
+    "intervals": [
+     [
+      480,
+      1040
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "verified",
+    "basis_user_zh": "南湾猴岛官网购票须知。",
+    "basis_user_en": "Official ticketing notice on the park's site.",
+    "basis_dev": "pois.json nanwan-monkey-island",
+    "last_entry": 1010
+   },
+   "costs": [
+    {
+     "category": "tickets",
+     "label_zh": "门票（含往返缆车）",
+     "label_en": "Entry incl. return cable car",
+     "min": 154,
+     "max": 154,
+     "confidence": "verified",
+     "basis_user_zh": "门市价 154 元。学生优惠 110 元要到售票大厅 1–5 号窗口办，有效期到 2026-12-31。",
+     "basis_user_en": "Window price ¥154. The ¥110 student price is sold at windows 1–5 in the ticket hall and is valid until 2026-12-31.",
+     "basis_dev": "costs.json tickets_student_policy[1] adult 154 student 110",
+     "floor": 154,
+     "student_save": {
+      "min": 44,
+      "max": 44,
+      "zh": "若学生优惠适用，可再省约 ¥44（外国学生证能否享受未核实）",
+      "en": "If the student discount applies you'd save about ¥44 (not confirmed for foreign student cards)"
+     }
+    }
+   ],
+   "guide_zh": "8:00 开门就进，缆车不排队。缆车正好从昨晚的渔排上空过去。岛上约 2.5 小时，返程缆车没有单独的末班公示，11:30 前回到岛上站。",
+   "guide_en": "Be there at the 8:00 opening and skip the cable-car queue; the line passes right over last night's rafts. About 2.5 hours on the island. The return cable car has no separately published last run, so be at the island station by 11:30.",
+   "roommate_en": "The cable car runs straight over last night's rafts; it's the best view of the whole lagoon. Then, monkeys. Zip your bag, hide anything edible, and don't stare them down. They win every argument.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "南湾猴岛官网：购票须知与营业时间",
+     "url": "http://monkeyisland.com.cn/cn/bookingonline/detail/24",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿：南湾猴岛开放时间与优待政策",
+     "url": "https://sight.qunar.com/3581448808",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "坐 2138 米跨海索道越过疍家渔排上岛，岛上散养猕猴会直接跳上你的肩膀。",
+   "one_liner_en": "Ride a 2,138 m cable car over the floating Tanka village to an island of free-roaming macaques.",
+   "poi_confidence": "verified",
+   "address_zh": "南湾猴岛景区（新村镇望海大道 1 号售票处）",
+   "address_en": "Nanwan Monkey Island (ticket hall: 1 Wanghai Ave, Xincun)",
+   "no": "11"
+  },
+  {
+   "id": "G4",
+   "kind": "gate",
+   "poi_id": null,
+   "name_zh": "猴岛售票处（候车）",
+   "name_en": "Monkey Island ticket hall (pickup)",
+   "card_title_zh": "猴岛候车",
+   "card_title_en": "Monkey Isl. pickup",
+   "themes": [],
+   "coord": {
+    "wgs84": {
+     "lat": 18.41191,
+     "lng": 109.96682
+    },
+    "gcj02": {
+     "lat": 18.4101,
+     "lng": 109.970883
+    },
+    "precision": "exact",
+    "basis_user_zh": "南湾猴岛售票处和跨海索道北站（望海大道 1 号），已对照 OSM 索道站节点与卫星站房核准，距猴岛上站约 2.14 公里。",
+    "basis_user_en": "Monkey Island ticket hall and cross-sea cableway north station (1 Wanghai Ave), aligned with the OSM aerialway=station node (~2.14 km span).",
+    "basis_dev": "OSM node 2918457813 aerialway=station 18.411908,109.966818",
+    "confidence": "likely"
+   },
+   "arrive": 3590,
+   "depart": 3600,
+   "arrive_label": "SUN 11:50",
+   "depart_label": "SUN 12:00",
+   "hours": {
+    "display_zh": "08:00–17:20",
+    "display_en": "08:00–17:20",
+    "intervals": [
+     [
+      480,
+      1040
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "verified",
+    "basis_user_zh": "官网。",
+    "basis_user_en": "Official site.",
+    "basis_dev": "pois.json nanwan-monkey-island"
+   },
+   "costs": [],
+   "guide_zh": "下车就叫车",
+   "guide_en": "Call a car as you step off",
+   "roommate_en": "",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [],
+   "view_sunset": false,
+   "one_liner_zh": "",
+   "one_liner_en": "",
+   "poi_confidence": "likely",
+   "transfer_note_zh": "下缆车就叫车，留 10 分钟。",
+   "transfer_note_en": "Call the car as you step off the cable car; allow 10 minutes.",
+   "no": null
+  },
+  {
+   "id": "S12",
+   "kind": "stop",
+   "poi_id": "vibes-space-cafe",
+   "name_zh": "Vibes 空间餐吧",
+   "name_en": "Vibes Space Cafe & Diner",
+   "card_title_zh": "Vibes 餐吧",
+   "card_title_en": "Vibes student diner",
+   "themes": [
+    "food"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.3965,
+     "lng": 110.01396
+    },
+    "gcj02": {
+     "lat": 18.394831,
+     "lng": 110.018165
+    },
+    "precision": "area",
+    "basis_user_zh": "Vibes 餐吧在试验区园区内，没有门店坐标，这里取园区中心。",
+    "basis_user_en": "Vibes is inside the pilot-zone campus with no shop coordinates; we use the campus centre.",
+    "basis_dev": "OSM way 1125998151 centroid",
+    "confidence": "estimate"
+   },
+   "arrive": 3635,
+   "depart": 3710,
+   "arrive_label": "SUN 12:35",
+   "depart_label": "SUN 13:50",
+   "hours": {
+    "display_zh": "约 10:00–22:00（估计）",
+    "display_en": "≈ 10:00–22:00 (est.)",
+    "intervals": [
+     [
+      600,
+      1320
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "estimate",
+    "basis_user_zh": "资料里没有营业时间，按高校园区餐饮常规 10:00–22:00 估计。",
+    "basis_user_en": "No published hours; assumed 10:00–22:00, typical for campus restaurants.",
+    "basis_dev": "pois.json vibes-space-cafe estimate"
+   },
+   "costs": [
+    {
+     "category": "food",
+     "label_zh": "午饭",
+     "label_en": "Lunch",
+     "min": 30,
+     "max": 80,
+     "confidence": "estimate",
+     "basis_user_zh": "西式简餐加咖啡，按菜单 30–80 元。",
+     "basis_user_en": "A Western set meal plus coffee, ¥30–80 by menu.",
+     "basis_dev": "",
+     "floor": 30
+    }
+   ],
+   "guide_zh": "园区第一家西餐厅，在读学生开的，8 张桌。营业时间是估的，周末和考试周可能有变，去之前问问在校的朋友。",
+   "guide_en": "The zone's first Western restaurant, run by a current student, eight tables. Weekend and exam-week hours may vary. Ask someone on campus before going.",
+   "roommate_en": "Eight tables, run by a student. Order the most Western thing on the menu, compare sunburns, and decide which stop you'd bring your parents to.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "海南日报：我在黎安试验区当老板",
+     "url": "https://news.hndaily.cn/html/2026-06/25/content_58471_19648712.htm",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "园区第一家西餐厅，由北京体育大学在读学生主理，50 平方米、8 张桌，是中外学生聚餐的据点。",
+   "one_liner_en": "The zone's first Western restaurant, run by a BSU undergraduate: 50 sqm and eight tables, a hub for mixed student dinners.",
+   "poi_confidence": "estimate",
+   "address_zh": "黎安国际教育创新试验区园区内",
+   "address_en": "Inside the Li'an pilot-zone campus",
+   "no": "12"
+  },
+  {
+   "id": "S13",
+   "kind": "end",
+   "poi_id": "lian-campus-binhai",
+   "name_zh": "黎安国际教育创新试验区",
+   "name_en": "Li'an International Education Innovation Pilot Zone",
+   "card_title_zh": "回到试验区",
+   "card_title_en": "Back on campus",
+   "themes": [],
+   "coord": {
+    "wgs84": {
+     "lat": 18.39861,
+     "lng": 110.01209
+    },
+    "gcj02": {
+     "lat": 18.396935,
+     "lng": 110.016289
+    },
+    "precision": "area",
+    "basis_user_zh": "黎安国际教育创新试验区滨海校区，地图数据中的校区范围点。",
+    "basis_user_en": "Pilot-zone Binhai campus, a mapped point of the campus.",
+    "basis_dev": "pois.json lian-campus-binhai; OSM way 1125998151",
+    "confidence": "estimate"
+   },
+   "arrive": 3720,
+   "depart": 3720,
+   "arrive_label": "SUN 14:00",
+   "depart_label": "SUN 14:00",
+   "hours": {
+    "display_zh": "园区公共区域",
+    "display_en": "Public campus areas",
+    "intervals": [
+     [
+      0,
+      1440
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "终点，不受营业时间约束。",
+    "basis_user_en": "End point; not tied to opening hours.",
+    "basis_dev": ""
+   },
+   "costs": [],
+   "guide_zh": "收尾。花费按两人拼车、合住计算；一个人走，打车和住宿两项要翻倍。",
+   "guide_en": "Done. Costs assume two people sharing cars and rooms; travelling solo, double the transport and lodging lines.",
+   "roommate_en": "Back where we started, forty-eight hours later, slightly sunburnt and carrying a lot of opinions about noodles.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "中国传媒大学2024级新生入学须知（海南国际学院）",
+     "url": "https://yz.cuc.edu.cn/_upload/article/files/02/2d/8fcf29e1458db1a64c895c18fe78/3fd13f30-edf5-4aac-8a2a-bc4b7e3a8d1d.pdf",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "OpenStreetMap: 黎安国际教育创新试验区",
+     "url": "https://www.openstreetmap.org/way/1125998151",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "没有围墙的中外合办大学园区，图书馆、食堂、体育场由各校共享，是国际学生日常生活的原点。",
+   "one_liner_en": "A wall-less campus shared by Chinese and foreign universities, where the library, canteens and stadium are pooled.",
+   "poi_confidence": "verified",
+   "address_zh": "黎安国际教育创新试验区滨海校区",
+   "address_en": "Binhai campus, Li'an Pilot Zone",
+   "no": "00"
+  }
+ ],
+ "legs": [
+  {
+   "id": "L01",
+   "from": "S00",
+   "to": "S14",
+   "depart": 840,
+   "arrive": 860,
+   "depart_label": "FRI 14:00",
+   "arrive_label": "FRI 14:20",
+   "mode": "taxi",
+   "mode_zh": "网约车",
+   "mode_en": "Ride-hail",
+   "minutes": [
+    18,
+    24
+   ],
+   "planned_min": 20,
+   "rule": "taxi_km",
+   "geom": null,
+   "schedule": null,
+   "sources": [
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿攻略：陵水首次出行交通指南",
+     "url": "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：黎安与富力湾一带出行",
+     "url": "https://www.zhinanlvyou.com/article.php?id=1890",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "https://www.amap.com/place/BV09149106",
+     "url": "https://www.amap.com/place/BV09149106",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "目的地搜'海归小镇'或'黎安镇'。",
+   "note_en": "Navigate to '海归小镇' (Haigui Xiaozhen) or 'Li'an Town'.",
+   "cost": {
+    "min": 10,
+    "max": 17,
+    "per_car": [
+     21,
+     34
+    ],
+    "confidence": "estimate",
+    "basis_user_zh": "路线约 10.6 公里，每公里 2.0–3.2 元，一辆车 21–34 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 10.6 km at ¥2.0–3.2 per km: ¥21–34 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
+   },
+   "coords": [
+    [
+     110.01209,
+     18.39861
+    ],
+    [
+     110.0163,
+     18.40262
+    ],
+    [
+     110.01949,
+     18.40676
+    ],
+    [
+     110.02288,
+     18.41427
+    ],
+    [
+     110.02491,
+     18.42036
+    ],
+    [
+     110.02727,
+     18.42017
+    ],
+    [
+     110.02785,
+     18.42287
+    ],
+    [
+     110.02915,
+     18.42505
+    ],
+    [
+     110.02913,
+     18.42564
+    ],
+    [
+     110.02983,
+     18.42609
+    ],
+    [
+     110.03112,
+     18.42833
+    ],
+    [
+     110.03239,
+     18.42956
+    ],
+    [
+     110.03433,
+     18.43069
+    ],
+    [
+     110.03577,
+     18.43293
+    ],
+    [
+     110.03916,
+     18.43576
+    ],
+    [
+     110.0397,
+     18.43827
+    ],
+    [
+     110.04068,
+     18.44042
+    ],
+    [
+     110.03999,
+     18.44289
+    ],
+    [
+     110.04102,
+     18.44476
+    ],
+    [
+     110.04125,
+     18.44834
+    ],
+    [
+     110.04162,
+     18.44993
+    ],
+    [
+     110.04245,
+     18.45135
+    ],
+    [
+     110.04411,
+     18.4528
+    ],
+    [
+     110.04664,
+     18.4534
+    ],
+    [
+     110.04909,
+     18.45284
+    ],
+    [
+     110.05219,
+     18.451
+    ],
+    [
+     110.05465,
+     18.45057
+    ],
+    [
+     110.05566,
+     18.44919
+    ],
+    [
+     110.05715,
+     18.44989
+    ],
+    [
+     110.06049,
+     18.4501
+    ],
+    [
+     110.06146,
+     18.45073
+    ],
+    [
+     110.06414,
+     18.4551
+    ],
+    [
+     110.06592,
+     18.45512
+    ],
+    [
+     110.0677,
+     18.4587
+    ],
+    [
+     110.0685,
+     18.4585
+    ]
+   ],
+   "km": 10.6,
+   "geom_kind": "road"
+  },
+  {
+   "id": "L02",
+   "from": "S14",
+   "to": "S01",
+   "depart": 925,
+   "arrive": 945,
+   "depart_label": "FRI 15:25",
+   "arrive_label": "FRI 15:45",
+   "mode": "taxi",
+   "mode_zh": "网约车",
+   "mode_en": "Ride-hail",
+   "minutes": [
+    16,
+    21
+   ],
+   "planned_min": 20,
+   "rule": "taxi_km",
+   "geom": null,
+   "schedule": null,
+   "sources": [
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿攻略：陵水首次出行交通指南",
+     "url": "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：黎安与富力湾一带出行",
+     "url": "https://www.zhinanlvyou.com/article.php?id=1890",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "https://www.amap.com/place/BV09149106",
+     "url": "https://www.amap.com/place/BV09149106",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "两人拼一辆，滴滴提前 10 分钟叫。",
+   "note_en": "One car for two. Book ten minutes ahead.",
+   "cost": {
+    "min": 9,
+    "max": 15,
+    "per_car": [
+     18,
+     29
+    ],
+    "confidence": "estimate",
+    "basis_user_zh": "路线约 8.9 公里，每公里 2.0–3.2 元，一辆车 18–29 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 8.9 km at ¥2.0–3.2 per km: ¥18–29 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
+   },
+   "coords": [
+    [
+     110.0685,
+     18.4585
+    ],
+    [
+     110.0677,
+     18.4587
+    ],
+    [
+     110.06916,
+     18.46466
+    ],
+    [
+     110.06755,
+     18.46593
+    ],
+    [
+     110.06806,
+     18.46808
+    ],
+    [
+     110.06802,
+     18.46979
+    ],
+    [
+     110.06643,
+     18.47274
+    ],
+    [
+     110.06614,
+     18.47393
+    ],
+    [
+     110.06479,
+     18.47544
+    ],
+    [
+     110.06448,
+     18.47859
+    ],
+    [
+     110.06483,
+     18.47958
+    ],
+    [
+     110.06577,
+     18.48044
+    ],
+    [
+     110.06527,
+     18.48149
+    ],
+    [
+     110.06336,
+     18.48198
+    ],
+    [
+     110.06039,
+     18.48338
+    ],
+    [
+     110.05967,
+     18.48487
+    ],
+    [
+     110.05815,
+     18.48546
+    ],
+    [
+     110.05604,
+     18.48799
+    ],
+    [
+     110.05502,
+     18.48834
+    ],
+    [
+     110.05184,
+     18.49145
+    ],
+    [
+     110.04954,
+     18.4928
+    ],
+    [
+     110.04879,
+     18.49388
+    ],
+    [
+     110.04921,
+     18.49547
+    ],
+    [
+     110.04986,
+     18.49584
+    ],
+    [
+     110.04868,
+     18.49791
+    ],
+    [
+     110.04545,
+     18.50164
+    ],
+    [
+     110.03914,
+     18.5077
+    ],
+    [
+     110.03099,
+     18.51296
+    ],
+    [
+     110.02909,
+     18.51494
+    ],
+    [
+     110.02878,
+     18.51498
+    ],
+    [
+     110.02675,
+     18.5131
+    ],
+    [
+     110.02666,
+     18.51391
+    ]
+   ],
+   "km": 8.9,
+   "geom_kind": "road"
+  },
+  {
+   "id": "L03",
+   "from": "S01",
+   "to": "S02",
+   "depart": 1005,
+   "arrive": 1030,
+   "depart_label": "FRI 16:45",
+   "arrive_label": "FRI 17:10",
+   "mode": "taxi",
+   "mode_zh": "网约车",
+   "mode_en": "Ride-hail",
+   "minutes": [
+    22,
+    29
+   ],
+   "planned_min": 25,
+   "rule": "taxi_km",
+   "geom": null,
+   "schedule": null,
+   "sources": [
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿攻略：陵水首次出行交通指南",
+     "url": "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：黎安与富力湾一带出行",
+     "url": "https://www.zhinanlvyou.com/article.php?id=1890",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "https://www.amap.com/place/BV09149106",
+     "url": "https://www.amap.com/place/BV09149106",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "目的地搜'黎安港码头'或'岭仔村'。",
+   "note_en": "Tell the driver 'Lí'ān Gǎng mǎtóu' (Li'an harbour pier).",
+   "cost": {
+    "min": 14,
+    "max": 22,
+    "per_car": [
+     28,
+     44
+    ],
+    "confidence": "estimate",
+    "basis_user_zh": "路线约 13.8 公里，每公里 2.0–3.2 元，一辆车 28–44 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 13.8 km at ¥2.0–3.2 per km: ¥28–44 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
+   },
+   "coords": [
+    [
+     110.02666,
+     18.51391
+    ],
+    [
+     110.02675,
+     18.5131
+    ],
+    [
+     110.0211,
+     18.50769
+    ],
+    [
+     110.02418,
+     18.50449
+    ],
+    [
+     110.02205,
+     18.50268
+    ],
+    [
+     110.01115,
+     18.49021
+    ],
+    [
+     110.00823,
+     18.48792
+    ],
+    [
+     110.01432,
+     18.47687
+    ],
+    [
+     110.02533,
+     18.46348
+    ],
+    [
+     110.02957,
+     18.45944
+    ],
+    [
+     110.03719,
+     18.45452
+    ],
+    [
+     110.0412,
+     18.45028
+    ],
+    [
+     110.04085,
+     18.44721
+    ],
+    [
+     110.04102,
+     18.44476
+    ],
+    [
+     110.03997,
+     18.44263
+    ],
+    [
+     110.04068,
+     18.44042
+    ],
+    [
+     110.0397,
+     18.43827
+    ],
+    [
+     110.03937,
+     18.43614
+    ],
+    [
+     110.03631,
+     18.43339
+    ],
+    [
+     110.03636,
+     18.43286
+    ],
+    [
+     110.03289,
+     18.4263
+    ],
+    [
+     110.03392,
+     18.42374
+    ],
+    [
+     110.03545,
+     18.42172
+    ],
+    [
+     110.0358,
+     18.41963
+    ],
+    [
+     110.04134,
+     18.41834
+    ]
+   ],
+   "km": 13.8,
+   "geom_kind": "road"
+  },
+  {
+   "id": "L04",
+   "from": "S02",
+   "to": "S03",
+   "depart": 1110,
+   "arrive": 1140,
+   "depart_label": "FRI 18:30",
+   "arrive_label": "FRI 19:00",
+   "mode": "taxi",
+   "mode_zh": "网约车",
+   "mode_en": "Ride-hail",
+   "minutes": [
+    22,
+    30
+   ],
+   "planned_min": 30,
+   "rule": "taxi_km",
+   "geom": null,
+   "schedule": null,
+   "sources": [
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿攻略：陵水首次出行交通指南",
+     "url": "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：黎安与富力湾一带出行",
+     "url": "https://www.zhinanlvyou.com/article.php?id=1890",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "https://www.amap.com/place/BV09149106",
+     "url": "https://www.amap.com/place/BV09149106",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "天黑后黎安叫车可能要等，日落前就下单。",
+   "note_en": "Cars get scarce after dark out here. Book before the sun is fully down.",
+   "cost": {
+    "min": 14,
+    "max": 23,
+    "per_car": [
+     28,
+     45
+    ],
+    "confidence": "estimate",
+    "basis_user_zh": "路线约 14.1 公里，每公里 2.0–3.2 元，一辆车 28–45 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 14.1 km at ¥2.0–3.2 per km: ¥28–45 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
+   },
+   "coords": [
+    [
+     110.04134,
+     18.41834
+    ],
+    [
+     110.0358,
+     18.41963
+    ],
+    [
+     110.03545,
+     18.42172
+    ],
+    [
+     110.03392,
+     18.42374
+    ],
+    [
+     110.03289,
+     18.4263
+    ],
+    [
+     110.03636,
+     18.43286
+    ],
+    [
+     110.03631,
+     18.43339
+    ],
+    [
+     110.03937,
+     18.43614
+    ],
+    [
+     110.0397,
+     18.43827
+    ],
+    [
+     110.04068,
+     18.44042
+    ],
+    [
+     110.03997,
+     18.44263
+    ],
+    [
+     110.04102,
+     18.44476
+    ],
+    [
+     110.04085,
+     18.44721
+    ],
+    [
+     110.0412,
+     18.45028
+    ],
+    [
+     110.03719,
+     18.45452
+    ],
+    [
+     110.02957,
+     18.45944
+    ],
+    [
+     110.02533,
+     18.46348
+    ],
+    [
+     110.01432,
+     18.47687
+    ],
+    [
+     110.01051,
+     18.4835
+    ],
+    [
+     110.0175,
+     18.48849
+    ],
+    [
+     110.0257,
+     18.49779
+    ],
+    [
+     110.02996,
+     18.50148
+    ],
+    [
+     110.0331,
+     18.50651
+    ],
+    [
+     110.03401,
+     18.50729
+    ],
+    [
+     110.03463,
+     18.5106
+    ],
+    [
+     110.03099,
+     18.51296
+    ],
+    [
+     110.02994,
+     18.51402
+    ],
+    [
+     110.03008,
+     18.51315
+    ]
+   ],
+   "km": 14.1,
+   "geom_kind": "road"
+  },
+  {
+   "id": "L05",
+   "from": "S03",
+   "to": "N1",
+   "depart": 1220,
+   "arrive": 1240,
+   "depart_label": "FRI 20:20",
+   "arrive_label": "FRI 20:40",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    15,
+    25
+   ],
+   "planned_min": 20,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 1.4 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 1.4 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 1.42 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     110.03008,
+     18.51315
+    ],
+    [
+     110.02994,
+     18.51402
+    ],
+    [
+     110.03099,
+     18.51296
+    ],
+    [
+     110.03463,
+     18.5106
+    ],
+    [
+     110.03411,
+     18.50744
+    ],
+    [
+     110.0331,
+     18.50651
+    ],
+    [
+     110.03341,
+     18.50828
+    ]
+   ],
+   "km": 1.4,
+   "geom_kind": "walk"
+  },
+  {
+   "id": "L06",
+   "from": "N1",
+   "to": "S05",
+   "depart": 1930,
+   "arrive": 1950,
+   "depart_label": "SAT 08:10",
+   "arrive_label": "SAT 08:30",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    15,
+    25
+   ],
+   "planned_min": 20,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 1.1 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 1.1 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 1.12 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     110.03341,
+     18.50828
+    ],
+    [
+     110.0331,
+     18.50651
+    ],
+    [
+     110.0307,
+     18.50237
+    ],
+    [
+     110.0271,
+     18.5034
+    ]
+   ],
+   "km": 1.1,
+   "geom_kind": "walk"
+  },
+  {
+   "id": "L07",
+   "from": "S05",
+   "to": "G1",
+   "depart": 1985,
+   "arrive": 2025,
+   "depart_label": "SAT 09:05",
+   "arrive_label": "SAT 09:45",
+   "mode": "taxi",
+   "mode_zh": "网约车",
+   "mode_en": "Ride-hail",
+   "minutes": [
+    31,
+    42
+   ],
+   "planned_min": 40,
+   "rule": "taxi_km",
+   "geom": null,
+   "schedule": null,
+   "sources": [
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿攻略：陵水首次出行交通指南",
+     "url": "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：黎安与富力湾一带出行",
+     "url": "https://www.zhinanlvyou.com/article.php?id=1890",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "https://www.amap.com/place/BV09149106",
+     "url": "https://www.amap.com/place/BV09149106",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "直接打车到牛岭码头。景区有免费班车（滨河北二路 08:45、陵水站 09:00 发车，预约 0898-31817733），但要凭门票或酒店凭证乘车——在窗口买票的话大概率用不上。",
+   "note_en": "Take a car straight to Niuling pier. The park runs a free shuttle (08:45 from Binhe North 2nd Rd, 09:00 from the station; book on 0898-31817733), but you need a ticket or a hotel booking to board, so it is unlikely to help if you buy at the window.",
+   "cost": {
+    "min": 21,
+    "max": 34,
+    "per_car": [
+     42,
+     68
+    ],
+    "confidence": "estimate",
+    "basis_user_zh": "路线约 21.2 公里，每公里 2.0–3.2 元，一辆车 42–68 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 21.2 km at ¥2.0–3.2 per km: ¥42–68 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
+   },
+   "coords": [
+    [
+     110.0271,
+     18.5034
+    ],
+    [
+     110.0307,
+     18.50237
+    ],
+    [
+     110.03302,
+     18.50638
+    ],
+    [
+     110.03436,
+     18.50771
+    ],
+    [
+     110.03478,
+     18.51085
+    ],
+    [
+     110.03871,
+     18.51653
+    ],
+    [
+     110.03903,
+     18.51803
+    ],
+    [
+     110.03875,
+     18.52694
+    ],
+    [
+     110.03802,
+     18.52834
+    ],
+    [
+     110.03515,
+     18.53141
+    ],
+    [
+     110.03653,
+     18.53466
+    ],
+    [
+     110.04054,
+     18.53771
+    ],
+    [
+     110.04532,
+     18.53956
+    ],
+    [
+     110.06085,
+     18.54268
+    ],
+    [
+     110.06916,
+     18.54511
+    ],
+    [
+     110.07362,
+     18.54691
+    ],
+    [
+     110.09074,
+     18.55497
+    ],
+    [
+     110.09462,
+     18.55637
+    ],
+    [
+     110.10034,
+     18.55717
+    ],
+    [
+     110.11107,
+     18.55671
+    ],
+    [
+     110.1147,
+     18.55729
+    ],
+    [
+     110.11791,
+     18.55827
+    ],
+    [
+     110.14291,
+     18.57091
+    ],
+    [
+     110.14736,
+     18.57452
+    ],
+    [
+     110.15205,
+     18.57981
+    ],
+    [
+     110.15502,
+     18.58194
+    ],
+    [
+     110.16112,
+     18.5847
+    ],
+    [
+     110.1675,
+     18.58553
+    ],
+    [
+     110.172,
+     18.58753
+    ],
+    [
+     110.17267,
+     18.58701
+    ],
+    [
+     110.17356,
+     18.58857
+    ],
+    [
+     110.17545,
+     18.5905
+    ],
+    [
+     110.1757,
+     18.59039
+    ],
+    [
+     110.17539,
+     18.58919
+    ],
+    [
+     110.17572,
+     18.58858
+    ],
+    [
+     110.17715,
+     18.58924
+    ]
+   ],
+   "km": 21.2,
+   "geom_kind": "road"
+  },
+  {
+   "id": "L08",
+   "from": "G1",
+   "to": "S06",
+   "depart": 2070,
+   "arrive": 2085,
+   "depart_label": "SAT 10:30",
+   "arrive_label": "SAT 10:45",
+   "mode": "ferry",
+   "mode_zh": "渡船登岛",
+   "mode_en": "Ferry to the island",
+   "minutes": [
+    12,
+    20
+   ],
+   "planned_min": 15,
+   "rule": null,
+   "geom": null,
+   "schedule": {
+    "status": "likely",
+    "zh": "08:00–17:30 滚动发船，约 10 分钟一班；最晚上岛 17:30。",
+    "en": "Boats run 08:00–17:30, roughly every 10 minutes; the last boat to the island is 17:30."
+   },
+   "sources": [
+    {
+     "title": "分界洲岛旅游区官网：交通指南",
+     "url": "https://www.hnfjz.com/",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "同程旅行：分界洲岛（轮渡班次、最晚离岛 18:00）",
+     "url": "https://m.ly.com/scenery/scenerybddetail-8142.html",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "likely",
+    "basis_user_zh": "门票已含往返船票，船程约 15 分钟。",
+    "basis_user_en": "The ticket includes the return ferry; the crossing takes about 15 minutes.",
+    "basis_dev": "R-ferry 2026-12-06 同程 08:00-17:30 约10分钟一班; costs.json 含往返轮渡"
+   },
+   "coords": [
+    [
+     110.17715,
+     18.58924
+    ],
+    [
+     110.19612,
+     18.58028
+    ]
+   ],
+   "km": 2.2,
+   "geom_kind": "water"
+  },
+  {
+   "id": "L09",
+   "from": "S06",
+   "to": "G2",
+   "depart": 2235,
+   "arrive": 2265,
+   "depart_label": "SAT 13:15",
+   "arrive_label": "SAT 13:45",
+   "mode": "ferry",
+   "mode_zh": "返程渡船",
+   "mode_en": "Return ferry",
+   "minutes": [
+    20,
+    35
+   ],
+   "planned_min": 30,
+   "rule": null,
+   "geom": null,
+   "schedule": {
+    "status": "likely",
+    "zh": "最晚离岛船 18:00，随天气和海况调整；错过只能住岛。路线 13:15 离岛，余量很大。",
+    "en": "The last boat off the island is 18:00 and moves with the weather and sea state; miss it and you sleep there. The route leaves at 13:15."
+   },
+   "sources": [
+    {
+     "title": "分界洲岛旅游区官网：交通指南",
+     "url": "https://www.hnfjz.com/",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "同程旅行：分界洲岛（最晚离岛 18:00）",
+     "url": "https://m.ly.com/scenery/scenerybddetail-8142.html",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "likely",
+    "basis_user_zh": "返程船，含候船约 15 分钟。船票已含在门船票里。",
+    "basis_user_en": "Return ferry, including about 15 minutes at the dock. The fare is in the entry ticket.",
+    "basis_dev": "R-ferry 2026-12-06 同程 最晚离岛18:00; costs.json 含往返轮渡"
+   },
+   "coords": [
+    [
+     110.19612,
+     18.58028
+    ],
+    [
+     110.17715,
+     18.58924
+    ]
+   ],
+   "km": 2.2,
+   "geom_kind": "water"
+  },
+  {
+   "id": "L10",
+   "from": "G2",
+   "to": "S07",
+   "depart": 2285,
+   "arrive": 2345,
+   "depart_label": "SAT 14:05",
+   "arrive_label": "SAT 15:05",
+   "mode": "taxi",
+   "mode_zh": "网约车",
+   "mode_en": "Ride-hail",
+   "minutes": [
+    46,
+    64
+   ],
+   "planned_min": 60,
+   "rule": "taxi_km",
+   "geom": null,
+   "schedule": null,
+   "sources": [
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿攻略：陵水首次出行交通指南",
+     "url": "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：黎安与富力湾一带出行",
+     "url": "https://www.zhinanlvyou.com/article.php?id=1890",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "https://www.amap.com/place/BV09149106",
+     "url": "https://www.amap.com/place/BV09149106",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "这是全程最长的一段车程。",
+   "note_en": "The longest ride of the weekend.",
+   "cost": {
+    "min": 34,
+    "max": 55,
+    "per_car": [
+     68,
+     109
+    ],
+    "confidence": "estimate",
+    "basis_user_zh": "路线约 34.0 公里，每公里 2.0–3.2 元，一辆车 68–109 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 34.0 km at ¥2.0–3.2 per km: ¥68–109 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
+   },
+   "coords": [
+    [
+     110.17715,
+     18.58924
+    ],
+    [
+     110.17572,
+     18.58858
+    ],
+    [
+     110.17539,
+     18.58919
+    ],
+    [
+     110.1757,
+     18.59039
+    ],
+    [
+     110.17545,
+     18.5905
+    ],
+    [
+     110.17356,
+     18.58857
+    ],
+    [
+     110.17267,
+     18.58701
+    ],
+    [
+     110.172,
+     18.58753
+    ],
+    [
+     110.1675,
+     18.58553
+    ],
+    [
+     110.16112,
+     18.5847
+    ],
+    [
+     110.15502,
+     18.58194
+    ],
+    [
+     110.15205,
+     18.57981
+    ],
+    [
+     110.14736,
+     18.57452
+    ],
+    [
+     110.14291,
+     18.57091
+    ],
+    [
+     110.11791,
+     18.55827
+    ],
+    [
+     110.1147,
+     18.55729
+    ],
+    [
+     110.11107,
+     18.55671
+    ],
+    [
+     110.10034,
+     18.55717
+    ],
+    [
+     110.09403,
+     18.5562
+    ],
+    [
+     110.06916,
+     18.54511
+    ],
+    [
+     110.06085,
+     18.54268
+    ],
+    [
+     110.04385,
+     18.53915
+    ],
+    [
+     110.04054,
+     18.53771
+    ],
+    [
+     110.03739,
+     18.53554
+    ],
+    [
+     110.03602,
+     18.53394
+    ],
+    [
+     110.0347,
+     18.52985
+    ],
+    [
+     110.03448,
+     18.52097
+    ],
+    [
+     110.03416,
+     18.51999
+    ],
+    [
+     110.0211,
+     18.50769
+    ],
+    [
+     110.02418,
+     18.50449
+    ],
+    [
+     110.02205,
+     18.50268
+    ],
+    [
+     110.01115,
+     18.49021
+    ],
+    [
+     110.00576,
+     18.48612
+    ],
+    [
+     110.00116,
+     18.47772
+    ],
+    [
+     109.99103,
+     18.47284
+    ],
+    [
+     109.99054,
+     18.46769
+    ],
+    [
+     109.98809,
+     18.46216
+    ],
+    [
+     109.98674,
+     18.45644
+    ],
+    [
+     109.98611,
+     18.45505
+    ],
+    [
+     109.98019,
+     18.4526
+    ],
+    [
+     109.97796,
+     18.45122
+    ],
+    [
+     109.97264,
+     18.45012
+    ],
+    [
+     109.96891,
+     18.44504
+    ],
+    [
+     109.96782,
+     18.44019
+    ],
+    [
+     109.96416,
+     18.43754
+    ],
+    [
+     109.96645,
+     18.43163
+    ],
+    [
+     109.96853,
+     18.42991
+    ],
+    [
+     109.96975,
+     18.42647
+    ],
+    [
+     109.96971,
+     18.42334
+    ],
+    [
+     109.9726,
+     18.42103
+    ],
+    [
+     109.97378,
+     18.41953
+    ],
+    [
+     109.97472,
+     18.42017
+    ],
+    [
+     109.97577,
+     18.41997
+    ],
+    [
+     109.9752,
+     18.419
+    ]
+   ],
+   "km": 34.0,
+   "geom_kind": "road"
+  },
+  {
+   "id": "L11",
+   "from": "S07",
+   "to": "S08",
+   "depart": 2405,
+   "arrive": 2430,
+   "depart_label": "SAT 16:05",
+   "arrive_label": "SAT 16:30",
+   "mode": "ferry",
+   "mode_zh": "公交船",
+   "mode_en": "Water bus",
+   "minutes": [
+    15,
+    30
+   ],
+   "planned_min": 25,
+   "rule": null,
+   "geom": null,
+   "schedule": {
+    "status": "unverified",
+    "zh": "公交船白天常开，晚上末班没有公示；订了餐厅就用他们的船。",
+    "en": "The water bus runs through the day and its evening last run isn't published; with a booking you use the restaurant's own boat."
+   },
+   "sources": [
+    {
+     "title": "山海志：陵水疍家渔排（公交船 2 元）",
+     "url": "https://www.daoyouzaixian.com/scenic/hainan/lingshui/danjia-yupai/",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "八方资源网：新村镇特色菜餐厅推荐（码头渔船往返接驳）",
+     "url": "https://www.b2b168.com/news/c0-i42978845.html",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 2,
+    "per_car": null,
+    "confidence": "likely",
+    "basis_user_zh": "坐 2 元的公交船上排，船程不到 10 分钟。订了蓝湾碧波的话，餐厅的渔船会到码头免费接，这 2 元就省了；上船点按店家电话里说的（望海大道 1 号或新村旅游码头）。",
+    "basis_user_en": "Take the ¥2 water bus out to the rafts, under 10 minutes. If you book Lanwan Bibo, their own boat picks you up at the pier at no charge, so the ¥2 disappears; the boarding point is whichever pier they name on the phone (1 Wanghai Ave or Xincun tourist pier).",
+    "basis_dev": "pois.json tanka-floating-village 公交船2元; R-rafts 2026-12-06 蓝湾碧波 码头渔船往返接驳含在餐费内"
+   },
+   "coords": [
+    [
+     109.9752,
+     18.419
+    ],
+    [
+     109.97588,
+     18.41227
+    ]
+   ],
+   "km": 0.7,
+   "geom_kind": "water",
+   "branch": {
+    "id": "raft-return",
+    "role": "main"
+   }
+  },
+  {
+   "id": "L12",
+   "from": "S08",
+   "to": "S09",
+   "depart": 2590,
+   "arrive": 2610,
+   "depart_label": "SAT 19:10",
+   "arrive_label": "SAT 19:30",
+   "mode": "ferry",
+   "mode_zh": "餐厅接送艇",
+   "mode_en": "Restaurant shuttle boat",
+   "minutes": [
+    15,
+    30
+   ],
+   "planned_min": 20,
+   "rule": null,
+   "geom": null,
+   "schedule": {
+    "status": "likely",
+    "zh": "蓝湾碧波营业至 21:30，末班返程船约 21:15；落座时与船家约定返程时间。大风预警时可能停航，17:00 前电话确认。",
+    "en": "Lanwan Bibo is open until 21:30 and the last boat back is about 21:15; agree the return time with the boatman when you sit down. Boats may stop in a wind warning, so call before 17:00."
+   },
+   "sources": [
+    {
+     "title": "Trip.com：蓝湾碧波（营业至 21:30）",
+     "url": "https://tw.trip.com/restaurant/china/lingshui/detail/rest-20761934/",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "八方资源网：码头渔船往返接驳",
+     "url": "https://www.b2b168.com/news/c0-i42978845.html",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "山海志：陵水疍家渔排（包船价）",
+     "url": "https://www.daoyouzaixian.com/scenic/hainan/lingshui/danjia-yupai/",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "大风停航或店家说今晚没船，就改走新村夜市的岸上方案。",
+   "note_en": "If the wind stops the boats, or the restaurant says there is none tonight, use the shore plan at Xincun night market.",
+   "cost": {
+    "min": 0,
+    "max": 40,
+    "per_car": null,
+    "confidence": "likely",
+    "basis_user_zh": "订了蓝湾碧波，餐厅的船免费送回码头（含在餐费里）。上限是万一大风停航要自己包船：资料里 80–120 元一船，两人均摊 40 元。",
+    "basis_user_en": "With a Lanwan Bibo booking the restaurant's boat takes you back to the pier at no charge (included in the meal). The upper figure is a private boat if the wind stops the shuttle: ¥80–120 a boat, ¥40 split by two.",
+    "basis_dev": "R-rafts 2026-12-06 蓝湾碧波 末班约21:15 接送含餐费; 包船80-120元/船 兜底"
+   },
+   "coords": [
+    [
+     109.97588,
+     18.41227
+    ],
+    [
+     109.9676,
+     18.4159
+    ]
+   ],
+   "km": 1.0,
+   "geom_kind": "water",
+   "branch": {
+    "id": "raft-return",
+    "role": "main"
+   }
+  },
+  {
+   "id": "L13",
+   "from": "S09",
+   "to": "N2",
+   "depart": 2650,
+   "arrive": 2655,
+   "depart_label": "SAT 20:10",
+   "arrive_label": "SAT 20:15",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    5,
+    10
+   ],
+   "planned_min": 5,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 0.0 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 0.0 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 0.00 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     109.9676,
+     18.4159
+    ],
+    [
+     109.9676,
+     18.4159
+    ]
+   ],
+   "km": 0.0,
+   "geom_kind": "walk",
+   "bz": null
+  },
+  {
+   "id": "L14",
+   "from": "N2",
+   "to": "S10",
+   "depart": 3290,
+   "arrive": 3300,
+   "depart_label": "SUN 06:50",
+   "arrive_label": "SUN 07:00",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    5,
+    12
+   ],
+   "planned_min": 10,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 0.5 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 0.5 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 0.54 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     109.9676,
+     18.4159
+    ],
+    [
+     109.96738,
+     18.41626
+    ],
+    [
+     109.96841,
+     18.41574
+    ],
+    [
+     109.96733,
+     18.41387
+    ],
+    [
+     109.9685,
+     18.4133
+    ]
+   ],
+   "km": 0.5,
+   "geom_kind": "walk"
+  },
+  {
+   "id": "L15",
+   "from": "S10",
+   "to": "G3",
+   "depart": 3350,
+   "arrive": 3360,
+   "depart_label": "SUN 07:50",
+   "arrive_label": "SUN 08:00",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    5,
+    12
+   ],
+   "planned_min": 10,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 0.4 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 0.4 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 0.43 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     109.9685,
+     18.4133
+    ],
+    [
+     109.96733,
+     18.41387
+    ],
+    [
+     109.96639,
+     18.41224
+    ],
+    [
+     109.96645,
+     18.41186
+    ],
+    [
+     109.96682,
+     18.41191
+    ]
+   ],
+   "km": 0.4,
+   "geom_kind": "walk"
+  },
+  {
+   "id": "L16",
+   "from": "G3",
+   "to": "S11",
+   "depart": 3390,
+   "arrive": 3405,
+   "depart_label": "SUN 08:30",
+   "arrive_label": "SUN 08:45",
+   "mode": "cable",
+   "mode_zh": "跨海缆车",
+   "mode_en": "Cable car",
+   "minutes": [
+    10,
+    20
+   ],
+   "planned_min": 15,
+   "rule": null,
+   "geom": null,
+   "schedule": {
+    "status": "likely",
+    "zh": "08:00–17:20 运营期间缆车流水发车、随到随走（单程约 6 分钟），遇大风停运。",
+    "en": "During 08:00–17:20 the cableway runs continuously (~6 min one-way); pauses in strong winds."
+   },
+   "sources": [
+    {
+     "title": "南湾猴岛官网：购票须知",
+     "url": "http://monkeyisland.com.cn/cn/bookingonline/detail/24",
+     "accessed": "2026-12-07"
+    }
+   ],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "likely",
+    "basis_user_zh": "门票已含往返缆车，全程约 2.1 公里。",
+    "basis_user_en": "The ticket includes the return cable car; the line is about 2.1 km long.",
+    "basis_dev": "pois.json nanwan-monkey-island 2138 m cable; costs 含往返缆车"
+   },
+   "coords": [
+    [
+     109.96682,
+     18.41191
+    ],
+    [
+     109.98094,
+     18.39805
+    ]
+   ],
+   "km": 2.1,
+   "geom_kind": "water"
+  },
+  {
+   "id": "L17",
+   "from": "S11",
+   "to": "G4",
+   "depart": 3570,
+   "arrive": 3590,
+   "depart_label": "SUN 11:30",
+   "arrive_label": "SUN 11:50",
+   "mode": "cable",
+   "mode_zh": "返程缆车",
+   "mode_en": "Return cable car",
+   "minutes": [
+    10,
+    25
+   ],
+   "planned_min": 20,
+   "rule": null,
+   "geom": null,
+   "schedule": {
+    "status": "likely",
+    "zh": "08:00–17:20 运营期间缆车流水发车、随到随走（单程约 6 分钟），遇大风停运。",
+    "en": "During 08:00–17:20 the cableway runs continuously (~6 min one-way); pauses in strong winds."
+   },
+   "sources": [
+    {
+     "title": "南湾猴岛官网：购票须知",
+     "url": "http://monkeyisland.com.cn/cn/bookingonline/detail/24",
+     "accessed": "2026-12-07"
+    }
+   ],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "likely",
+    "basis_user_zh": "返程缆车，含排队约 5 分钟。",
+    "basis_user_en": "Return cable car, including about 5 minutes in the queue.",
+    "basis_dev": "pois.json nanwan-monkey-island"
+   },
+   "coords": [
+    [
+     109.98094,
+     18.39805
+    ],
+    [
+     109.96682,
+     18.41191
+    ]
+   ],
+   "km": 2.1,
+   "geom_kind": "water"
+  },
+  {
+   "id": "L18",
+   "from": "G4",
+   "to": "S12",
+   "depart": 3600,
+   "arrive": 3635,
+   "depart_label": "SUN 12:00",
+   "arrive_label": "SUN 12:35",
+   "mode": "taxi",
+   "mode_zh": "网约车",
+   "mode_en": "Ride-hail",
+   "minutes": [
+    29,
+    39
+   ],
+   "planned_min": 35,
+   "rule": "taxi_km",
+   "geom": null,
+   "schedule": null,
+   "sources": [
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿攻略：陵水首次出行交通指南",
+     "url": "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "北京语言大学新生指南：陵水站到试验区打车约 70 元、30 分钟",
+     "url": "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：黎安与富力湾一带出行",
+     "url": "https://www.zhinanlvyou.com/article.php?id=1890",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "https://www.amap.com/place/BV09149106",
+     "url": "https://www.amap.com/place/BV09149106",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "绕过两个潟湖，路程比直线远得多。",
+   "note_en": "The road goes around two lagoons, so it is much longer than the straight line.",
+   "cost": {
+    "min": 19,
+    "max": 31,
+    "per_car": [
+     39,
+     62
+    ],
+    "confidence": "estimate",
+    "basis_user_zh": "路线约 19.4 公里，每公里 2.0–3.2 元，一辆车 39–62 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 19.4 km at ¥2.0–3.2 per km: ¥39–62 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
+   },
+   "coords": [
+    [
+     109.96682,
+     18.41191
+    ],
+    [
+     109.96645,
+     18.41186
+    ],
+    [
+     109.96639,
+     18.41224
+    ],
+    [
+     109.97033,
+     18.41997
+    ],
+    [
+     109.96968,
+     18.42361
+    ],
+    [
+     109.96975,
+     18.42647
+    ],
+    [
+     109.97478,
+     18.42653
+    ],
+    [
+     109.9762,
+     18.42717
+    ],
+    [
+     109.97927,
+     18.43221
+    ],
+    [
+     109.97969,
+     18.43383
+    ],
+    [
+     109.98276,
+     18.43585
+    ],
+    [
+     109.98369,
+     18.43802
+    ],
+    [
+     109.98622,
+     18.43865
+    ],
+    [
+     109.98806,
+     18.44178
+    ],
+    [
+     109.98937,
+     18.44307
+    ],
+    [
+     109.99217,
+     18.44371
+    ],
+    [
+     109.99766,
+     18.44166
+    ],
+    [
+     110.00029,
+     18.43976
+    ],
+    [
+     110.00294,
+     18.43569
+    ],
+    [
+     110.00414,
+     18.43476
+    ],
+    [
+     110.01067,
+     18.43568
+    ],
+    [
+     110.01305,
+     18.43684
+    ],
+    [
+     110.01434,
+     18.43833
+    ],
+    [
+     110.01518,
+     18.44077
+    ],
+    [
+     110.01511,
+     18.44246
+    ],
+    [
+     110.01288,
+     18.4513
+    ],
+    [
+     110.01295,
+     18.45274
+    ],
+    [
+     110.01352,
+     18.4539
+    ],
+    [
+     110.015,
+     18.455
+    ],
+    [
+     110.01627,
+     18.45527
+    ],
+    [
+     110.01785,
+     18.45499
+    ],
+    [
+     110.02032,
+     18.45289
+    ],
+    [
+     110.02169,
+     18.45221
+    ],
+    [
+     110.02595,
+     18.45217
+    ],
+    [
+     110.02801,
+     18.45131
+    ],
+    [
+     110.02914,
+     18.45021
+    ],
+    [
+     110.03249,
+     18.44404
+    ],
+    [
+     110.03428,
+     18.4417
+    ],
+    [
+     110.03999,
+     18.43896
+    ],
+    [
+     110.03916,
+     18.43576
+    ],
+    [
+     110.03577,
+     18.43293
+    ],
+    [
+     110.03433,
+     18.43069
+    ],
+    [
+     110.03138,
+     18.42865
+    ],
+    [
+     110.02983,
+     18.42609
+    ],
+    [
+     110.02921,
+     18.42576
+    ],
+    [
+     110.02915,
+     18.42505
+    ],
+    [
+     110.02785,
+     18.42287
+    ],
+    [
+     110.02727,
+     18.41998
+    ],
+    [
+     110.02824,
+     18.41551
+    ],
+    [
+     110.0283,
+     18.41349
+    ],
+    [
+     110.02728,
+     18.41243
+    ],
+    [
+     110.02591,
+     18.4101
+    ],
+    [
+     110.02462,
+     18.41079
+    ],
+    [
+     110.02316,
+     18.40924
+    ],
+    [
+     110.02102,
+     18.40545
+    ],
+    [
+     110.0182,
+     18.40169
+    ],
+    [
+     110.01312,
+     18.39693
+    ],
+    [
+     110.01396,
+     18.3965
+    ]
+   ],
+   "km": 19.4,
+   "geom_kind": "road"
+  },
+  {
+   "id": "L19",
+   "from": "S12",
+   "to": "S13",
+   "depart": 3710,
+   "arrive": 3720,
+   "depart_label": "SUN 13:50",
+   "arrive_label": "SUN 14:00",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    5,
+    10
+   ],
+   "planned_min": 10,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 0.4 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 0.4 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 0.45 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     110.01396,
+     18.3965
+    ],
+    [
+     110.01312,
+     18.39693
+    ],
+    [
+     110.01372,
+     18.39738
+    ],
+    [
+     110.01247,
+     18.39892
+    ],
+    [
+     110.01209,
+     18.39861
+    ]
+   ],
+   "km": 0.4,
+   "geom_kind": "walk"
+  }
+ ],
+ "alt_stops": [
+  {
+   "id": "S08a",
+   "kind": "stop",
+   "poi_id": null,
+   "name_zh": "新村港岸边",
+   "name_en": "Xincun Port waterfront",
+   "card_title_zh": "新村港·日落",
+   "card_title_en": "Xincun sunset shore",
+   "themes": [
+    "sea",
+    "sunset"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.4184,
+     "lng": 109.9746
+    },
+    "gcj02": {
+     "lat": 18.416609,
+     "lng": 109.978685
+    },
+    "precision": "street",
+    "basis_user_zh": "海南疍家博物馆外新村港北岸亲水步道，看新村港日落的位置。",
+    "basis_user_en": "Waterfront promenade outside Hainan Tanka Museum overlooking Xincun Lagoon at sunset.",
+    "basis_dev": "Waterfront Promenade outside museum @ 18.41840,109.97460",
+    "confidence": "estimate"
+   },
+   "arrive": 2420,
+   "depart": 2540,
+   "arrive_label": "SAT 16:20",
+   "depart_label": "SAT 18:20",
+   "hours": {
+    "display_zh": "岸线全天可达",
+    "display_en": "Shoreline open at all hours",
+    "intervals": [
+     [
+      0,
+      1440
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "estimate",
+    "basis_user_zh": "公共岸线没有开放时间限制；12-19 日落 18:08。",
+    "basis_user_en": "A public shoreline with no opening hours; sunset on 19 Dec is 18:08.",
+    "basis_dev": ""
+   },
+   "costs": [
+    {
+     "category": "food",
+     "label_zh": "岸边饮品（可选）",
+     "label_en": "A drink by the water (optional)",
+     "min": 0,
+     "max": 20,
+     "confidence": "estimate",
+     "basis_user_zh": "岸边买一杯饮料或椰子水，约 10–20 元。",
+     "basis_user_en": "A drink or coconut water on the shore, about ¥10–20.",
+     "basis_dev": "",
+     "floor": 0,
+     "optional": true
+    }
+   ],
+   "guide_zh": "没确认渔排接送，就在新村码头边的岸线看日落，天黑再去夜市吃饭，不依赖任何船班。",
+   "guide_en": "If the raft shuttle isn't confirmed, watch the sunset from the shoreline by Xincun pier and walk to the night market after dark. No boat timetable needed.",
+   "roommate_en": "Plan B costs nothing and depends on nobody's boat. Sit on the pier steps with a coconut and let the sun do the work.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [],
+   "view_sunset": true,
+   "one_liner_zh": "",
+   "one_liner_en": "",
+   "poi_confidence": "likely",
+   "address_zh": "新村镇新村港码头岸线",
+   "address_en": "Waterfront by Xincun Port pier",
+   "branch": {
+    "id": "raft-return",
+    "role": "alternate"
+   },
+   "no": "8a"
+  },
+  {
+   "id": "S08b",
+   "kind": "stop",
+   "poi_id": "xincun-night-market",
+   "name_zh": "新村夜市",
+   "name_en": "Xincun Night Market",
+   "card_title_zh": "新村夜市",
+   "card_title_en": "Xincun night market",
+   "themes": [
+    "food",
+    "night_market"
+   ],
+   "coord": {
+    "wgs84": {
+     "lat": 18.4161,
+     "lng": 109.9678
+    },
+    "gcj02": {
+     "lat": 18.414291,
+     "lng": 109.971866
+    },
+    "precision": "street",
+    "basis_user_zh": "新村夜市在新建路 245 号 / 解放路一带商业街区，已对照地图商家节点交叉校准。",
+    "basis_user_en": "Xincun night market along Xinjian Rd (No. 245 corridor), cross-checked against local shop pins.",
+    "basis_dev": "Bing GCJ-02 18.41448,109.97123 shifted & matched on Esri z16 satellite",
+    "confidence": "estimate"
+   },
+   "arrive": 2550,
+   "depart": 2595,
+   "arrive_label": "SAT 18:30",
+   "depart_label": "SAT 19:15",
+   "hours": {
+    "display_zh": "17:00–次日 02:00（新村镇解放路）",
+    "display_en": "17:00–02:00 (Jiefang Rd, Xincun)",
+    "intervals": [
+     [
+      1020,
+      1560
+     ]
+    ],
+    "closed_weekdays": [],
+    "confidence": "likely",
+    "basis_user_zh": "2026-12-07 查证新村夜市主要聚集于新村镇解放路一带，常规夜市摊位约 17:00 出摊、持续至次日凌晨 02:00 左右。",
+    "basis_user_en": "Checked 2026-12-07: Xincun night stalls gather along Jiefang Rd, generally opening around 17:00 until ~02:00.",
+    "basis_dev": "pois.json xincun-night-market estimate"
+   },
+   "costs": [
+    {
+     "category": "food",
+     "label_zh": "夜市晚饭",
+     "label_en": "Night-market dinner",
+     "min": 30,
+     "max": 80,
+     "confidence": "estimate",
+     "basis_user_zh": "夜市人均 30–80 元，生蚝约 50 元一打，虾饼 10 元 3 个。",
+     "basis_user_en": "About ¥30–80 a head; oysters ¥50 a dozen, shrimp cakes ¥10 for three.",
+     "basis_dev": "pois.json xincun-night-market 30-80",
+     "floor": 30
+    }
+   ],
+   "guide_zh": "热门摊位排队久，生蚝先比价。中段现炸虾饼值得找。现金少用，扫码为主。",
+   "guide_en": "Popular stalls queue; compare oyster prices first. The fried shrimp cakes along the street are worth finding. Mostly QR payment.",
+   "roommate_en": "Plan B dinner: oysters, shrimp cakes and shaved ice. More tourist than Binhe South, but five minutes from your bed.",
+   "culture_tag": null,
+   "checked_at": "2026-11-30",
+   "sources": [
+    {
+     "title": "海口本地宝：海南陵水美食推荐",
+     "url": "http://haikou.bendibao.com/tour/202622/80142.shtm",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "去哪儿：陵水逛夜市菜场攻略",
+     "url": "https://travelnews.qunar.com/qa_strategy/lingshui-night-market-farm-market-bazaar-guide",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "view_sunset": false,
+   "one_liner_zh": "陵水最热闹的游客夜市，烤生蚝、海鲜粥、炒冰和皮皮虾一条街。",
+   "one_liner_en": "Lingshui's busiest visitor night market: oysters, seafood congee, shaved ice and mantis shrimp on one street.",
+   "poi_confidence": "estimate",
+   "address_zh": "新村镇解放路一带（原新建路245号近旁）",
+   "address_en": "Jiefang Rd area (near Xinjian Rd), Xincun",
+   "branch": {
+    "id": "raft-return",
+    "role": "alternate"
+   },
+   "no": "8b"
+  }
+ ],
+ "alt_legs": [
+  {
+   "id": "A01",
+   "from": "S07",
+   "to": "S08a",
+   "depart": 2405,
+   "arrive": 2420,
+   "depart_label": "SAT 16:05",
+   "arrive_label": "SAT 16:20",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    5,
+    15
+   ],
+   "planned_min": 15,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 0.1 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 0.1 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 0.09 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     109.9752,
+     18.419
+    ],
+    [
+     109.9746,
+     18.4184
+    ]
+   ],
+   "km": 0.1,
+   "geom_kind": "walk"
+  },
+  {
+   "id": "A02",
+   "from": "S08a",
+   "to": "S08b",
+   "depart": 2540,
+   "arrive": 2550,
+   "depart_label": "SAT 18:20",
+   "arrive_label": "SAT 18:30",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    5,
+    15
+   ],
+   "planned_min": 10,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 1.3 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 1.3 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 1.28 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     109.9746,
+     18.4184
+    ],
+    [
+     109.9724,
+     18.42119
+    ],
+    [
+     109.97103,
+     18.41925
+    ],
+    [
+     109.96908,
+     18.41539
+    ],
+    [
+     109.9678,
+     18.4161
+    ]
+   ],
+   "km": 1.3,
+   "geom_kind": "walk"
+  },
+  {
+   "id": "A03",
+   "from": "S08b",
+   "to": "S09",
+   "depart": 2595,
+   "arrive": 2610,
+   "depart_label": "SAT 19:15",
+   "arrive_label": "SAT 19:30",
+   "mode": "walk",
+   "mode_zh": "步行",
+   "mode_en": "Walk",
+   "minutes": [
+    5,
+    15
+   ],
+   "planned_min": 15,
+   "rule": null,
+   "geom": null,
+   "schedule": null,
+   "sources": [],
+   "note_zh": "",
+   "note_en": "",
+   "cost": {
+    "min": 0,
+    "max": 0,
+    "per_car": null,
+    "confidence": "estimate",
+    "basis_user_zh": "步行约 0.0 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 0.0 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 0.03 km at 4.5 km/h"
+   },
+   "coords": [
+    [
+     109.9678,
+     18.4161
+    ],
+    [
+     109.9676,
+     18.4159
+    ]
+   ],
+   "km": 0.0,
+   "geom_kind": "walk"
+  }
+ ],
+ "nights": [
+  {
+   "id": "N1",
+   "start": 1240,
+   "end": 1930,
+   "name_zh": "宿 · 陵水县城",
+   "name_en": "Night 1 · Lingshui county town",
+   "coord": {
+    "wgs84": {
+     "lat": 18.50828,
+     "lng": 110.03341
+    },
+    "gcj02": {
+     "lat": 18.506643,
+     "lng": 110.037677
+    },
+    "precision": "town",
+    "basis_user_zh": "陵水县城中心。具体住处还没订，这里只表示'县城里'。",
+    "basis_user_en": "Lingshui county-town centre. The actual room isn't booked; this only means 'in town'.",
+    "basis_dev": "OSM place=city node (pois-notes §4)",
+    "confidence": "estimate"
+   },
+   "tier": "budget",
+   "tier_zh": "县城宾馆，两人合住一间",
+   "tier_en": "County-town guesthouse, two sharing a room",
+   "cost": {
+    "min": 72,
+    "max": 132,
+    "confidence": "estimate",
+    "basis_user_zh": "县城宾馆的两个具名样本：雅致宾馆 72 元起，星久源旅租 132 元起，都是按人头计的起价，当天实际价格可能更高。资料里没有它们的地址，离夜市是否在步行范围内还没核实。",
+    "basis_user_en": "Two named county-town samples: Yazhi Guesthouse from ¥72 and Xingjiuyuan from ¥132, both starting prices per person, so the real price on the day may be higher. We have no addresses for them, so whether they are walkable from the market is unconfirmed.",
+    "basis_dev": "costs.json accommodation[0] budget examples 雅致宾馆72起 星久源旅租132起 (zhusuba); Qingshuiwan ¥45 hostel excluded (not in county town)"
+   },
+   "sources": [
+    {
+     "title": "住宿吧：陵水县城宾馆报价",
+     "url": "http://www.zhusuba.com/hotellist1103-0-0-0-7-0-0-1-0",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：陵水住宿推荐",
+     "url": "https://www.zhinanlvyou.com/article.php?id=15296",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "订房时选距离滨河南夜市步行 15 分钟内的宾馆，先问'能接待外宾、登记护照吗'。资料里没有哪一间的具体地址，所以这里不指定店名。",
+   "note_en": "Book a guesthouse within a 15-minute walk of Binhe South market and ask first whether it can register a foreign passport. We have no verified address for any single place, so none is named here.",
+   "start_label": "FRI 20:40",
+   "end_label": "SAT 08:10"
+  },
+  {
+   "id": "N2",
+   "start": 2655,
+   "end": 3290,
+   "name_zh": "宿 · 新村镇",
+   "name_en": "Night 2 · Xincun town",
+   "coord": {
+    "wgs84": {
+     "lat": 18.4159,
+     "lng": 109.9676
+    },
+    "gcj02": {
+     "lat": 18.414091,
+     "lng": 109.971665
+    },
+    "precision": "street",
+    "basis_user_zh": "避风港甜品店所在的镇区新建路 180 号街区（已对照地图街区节点）。",
+    "basis_user_en": "Xinjian Rd (No. 180) commercial block in Xincun where Bifenggang Dessert sits.",
+    "basis_dev": "Bing GCJ-02 18.41424,109.97099 shifted to Xinjian Rd corridor",
+    "confidence": "estimate"
+   },
+   "tier": "mid",
+   "tier_zh": "新村合住民宿，两人一间",
+   "tier_en": "Shared homestay in Xincun, two to a room",
+   "cost": {
+    "min": 110,
+    "max": 175,
+    "confidence": "estimate",
+    "basis_user_zh": "资料里只有一间新村的价格：新村海景民宿约 220 元一晚，两人分摊 110 元，不知道离早市多远。上限 175 元是黎安和清水湾一带民宿档的上沿，作舒适档。",
+    "basis_user_en": "Our only Xincun price is a seaview homestay at about ¥220 a night, ¥110 each for two; its distance to the dawn market is unknown. The ¥175 ceiling is the top of the Li'an / Qingshuiwan homestay tier, used for the comfort option.",
+    "basis_dev": "costs.json accommodation[1] mid examples: 新村海景民宿220元/晚 (Trip.com 2026-08); per_person_if_shared [75,175]"
+   },
+   "sources": [
+    {
+     "title": "Trip.com 旅行笔记：陵水住宿实测（2026-08）",
+     "url": "https://hk.trip.com/moments/detail/lingshui-1509-151275860/",
+     "accessed": "2026-11-30"
+    },
+    {
+     "title": "指南旅游：陵水民宿推荐",
+     "url": "https://www.zhinanlvyou.com/article.php?id=24027",
+     "accessed": "2026-11-30"
+    }
+   ],
+   "note_zh": "订一间距新村码头步行 10 分钟内的民宿，第二天 06:50 出门就能接上早市。先问清能不能登记外国护照。",
+   "note_en": "Stay in Xincun within a 10-minute walk of the pier so you can reach the dawn market on foot at 06:50. Ask first whether the host can register a foreign passport.",
+   "start_label": "SAT 20:15",
+   "end_label": "SUN 06:50"
+  }
+ ],
+ "cost_summary": {
+  "categories": {
+   "transport": {
+    "label_zh": "交通",
+    "label_en": "Transport",
+    "min": 121,
+    "max": 239,
+    "items": [
+     {
+      "ref": "L01",
+      "label_zh": "网约车 · S00→S14",
+      "label_en": "Ride-hail",
+      "min": 10,
+      "max": 17,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "L02",
+      "label_zh": "网约车 · S14→S01",
+      "label_en": "Ride-hail",
+      "min": 9,
+      "max": 15,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "L03",
+      "label_zh": "网约车 · S01→S02",
+      "label_en": "Ride-hail",
+      "min": 14,
+      "max": 22,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "L04",
+      "label_zh": "网约车 · S02→S03",
+      "label_en": "Ride-hail",
+      "min": 14,
+      "max": 23,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "L07",
+      "label_zh": "网约车 · S05→G1",
+      "label_en": "Ride-hail",
+      "min": 21,
+      "max": 34,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "L10",
+      "label_zh": "网约车 · G2→S07",
+      "label_en": "Ride-hail",
+      "min": 34,
+      "max": 55,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "L11",
+      "label_zh": "公交船 · S07→S08",
+      "label_en": "Water bus",
+      "min": 0,
+      "max": 2,
+      "confidence": "likely",
+      "optional": false
+     },
+     {
+      "ref": "L12",
+      "label_zh": "餐厅接送艇 · S08→S09",
+      "label_en": "Restaurant shuttle boat",
+      "min": 0,
+      "max": 40,
+      "confidence": "likely",
+      "optional": false
+     },
+     {
+      "ref": "L18",
+      "label_zh": "网约车 · G4→S12",
+      "label_en": "Ride-hail",
+      "min": 19,
+      "max": 31,
+      "confidence": "estimate",
+      "optional": false
+     }
+    ]
+   },
+   "food": {
+    "label_zh": "餐饮",
+    "label_en": "Food",
+    "min": 224,
+    "max": 631,
+    "items": [
+     {
+      "ref": "S03",
+      "label_zh": "滨河南夜市 · 夜市晚饭",
+      "label_en": "Binhe South market · Night-market dinner",
+      "min": 40,
+      "max": 90,
+      "confidence": "likely",
+      "optional": false
+     },
+     {
+      "ref": "S05",
+      "label_zh": "胡仕光酸粉 · 酸粉早餐",
+      "label_en": "Hu Shiguang suanfen · Suanfen breakfast",
+      "min": 16,
+      "max": 24,
+      "confidence": "verified",
+      "optional": false
+     },
+     {
+      "ref": "S06",
+      "label_zh": "分界洲岛 · 岛上午饭",
+      "label_en": "Fenjiezhou Island · Lunch on the island",
+      "min": 40,
+      "max": 90,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "S08",
+      "label_zh": "疍家渔排·晚饭 · 渔排海鲜晚饭",
+      "label_en": "Tanka rafts dinner · Seafood dinner on the rafts",
+      "min": 80,
+      "max": 312,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "S09",
+      "label_zh": "清补凉 · 清补凉",
+      "label_en": "Qingbuliang dessert · Qingbuliang",
+      "min": 10,
+      "max": 20,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "S10",
+      "label_zh": "新村港早市 · 码头早餐粉",
+      "label_en": "Xincun dawn market · Noodle breakfast by the pier",
+      "min": 8,
+      "max": 15,
+      "confidence": "likely",
+      "optional": false
+     },
+     {
+      "ref": "S12",
+      "label_zh": "Vibes 餐吧 · 午饭",
+      "label_en": "Vibes student diner · Lunch",
+      "min": 30,
+      "max": 80,
+      "confidence": "estimate",
+      "optional": false
+     }
+    ]
+   },
+   "tickets": {
+    "label_zh": "门票与体验",
+    "label_en": "Tickets & activities",
+    "min": 276,
+    "max": 528,
+    "items": [
+     {
+      "ref": "S14",
+      "label_zh": "黎安海归小镇 · 街区免费；园内电动车可选",
+      "label_en": "Li'an Returnee Town · Streets free; in-park e-cart optional",
+      "min": 0,
+      "max": 30,
+      "confidence": "likely",
+      "optional": true
+     },
+     {
+      "ref": "S01",
+      "label_zh": "非遗馆·黎锦 · 门票",
+      "label_en": "Li brocade hall · Entry",
+      "min": 0,
+      "max": 0,
+      "confidence": "likely",
+      "optional": false
+     },
+     {
+      "ref": "S02",
+      "label_zh": "黎安潟湖·日落 · 桨板或拉地笼体验（可选）",
+      "label_en": "Li'an lagoon sunset · Paddle board or trap-hauling (optional)",
+      "min": 0,
+      "max": 200,
+      "confidence": "estimate",
+      "optional": true
+     },
+     {
+      "ref": "S06",
+      "label_zh": "分界洲岛 · 门船票（含往返船）",
+      "label_en": "Fenjiezhou Island · Entry incl. return ferry",
+      "min": 122,
+      "max": 144,
+      "confidence": "likely",
+      "optional": false
+     },
+     {
+      "ref": "S07",
+      "label_zh": "疍家博物馆 · 门票（需实名预约）",
+      "label_en": "Tanka Museum · Entry (book with your real name)",
+      "min": 0,
+      "max": 0,
+      "confidence": "verified",
+      "optional": false
+     },
+     {
+      "ref": "S11",
+      "label_zh": "南湾猴岛 · 门票（含往返缆车）",
+      "label_en": "Nanwan Monkey Island · Entry incl. return cable car",
+      "min": 154,
+      "max": 154,
+      "confidence": "verified",
+      "optional": false
+     }
+    ]
+   },
+   "lodging": {
+    "label_zh": "住宿（两晚）",
+    "label_en": "Lodging (2 nights)",
+    "min": 182,
+    "max": 307,
+    "items": [
+     {
+      "ref": "N1",
+      "label_zh": "宿 · 陵水县城",
+      "label_en": "Night 1 · Lingshui county town",
+      "min": 72,
+      "max": 132,
+      "confidence": "estimate",
+      "optional": false
+     },
+     {
+      "ref": "N2",
+      "label_zh": "宿 · 新村镇",
+      "label_en": "Night 2 · Xincun town",
+      "min": 110,
+      "max": 175,
+      "confidence": "estimate",
+      "optional": false
+     }
+    ]
+   }
+  },
+  "total": {
+   "min": 803,
+   "max": 1705
+  },
+  "unit": "CNY per person"
+ },
+ "verify_checklist": [
+  {
+   "id": "C01",
+   "impact": "high",
+   "item_zh": "分界洲岛：外国护照能否在线购票、闸机入园",
+   "item_en": "Fenjiezhou: can a foreign passport buy online and pass the gate?",
+   "our_estimate_zh": "线上已确认外籍护照需携带原件到人工窗口购票；渡船 08:30–17:00 约 10 分钟一班，末班离岛 18:00（按 45 分钟购票候船留余量）",
+   "our_estimate_en": "Confirmed online: foreign passports must buy at the manual window with original passport; boats run ~every 10 min (last boat off ~18:00).",
+   "how_zh": "出发前一天电话问三件事：外国护照能不能线上购票并刷闸机、学生半价外国学生证认不认、门票实际多少钱（122–144 随渠道浮动）。能线上买票的话，滨河北二路 08:45 的免费班车就能坐，能省下打车去码头的钱——但要 08:35 前离开酸粉店，现在的时刻表赶不上。",
+   "how_en": "Call the day before and ask three things: can a foreign passport buy online and pass the gate, is a foreign student card accepted for the half price, and what the ticket actually costs (¥122–144 depending on channel). If you can buy online, the free 08:45 shuttle from Binhe North 2nd Rd becomes usable and saves the taxi to the pier — but you would have to leave the suanfen shop by 08:35, which the current schedule does not allow.",
+   "channel_zh": "分界洲岛旅游区 0898-31817777；免费班车预约 0898-31817733",
+   "channel_en": "Fenjiezhou tourist office 0898-31817777; shuttle booking 0898-31817733",
+   "refs": [
+    "G1",
+    "S05",
+    "G2"
+   ],
+   "dev": "V04 + V03 merged; R-ferry 2026-12-06",
+   "leg": "L07"
+  },
+  {
+   "id": "C02",
+   "impact": "high",
+   "item_zh": "疍家渔排：回程船当天 17:00 前确认开不开",
+   "item_en": "Tanka rafts: confirm before 17:00 that the return boat runs tonight",
+   "our_estimate_zh": "订蓝湾碧波（13389888456），19:10 返程，末班约 21:15；接送含在餐费里，回程按 0 元计，兜底包船 40 元/人",
+   "our_estimate_en": "Book Lanwan Bibo (13389888456), return at 19:10, last boat about 21:15; the shuttle is included in the meal so the return is ¥0, with ¥40 each as the private-boat fallback",
+   "how_zh": "订位时把三件事说清：两个人、外国护照、19:10 返程。出发当天 17:00 前再打一次电话问'今晚船开不开'，大风预警时船会停。",
+   "how_en": "When you book, say three things: two people, a foreign passport, and a 19:10 return. On the day, call again before 17:00 and ask whether the boats are running tonight; they stop in a wind warning.",
+   "channel_zh": "蓝湾碧波 13389888456（联系人郭龙贵）",
+   "channel_en": "Lanwan Bibo 13389888456 (ask for Guo Longgui)",
+   "refs": [
+    "S07",
+    "L11"
+   ],
+   "dev": "R-rafts 2026-12-06",
+   "leg": "L11",
+   "when_zh": "店家说今晚没船，或者当天有大风预警，就改走岸上方案：新村码头看日落，再去新村夜市吃饭（路线里已排好，时刻与主方案一致）。",
+   "when_en": "If the restaurant says there is no boat tonight, or there is a wind warning that day, switch to the shore plan: sunset at Xincun pier, then dinner at the Xincun night market (already scheduled with the same end time)."
+  },
+  {
+   "id": "C03",
+   "impact": "high",
+   "item_zh": "Binhe 夜市、县城宾馆能否登记外国护照",
+   "item_en": "Can the county-town guesthouse register a foreign passport?",
+   "our_estimate_zh": "县城宾馆 70–140 元/人（估计）；没有指定店名",
+   "our_estimate_en": "County guesthouse ¥70–140 each (estimate); no property is named",
+   "how_zh": "订房时先问'能接待外宾、登记护照吗'，再问离滨河南夜市步行多久。",
+   "how_en": "When booking ask whether they can host foreign guests and register a passport, then how far it is on foot from Binhe South market.",
+   "channel_zh": "订房平台客服或宾馆电话",
+   "channel_en": "Booking platform support or the guesthouse phone",
+   "refs": [
+    "N1"
+   ],
+   "dev": "M5"
+  },
+  {
+   "id": "C04",
+   "impact": "high",
+   "item_zh": "新村民宿：能否登记外国护照，离码头多远",
+   "item_en": "Xincun homestay: can it register a foreign passport, and how far is the pier?",
+   "our_estimate_zh": "新村合住民宿 110–175 元/人（估计）；没有指定店名",
+   "our_estimate_en": "Xincun shared homestay ¥110–175 each (estimate); no property is named",
+   "how_zh": "订房前先问能不能登记护照，再问到新村码头步行是否在 10 分钟内，第二天 06:50 要出门。",
+   "how_en": "Before booking ask whether they can register a passport and whether Xincun pier is within a 10-minute walk; you leave at 06:50.",
+   "channel_zh": "订房平台客服或民宿电话",
+   "channel_en": "Booking platform support or the homestay phone",
+   "refs": [
+    "N2"
+   ],
+   "dev": "M5"
+  },
+  {
+   "id": "C05",
+   "impact": "medium",
+   "item_zh": "陵水非遗展陈：行前确认周一闭馆与当周开放楼层（县博物馆位于中山东路141号）",
+   "item_en": "Is the heritage hall open on Friday afternoon?",
+   "our_estimate_zh": "参考陵水县博物馆（中山东路141号）09:00–17:00、周一闭馆推定；独立同名展馆暂无公开详情",
+   "our_estimate_en": "Inferred from Lingshui County Museum (141 Zhongshan E Rd, 09:00–17:00, closed Mon); no standalone listing found.",
+   "how_zh": "周五上午在高德或大众点评搜'陵水城乡规划展览馆'，看营业状态。闭馆就跳过这一站，直接去潟湖。",
+   "how_en": "On Friday morning search '陵水城乡规划展览馆' on Amap or Dianping for its status. If closed, skip it and go straight to the lagoon.",
+   "channel_zh": "高德地图、大众点评（没有公开电话）",
+   "channel_en": "Amap or Dianping (no public phone)",
+   "refs": [
+    "S01"
+   ],
+   "dev": ""
+  },
+  {
+   "id": "C06",
+   "impact": "medium",
+   "item_zh": "疍家博物馆：实名预约和具体位置",
+   "item_en": "Tanka Museum: book your slot, and find the exact position",
+   "our_estimate_zh": "已确认地址：新村镇疏港大道（新村港畔）；免费入馆，09:00–17:00（16:30 停入，周一闭馆），需微信小程序实名预约",
+   "our_estimate_en": "Address confirmed: Shugang Ave (Xincun Harbor); free 09:00–17:00 (last entry 16:30, Mon closed) via WeChat mini-program.",
+   "how_zh": "出发前一天在博物馆公众号实名预约。导航用'海南疍家博物馆'，到了再确认入口。",
+   "how_en": "Book a real-name slot on the museum's WeChat account the day before. Navigate by 'Hainan Tanka Museum' and confirm the entrance when you arrive.",
+   "channel_zh": "海南疍家博物馆 0898-83363118",
+   "channel_en": "Hainan Tanka Museum 0898-83363118",
+   "refs": [
+    "S06"
+   ],
+   "dev": "P12 tanka-museum wgs84"
+  },
+  {
+   "id": "C07",
+   "impact": "medium",
+   "item_zh": "黎安潟湖桨板：有资质的经营者、价格按人还是按次、开放时间",
+   "item_en": "Lagoon paddle boards: a qualified operator, price per person or per boat, and hours",
+   "our_estimate_zh": "50–200 元，单位不明；约 08:00–18:00（估计）",
+   "our_estimate_en": "¥50–200 with no stated unit; ≈ 08:00–18:00 (estimate)",
+   "how_zh": "到岸边找有资质的经营者，问清收费是一人还是一次、几点收船，并穿救生衣。不玩也可以，只看日落。",
+   "how_en": "On the shore, find a qualified operator and ask whether the price is per person or per boat and when boards are returned. Wear a life jacket. You can skip it and just watch the sunset.",
+   "channel_zh": "现场问；资料里没有电话",
+   "channel_en": "Ask on site; we have no phone number",
+   "refs": [
+    "S02"
+   ],
+   "dev": "lian-kayak-donglong fields"
+  },
+  {
+   "id": "C08",
+   "impact": "medium",
+   "item_zh": "胡仕光酸粉：两个地址哪个在营业",
+   "item_en": "Hu Shiguang suanfen: which of two addresses is serving?",
+   "our_estimate_zh": "已核实椰林镇文化路中段 155 号门店在营（08:30–23:00）；万总坡村址为早年线索",
+   "our_estimate_en": "Verified 155 Wenhua Rd central stretch shop is active (08:30–23:00).",
+   "how_zh": "出发前一天打电话问在哪个地址卖早餐。",
+   "how_en": "Call the day before and ask which address is serving breakfast.",
+   "channel_zh": "+86 182 8952 7012",
+   "channel_en": "+86 182 8952 7012",
+   "refs": [
+    "S05"
+   ],
+   "dev": "P21"
+  },
+  {
+   "id": "C09",
+   "impact": "medium",
+   "item_zh": "南湾猴岛：外国护照购票、学生优惠、缆车班次",
+   "item_en": "Monkey Island: foreign passport tickets, student discount and cable-car timing",
+   "our_estimate_zh": "已确认售票处：新村镇望海大道1号（0898-83360902），08:00–17:20，缆车流水发车约 6 分钟/单程；外籍护照走人工窗口，仍需电询外籍学生证优待",
+   "our_estimate_en": "Confirmed: 1 Wanghai Ave (0898-83360902), 08:00–17:20, continuous cable car (~6 min). Foreign passports buy at manual window; verify student card on call.",
+   "how_zh": "电话问外国护照能不能线上买票、外国学生证能不能享受 110 元、缆车几分钟一班。",
+   "how_en": "Ask whether a foreign passport can buy online, whether a foreign student card gets the ¥110 price, and how often the cable car runs.",
+   "channel_zh": "南湾猴岛 0898-83360902",
+   "channel_en": "Nanwan Monkey Island 0898-83360902",
+   "refs": [
+    "G3",
+    "S11"
+   ],
+   "dev": "V04 second half",
+   "leg": "L16"
+  },
+  {
+   "id": "C10",
+   "impact": "medium",
+   "item_zh": "新村夜市和清补凉店的营业时间",
+   "item_en": "Xincun night market and the qingbuliang shop: opening hours",
+   "our_estimate_zh": "新村夜市已确认约 17:00–02:00（新村镇解放路）；避风港甜品店线上未见公开信息，仍标为估计",
+   "our_estimate_en": "Xincun night market confirmed ~17:00–02:00 (Jiefang Rd); dessert shop has no public listing and stays estimated.",
+   "how_zh": "民宿老板最清楚：问一句'今晚夜市开吗、清补凉店几点关门'。",
+   "how_en": "Your host knows best: ask whether the night market is on tonight and when the dessert shop closes.",
+   "channel_zh": "民宿老板",
+   "channel_en": "Your homestay host",
+   "refs": [
+    "S09",
+    "S08b"
+   ],
+   "dev": "P-xincun-night-market"
+  },
+  {
+   "id": "C11",
+   "impact": "medium",
+   "item_zh": "新村港早市：几点开始，哪里集中",
+   "item_en": "Xincun dawn market: when it starts and where",
+   "our_estimate_zh": "已核实早市渔船归港集中于 05:00–07:30（新村港码头/农贸市场日间至 18:00）",
+   "our_estimate_en": "Confirmed dawn catch peaks 05:00–07:30 at Xincun harbor pier & market (stalls open until 18:00).",
+   "how_zh": "前一晚问民宿老板渔船几点归港。",
+   "how_en": "Ask your host the night before what time the boats come in.",
+   "channel_zh": "民宿老板",
+   "channel_en": "Your homestay host",
+   "refs": [
+    "S10"
+   ],
+   "dev": ""
+  },
+  {
+   "id": "C12",
+   "impact": "medium",
+   "item_zh": "打车：从黎安到县城、牛岭码头、猴岛的实际价格",
+   "item_en": "Cab fares: Li'an to the county town, Niuling pier and Monkey Island",
+   "our_estimate_zh": "按每公里 2.0–3.2 元估",
+   "our_estimate_en": "Estimated at ¥2.0–3.2 per km",
+   "how_zh": "出发前用滴滴 App 的路线估价看一下这几段，比我们的区间高就以 App 为准。",
+   "how_en": "Check the Didi app's route estimate for these legs before you go; if it exceeds our range, trust the app.",
+   "channel_zh": "滴滴出行 App（不用打电话）",
+   "channel_en": "Didi app (no call needed)",
+   "refs": [
+    "L01",
+    "L02",
+    "L03",
+    "L07",
+    "L10",
+    "L18"
+   ],
+   "dev": "V05 V06 merged",
+   "leg": "L07"
+  },
+  {
+   "id": "C13",
+   "impact": "low",
+   "item_zh": "Vibes 餐吧：营业时间和人均",
+   "item_en": "Vibes diner: hours and prices",
+   "our_estimate_zh": "约 10:00–22:00；30–80 元（估计）",
+   "our_estimate_en": "≈ 10:00–22:00; ¥30–80 (estimates)",
+   "how_zh": "问在校的朋友，或到园区先看一眼。",
+   "how_en": "Ask a friend on campus, or look in when you pass.",
+   "channel_zh": "在校的朋友",
+   "channel_en": "A friend on campus",
+   "refs": [
+    "S12"
+   ],
+   "dev": ""
+  },
+  {
+   "id": "C14",
+   "impact": "low",
+   "item_zh": "分界洲岛岛上午饭价格",
+   "item_en": "Lunch prices on Fenjiezhou Island",
+   "our_estimate_zh": "40–90 元（借用简餐档，可能偏低）",
+   "our_estimate_en": "¥40–90 (borrowed from the snack tier; may be low)",
+   "how_zh": "电话问游客中心，或干脆从县城带水和零食上岛。",
+   "how_en": "Ask the visitor centre, or pack water and snacks from town.",
+   "channel_zh": "分界洲岛 0898-31817777",
+   "channel_en": "Fenjiezhou tourist office 0898-31817777",
+   "refs": [
+    "S05"
+   ],
+   "dev": ""
+  },
+  {
+   "id": "C15",
+   "impact": "low",
+   "item_zh": "牛岭码头的准确位置",
+   "item_en": "Where exactly Niuling pier is",
+   "our_estimate_zh": "图上的点是示意；资料里的坐标落在海面",
+   "our_estimate_en": "The dot is indicative; the published coordinates fall in open water",
+   "how_zh": "出发前在地图 App 里搜'牛岭码头'或'分界洲岛游客中心'，以 App 为准。",
+   "how_en": "Search 'Niuling pier' or 'Fenjiezhou visitor centre' in your map app and trust the app.",
+   "channel_zh": "高德或腾讯地图",
+   "channel_en": "Amap or Tencent Maps",
+   "refs": [
+    "G1"
+   ],
+   "dev": "",
+   "leg": "L06"
+  }
+ ]
+}

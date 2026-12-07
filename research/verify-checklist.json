@@ -1,0 +1,110 @@
+{
+  "meta": {
+    "project": "离岸48小时 Offshore 48 Hours",
+    "purpose": "路线卡末尾'出发前核实清单'的数据源：覆盖 transport.json / costs.json 中所有 estimate 与 unverified 项，外加两项影响最大的跨文件风险。每个电话/渠道均来自已查证的真实来源，无编造。",
+    "checked_at": "2026-11-30",
+    "sort": "按 impact 从高到低"
+  },
+  "items": [
+    {
+      "id": "V01",
+      "item_zh": "91路公交票价（2元对6元两口径矛盾）与发车间隔（30对55分钟）",
+      "item_en": "Bus 91 fare (conflicting sources: CNY 2 vs 6) and headway (30 vs 55 min)",
+      "our_estimate": "票价 2-6 元/人，发车间隔 30-55 分钟，末班试验区 18:55 / 陵水站 18:00",
+      "how_to_verify_zh": "出发前一天打陵水公交客服电话，问'陵水火车站到黎安试验区的91路多少钱、多久一班、末班几点'",
+      "how_to_verify_en": "Call Lingshui Bus customer service the day before and ask for Bus 91 fare, headway and last departure between the railway station and the Li'an pilot zone",
+      "phone_or_channel": "陵水公交客服 0898-83089008（备 19989154009；来源：陵水发布2024-04线路调整公告）",
+      "impact": "high"
+    },
+    {
+      "id": "V02",
+      "item_zh": "夜间是否有92线夜班专线（91路18:00后停运的替代）",
+      "item_en": "Whether the Night Bus Line 92 still runs after Bus 91 stops at 18:00",
+      "our_estimate": "2023年开学季曾开通92线夜班专线，常态化运营情况未知；保守按'夜间无公交、只剩约70元打车'规划",
+      "how_to_verify_zh": "同一通电话里问'晚上从试验区回县城还有没有公交、92线现在还开吗'",
+      "how_to_verify_en": "In the same call ask whether any night bus still serves the pilot zone after 18:00",
+      "phone_or_channel": "陵水公交客服 0898-83089008；备选滴滴App实测晚间叫车等待时长",
+      "impact": "high"
+    },
+    {
+      "id": "V03",
+      "item_zh": "分界洲岛'陵水站门口免费巴士15分钟直达'是否常态运营及班次",
+      "item_en": "Fenjiezhou Island's free shuttle at Lingshui station: still running, and how often",
+      "our_estimate": "免费、约15分钟（景区官网口径）；班次未公示。若停运，兜底方案为打车50-60元",
+      "how_to_verify_zh": "打景区官方电话问'动车到陵水站后，免费接驳车在哪个口坐、几点有车'",
+      "how_to_verify_en": "Call the island's official line and ask where and when the free shuttle picks up outside the station",
+      "phone_or_channel": "分界洲岛旅游区 0898-31817777（来源：景区官网 hnfjz.com）；官方公众号'分界洲岛旅游区'",
+      "impact": "high"
+    },
+    {
+      "id": "V04",
+      "item_zh": "外国护照能否线上购票/闸机刷证入园（分界洲岛、南湾猴岛均为'刷身份证'设计，优惠票只能现场窗口办）",
+      "item_en": "Whether a foreign passport works for online tickets and gate entry at Fenjiezhou Island and Monkey Island (both systems expect a Chinese ID card)",
+      "our_estimate": "无任何来源覆盖护照过闸流程；保守做法是外国同学全部现场窗口凭护照购票，预留每处15分钟排队",
+      "how_to_verify_zh": "出发当天上午先打两个景区电话问'外国学生持护照怎么买学生优惠票、能不能正常入园'",
+      "how_to_verify_en": "Call both parks the morning of departure and ask how a foreign student buys the discounted ticket and enters with a passport",
+      "phone_or_channel": "分界洲岛 0898-31817777；南湾猴岛 0898-83360902（来源：两景区官网/官方预订页）",
+      "impact": "high"
+    },
+    {
+      "id": "V05",
+      "item_zh": "黎安试验区→南湾猴岛打车价",
+      "item_en": "Taxi fare from Li'an pilot zone to Monkey Island ticket office",
+      "our_estimate": "约25-48元/车、15-25分钟（按12-15公里里程 × 本地2.0-3.2元/公里单价折算）",
+      "how_to_verify_zh": "出发前用滴滴App输入'黎安试验区→南湾猴岛售票处'看预估价；或让在黎安的同学先打一单试价",
+      "how_to_verify_en": "Check the Didi app fare estimate for this route, or have a student in Li'an take one test ride",
+      "phone_or_channel": "滴滴出行App（路线估价功能，免电话）",
+      "impact": "medium"
+    },
+    {
+      "id": "V06",
+      "item_zh": "黎安试验区→清水湾打车价",
+      "item_en": "Taxi fare from Li'an pilot zone to Clearwater Bay (Yingzhou)",
+      "our_estimate": "约20-48元/车、15-25分钟（按10-15公里里程 × 本地2.0-3.2元/公里单价折算）",
+      "how_to_verify_zh": "同上，滴滴App路线估价即可，无需电话",
+      "how_to_verify_en": "Same as above: a Didi app fare estimate answers this one",
+      "phone_or_channel": "滴滴出行App",
+      "impact": "medium"
+    },
+    {
+      "id": "V07",
+      "item_zh": "凤凰机场→陵水的机场大巴40元班线是否存在/发车时刻",
+      "item_en": "Whether the CNY 40 airport coach line from Sanya Phoenix Airport to Lingshui actually runs",
+      "our_estimate": "40元/人、90-120分钟（单一攻略口径）；路线卡默认走高铁（28元、21-34分钟），大巴仅兜底",
+      "how_to_verify_zh": "打凤凰机场24小时热线问'有没有到陵水的大巴、几点发车'；若答不上来就直接买高铁票",
+      "how_to_verify_en": "Call the airport hotline and ask for the Lingshui coach departure times; if unclear, just take the railway",
+      "phone_or_channel": "三亚凤凰机场 0898-9612333（来源：机场官网）；12306购'凤凰机场→陵水'高铁票",
+      "impact": "medium"
+    },
+    {
+      "id": "V08",
+      "item_zh": "冲浪板单租时租价",
+      "item_en": "Hourly surfboard rental price",
+      "our_estimate": "60-100元/小时（浪人会80元/小时口径 ±25%）",
+      "how_to_verify_zh": "预订冲浪课时顺口问俱乐部'不跟课单租板一小时多少钱'",
+      "how_to_verify_en": "Ask the club for the board-only hourly rate when booking the lesson",
+      "phone_or_channel": "俱乐部现场/携程商户页'浪人会冲浪俱乐部(富力湾店)'；体验课本身含板，一般无需单独租",
+      "impact": "low"
+    },
+    {
+      "id": "V09",
+      "item_zh": "海口→陵水跨县班车票价",
+      "item_en": "Intercity coach fare from Haikou to Lingshui",
+      "our_estimate": "时长估165-220分钟；票价无任何来源、无参照单价，推不出来（高铁86元/约70分钟完全替代）",
+      "how_to_verify_zh": "默认直接购美兰→陵水高铁票即可；确需坐班车的话到海口汽车总站现场问价",
+      "how_to_verify_en": "Default to the Meilan-Lingshui high-speed train; only a walk-in visit to Haikou coach station can price the bus",
+      "phone_or_channel": "12306（美兰→陵水，二等座86元，已验证）",
+      "impact": "low"
+    },
+    {
+      "id": "V10",
+      "item_zh": "黎安一带是否有自行车租赁",
+      "item_en": "Whether bicycle rental exists around Li'an at all",
+      "our_estimate": "无任何公开来源（价格、门店均查不到），无法估计；电动车50元/天是唯一有据的两轮交通",
+      "how_to_verify_zh": "路线卡直接删掉自行车档、只写电动车和打车；或到黎安/清水湾门店现场问一句",
+      "how_to_verify_en": "Drop the bicycle tier from the route card and keep e-bike/taxi; or ask a rental shop on arrival",
+      "phone_or_channel": "黎安/清水湾租车门店现场；电动车口径见 Trip.com 用户实测（约50元/天）",
+      "impact": "low"
+    }
+  ]
+}

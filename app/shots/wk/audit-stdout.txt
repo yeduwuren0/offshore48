@@ -1,0 +1,3 @@
+requests (unique): [ 'file:///C:/Users/admin/offshore48/app/dist/index.html' ]
+external requests: 0 []
+console errors: none

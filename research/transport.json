@@ -1,0 +1,210 @@
+{
+  "meta": {
+    "project": "离岸48小时 Offshore 48 Hours",
+    "scope": "海南陵水黎安周边交通骨架（外部到达 + 本地交通）",
+    "checked_at": "2026-11-30",
+    "conventions": "minutes/cost_cny_pp 均为区间 [min, max]；用户无法实地核实，故按 BRIEF「已定决策」第 2 条：查不到官方数字的给有依据估计区间并标 estimate，依据写进 basis；连估计依据都没有的字段写 null 并标 unverified。来源冲突时两值并存取包含两者的区间。",
+    "confidence_scale": ["verified", "likely", "estimate", "unverified"]
+  },
+  "external_arrival": [
+    {
+      "from": "三亚凤凰机场站（环岛高铁，航站楼旁）",
+      "to": "陵水站",
+      "mode": "环岛高铁（C字头动车，二等座）",
+      "minutes": [17, 48],
+      "cost_cny_pp": [28, 43],
+      "notes": "凤凰机场站与T1航站楼送客平台相连。每日约74车次，直达。二等座多为28元，个别绕行班次32-43元；最快21分钟（三亚站→陵水口径17分钟）。末班：凤凰机场站约21:57发车（C7425，22:31到陵水）；三亚站末班22:10。",
+      "sources": [
+        "https://trains.ctrip.com/TrainBooking/fenghuangjichang-lingshui/gaotie",
+        "https://www.sanyaairport.com/gtdc",
+        "https://tw.trip.com/trains/china/route/fenghuang-airport-to-lingshui/"
+      ],
+      "confidence": "verified"
+    },
+    {
+      "from": "三亚凤凰机场（打车/网约车）",
+      "to": "黎安国际教育创新试验区",
+      "mode": "出租车/网约车（约88公里）",
+      "minutes": [90, 120],
+      "cost_cny_pp": [200, 300],
+      "cost_basis": "per car（拼2人则人均减半）",
+      "notes": "机场至陵水县城打车约200元/车、约1.5小时（去哪儿攻略口径）；机场至试验区88公里（北邮玛丽女王海南学院官方口径）。300为按里程上浮的保守上限——如需更准在滴滴App实测。",
+      "sources": [
+        "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+        "https://qmsh.bupt.edu.cn/xygk/jtwz.htm",
+        "https://yz.cuc.edu.cn/_upload/article/files/02/2d/8fcf29e1458db1a64c895c18fe78/3fd13f30-edf5-4aac-8a2a-bc4b7e3a8d1d.pdf"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "from": "三亚凤凰机场（机场大巴）",
+      "to": "陵水县城",
+      "mode": "机场大巴",
+      "minutes": [90, 120],
+      "cost_cny_pp": [40, 40],
+      "basis": "票价40元为去哪儿攻略唯一口径；时长按同一来源'打车约1.5小时、约80公里'折算——大巴与打车走同一条环岛高速，大巴按打车时长上浮至90-120分钟。凤凰机场官网大巴页（①②号线）不含陵水线路，此班线是否常态化运营未获官方确认，出发前须电话核实。",
+      "notes": "备选口径：高铁凤凰机场站→陵水仅21-34分钟、28元，性价比远高于大巴，路线卡默认走高铁，此条仅作大巴兜底。",
+      "sources": [
+        "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide",
+        "https://www.sanyaairport.com/jcbs"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "from": "海口美兰机场站（机场地下，步行约10分钟）",
+      "to": "陵水站",
+      "mode": "环岛高铁（二等座）",
+      "minutes": [67, 73],
+      "cost_cny_pp": [86, 86],
+      "notes": "携程/去哪儿售票页口径：美兰→陵水直达约69车次，二等座86元，最快1时7分（C7307美兰09:06→陵水10:13）、多数1时13-25分。海口东→陵水二等座92元、1时18-24分（218公里）。班次多、场站一体，为海口方向首选。",
+      "sources": [
+        "https://trains.ctrip.com/TrainBooking/meilan-lingshui/gaotie",
+        "https://train.qunar.com/train/tickets/haikoudong-to-lingshui/2026-12-03",
+        "https://www.gaotie.com.cn/lieche/haikoudong-lingshui.html"
+      ],
+      "confidence": "verified"
+    },
+    {
+      "from": "海口方向（跨县班车，不推荐）",
+      "to": "陵水",
+      "mode": "长途汽车",
+      "minutes": [165, 220],
+      "cost_cny_pp": null,
+      "basis": "时长：海口-陵水约220公里（去哪儿口径），环岛高速大巴按60-80公里/小时折算得165-220分钟。票价：海南跨县班车无任何公开数字来源，连参照单价都查不到（机场大巴为机场专线定价、不适用），无法有依据地推算，保持 null。",
+      "notes": "高铁美兰→陵水仅67-73分钟、86元，完全替代班车，此条仅备档。三亚汽车站发陵水班车约30分钟一班（去哪儿口径）。",
+      "sources": ["https://touch.go.qunar.com/utilinfo/407?destId=300094&destType=1"],
+      "confidence": "unverified"
+    }
+  ],
+  "local_transport": [
+    {
+      "from": "陵水站",
+      "to": "黎安国际教育创新试验区（生活二区）",
+      "mode": "公交91路（陵水火车站—试验区，约22-24公里、24站）",
+      "minutes": [55, 60],
+      "cost_cny_pp": [2, 6],
+      "basis": "票价两个来源直接矛盾：中文百科/陵水巴士网口径'单一票制2元'；北语海南学院官方指南口径'约6元、无人售票、备好零钱'。按 BRIEF 规则取包含两者的区间 2-6 元并写明矛盾。发车间隔同样两口径：30分钟 vs 55分钟一班。首末班：陵水火车站06:30-18:00，试验区07:35-18:55。",
+      "notes": "上车前备好 2-6 元零钱（无人售票不设找零）。末班18:00后此线停运，只剩余打车。",
+      "sources": [
+        "https://www.newton.com.tw/wiki/陵水公交91線",
+        "https://www.bashi.cn/lingshui/91xian",
+        "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+        "https://www.iccip.org/venue.html",
+        "https://mp.weixin.qq.com/s/cpjwfvs1PVg8Y1l1EOgz-Q"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "from": "陵水站",
+      "to": "黎安试验区",
+      "mode": "出租车/网约车（约22-24公里）",
+      "minutes": [26, 30],
+      "cost_cny_pp": [70, 70],
+      "cost_basis": "per car",
+      "notes": "北语海南学院官方指南：打车约70元、约30分钟。陵水出租车起步价约8元（去哪儿口径）。滴滴网约车价通常略低于巡游车。",
+      "sources": [
+        "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+        "https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide"
+      ],
+      "confidence": "likely"
+    },
+    {
+      "from": "陵水站",
+      "to": "分界洲岛码头（牛岭）",
+      "mode": "景区免费专线巴士",
+      "minutes": [15, 15],
+      "cost_cny_pp": [0, 0],
+      "notes": "分界洲岛官网'交通指南'：动车至陵水站，站门口乘景区专线免费巴士约15分钟直达。班次频次与是否全天运营未公示，出发前电询 0898-31817777；核不实则按打车50-60元做预算备份。",
+      "sources": ["https://www.hnfjz.com/"],
+      "confidence": "likely"
+    },
+    {
+      "from": "陵水站",
+      "to": "分界洲岛码头",
+      "mode": "出租车/网约车",
+      "minutes": [30, 40],
+      "cost_cny_pp": [50, 60],
+      "cost_basis": "per car（拼车人均15-20元）",
+      "notes": "去哪儿2026-04攻略口径：打车约50-60元，拼车人均15-20元。",
+      "sources": ["https://travelnews.qunar.com/qa_strategy/lingshui-fenjiezhou-island-money-saving-travel-guide"],
+      "confidence": "likely"
+    },
+    {
+      "from": "黎安试验区",
+      "to": "南湾猴岛售票处（新村镇望海大道1号）",
+      "mode": "出租车/网约车",
+      "minutes": [15, 25],
+      "cost_cny_pp": [25, 48],
+      "cost_basis": "per car",
+      "basis": "里程：试验区公交站（高德坐标18.3948,110.0236，GCJ-02）至新村镇猴岛售票处公开坐标折算直线约12-15公里，道路里程按直线×1.2-1.4取约15-20公里。单价：两个本地打车口径折算——陵水站→试验区70元/22-24公里≈2.9-3.2元/公里；县城→富力湾30元/约15公里≈2.0元/公里。合计 15-20公里 × 2.0-3.2元/公里 = 30-64元，取下浮后的整数区间25-48元。时长按同类车程（22公里约30分钟）折算15-25分钟。",
+      "notes": "夜间（18:00后）与雨天叫车等待可能明显变长，黎安本地滴滴车辆密度未证实，建议提前15分钟下单。",
+      "sources": [
+        "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+        "https://www.zhinanlvyou.com/article.php?id=1890",
+        "https://www.amap.com/place/BV09149106"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "from": "黎安试验区",
+      "to": "清水湾（英州镇，雅居乐/瀚海银滩沙滩）",
+      "mode": "出租车/网约车",
+      "minutes": [15, 25],
+      "cost_cny_pp": [20, 48],
+      "cost_basis": "per car",
+      "basis": "里程：黎安至英州镇清水湾大道沿223国道/环岛高速约10-15公里（据两镇公开坐标折算，与91路走向同向更近）。单价同'黎安→猴岛'条目：2.0-3.2元/公里（陵水站→试验区70元/22-24公里、县城→富力湾30元/约15公里两口径折算）。合计 10-15公里 × 2.0-3.2元/公里 = 20-48元。时长按同类车程折算15-25分钟。另有'火车站-清水湾开发区'旅游专线公交（去哪儿口径），班次票价未查到。",
+      "notes": "清水湾沙滩本身免费，此段为单程打车，不构成路线卡硬约束。",
+      "sources": [
+        "https://admission.blcu.edu.cn/rus/2025/0123/c1666a2916/page.htm",
+        "https://www.zhinanlvyou.com/article.php?id=1890",
+        "https://touch.go.qunar.com/utilinfo/407?destId=300094&destType=1"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "from": "黎安/县城范围内",
+      "to": "各景点、夜市、海滩",
+      "mode": "租电动车（小电驴）",
+      "minutes": null,
+      "cost_cny_pp": [50, 50],
+      "cost_basis": "per day",
+      "notes": "Trip.com用户2026-08实测口径：陵水租小电驴约50元/天。租车行位置、押金、是否查护照未查到，门店现场确认。",
+      "sources": ["https://hk.trip.com/moments/detail/lingshui-1509-151275860/"],
+      "confidence": "likely"
+    },
+    {
+      "from": "黎安/县城范围内",
+      "to": "各景点、夜市、海滩",
+      "mode": "租自行车",
+      "minutes": null,
+      "cost_cny_pp": null,
+      "notes": "陵水本地自行车租赁无任何公开来源（价格、门店、是否存在的口径都查不到），且无同类参照可推算——电动车50元/天不能作为自行车定价依据，保持 null / unverified。如路线卡需要，建议删掉自行车档、只保留电动车与打车。",
+      "sources": [],
+      "confidence": "unverified"
+    },
+    {
+      "from": "陵水县城",
+      "to": "黎安/景区",
+      "mode": "出租车",
+      "minutes": null,
+      "cost_cny_pp": [8, null],
+      "cost_basis": "起步价约8元（去哪儿攻略口径）；里程续价单价未查到，故只给起步价下限，上限 null。",
+      "notes": "滴滴在陵水可用（中国传媒大学新生须知称可'自行选择打车'）。",
+      "sources": ["https://travelnews.qunar.com/qa_strategy/lingshui-first-trip-transport-guide"],
+      "confidence": "likely"
+    }
+  ],
+  "night_and_rain_contingency": {
+    "night": "91路末班：陵水站方向18:00发、试验区18:55发——晚于18:00试验区↔县城只剩打车/网约车（约70元/车）。2023年开学季曾开92线夜班专线（中南网口径），是否常态化运营 unverified，出发前电询陵水公交 0898-83089008。高铁凤凰机场→陵水末班约21:57、三亚站末班22:10、海口东末班22:40（去哪儿时刻页）；夜机晚到只能打车约200-300元。",
+    "afternoon_storm": "冬季（12-2月）为干季，午后暴雨概率低（1月雨日约4-5天/月，ERA5口径冬季雨日占比约14.6%）；若遇雨：91路照常运行；分界洲岛遇大风浪会暂停轮渡（官网2025年曾因天气暂停夜游），备选清水湾沙滩/县城滨河南夜市等有棚场景。冲浪课程因天气可改期或退（清水湾冲浪产品条款）。",
+    "sources": [
+      "https://www.newton.com.tw/wiki/陵水公交91線",
+      "https://www.hnfjz.com/",
+      "https://1407149mtty.sjdzp.cn/Miniwx/Index/buy.html?goods_id=8267851",
+      "https://www.wingontravel.com/discovery/content/sanya-winter-escape-duty-free-shopping.html",
+      "http://zixun.csunews.com/zixun/2023/0831/57523.html",
+      "https://train.qunar.com/train/tickets/haikoudong-to-lingshui/2026-12-03"
+    ],
+    "confidence": "likely"
+  }
+}

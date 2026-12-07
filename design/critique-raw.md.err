@@ -1,0 +1,13 @@
+Warning: True color (24-bit) support not detected. Using a terminal with true color enabled will result in a better visual experience.
+Ripgrep is not available. Falling back to GrepTool.
+Attempt 1 failed. Retrying with backoff... Error: exception TypeError: fetch failed sending request
+    at file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:279296:13
+    at async Models.generateContentStream (file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:280317:16)
+    at async file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:333259:18
+    at async file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:300927:22
+    at async retryWithBackoff (file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:329498:22)
+    at async GeminiChat.makeApiCallAndProcessStream (file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:351780:28)
+    at async GeminiChat.streamWithRetries (file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:351440:28)
+    at async Turn.run (file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:352591:24)
+    at async GeminiClient.processTurn (file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:367237:22)
+    at async GeminiClient.sendMessageStream (file:///C:/Users/admin/AppData/Roaming/npm/node_modules/@google/gemini-cli/bundle/chunk-4UW3VJTT.js:367334:14)
