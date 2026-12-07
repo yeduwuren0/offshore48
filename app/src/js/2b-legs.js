@@ -93,24 +93,18 @@ function drawLegs(pos, relayout, fastTransform) {
     ch._liveSet = s;
   }
   const live = ch._liveSet;
-  const inMotion = (typeof _cvState !== 'undefined' && _cvState.moving) || (typeof CRUISE !== 'undefined' && CRUISE.on);
   const legMul = clamp(0.76 + Math.log2(Math.max(0.85, cam.s)) * 0.22, 0.76, 1.55);
   for (const l of allLegs()) {
     const E = legEls[l.id], show = live.has(l.id);
     E.g.style.display = show ? '' : 'none';
     if (!show) continue;
     const st = LEGSTYLE[l.mode] || LEGSTYLE.taxi;
-    if (!fastTransform && (relayout || !E.spts || (!inMotion && E._hitSync))) {
+    if (!fastTransform && (relayout || !E.spts)) {
       const d = legD(l, pos[l.from], pos[l.to]);
       E.base.setAttribute('d', d);
       E.done.setAttribute('d', d);
-      if (!inMotion) {
-        E.hit.setAttribute('d', d);
-        E.hl.setAttribute('d', d);
-        E._hitSync = false;
-      } else {
-        E._hitSync = true;
-      }
+      E.hit.setAttribute('d', d);
+      E.hl.setAttribute('d', d);
       E.base.setAttribute('stroke-width', (st.w0 * legMul).toFixed(2));
       E.done.setAttribute('stroke-width', (st.w1 * legMul).toFixed(2));
     }
@@ -137,7 +131,7 @@ function legTip(l) {
 function showTip(l, e, hl) {
   tip.innerHTML = `<div class="tip-meta mono">${esc(legTip(l))}</div>`;
   tip.style.display = 'block';
-  hl.setAttribute('opacity', 1);
+  if (hl && hl.parentNode) hl.parentNode.classList.add('leg-hov');
   moveTip(e);
 }
 function moveTip(e) {
@@ -149,4 +143,4 @@ function moveTip(e) {
   tip.style.left = Math.round(x) + 'px';
   tip.style.top = Math.round(y) + 'px';
 }
-function hideTip(hl) { tip.style.display = 'none'; hl.setAttribute('opacity', 0); }
+function hideTip(hl) { tip.style.display = 'none'; if (hl && hl.parentNode) hl.parentNode.classList.remove('leg-hov'); }

@@ -123,6 +123,12 @@ function makeRoadLeg(id, a, b, dep) {
 }
 
 function buildCustomChain(dayLists, presetName) {
+  if (typeof clearPreview === 'function') clearPreview();
+  while (customLegs.length) {
+    const old = customLegs.pop();
+    if (legEls[old.id]) { legEls[old.id].g.remove(); delete legEls[old.id]; }
+    if (byId[old.id] === old) delete byId[old.id];
+  }
   const out = [];
   let legSeq = 1, stopNoSeq = 1;
   const cloneStop = (sid) => {
@@ -153,6 +159,7 @@ function buildCustomChain(dayLists, presetName) {
       if (!nxt) continue;
       const l = makeRoadLeg('CL_' + (legSeq++), cur, nxt, t);
       customLegs.push(l);
+      byId[l.id] = l;
       buildOneLeg(l);
       out.push({ type: 'leg', x: l, a: l.depart, b: l.arrive });
       t = l.arrive;
@@ -169,6 +176,7 @@ function buildCustomChain(dayLists, presetName) {
       const n = Object.assign({}, byId[nIds[d]]);
       const l = makeRoadLeg('CL_' + (legSeq++), cur, n, t);
       customLegs.push(l);
+      byId[l.id] = l;
       buildOneLeg(l);
       out.push({ type: 'leg', x: l, a: l.depart, b: l.arrive });
       t = l.arrive;
@@ -183,6 +191,7 @@ function buildCustomChain(dayLists, presetName) {
   const lEnd = makeRoadLeg('CL_' + (legSeq++), cur, sEnd, t);
   lEnd.arrive = Math.max(lEnd.arrive, END);
   customLegs.push(lEnd);
+  byId[lEnd.id] = lEnd;
   buildOneLeg(lEnd);
   out.push({ type: 'leg', x: lEnd, a: lEnd.depart, b: lEnd.arrive });
   sEnd.arrive = lEnd.arrive; sEnd.depart = lEnd.arrive;
@@ -335,7 +344,7 @@ const _ghostCache = {};
 function previewPreset(name) {
   gGhost.textContent = '';
   const card = $('#ghostcard');
-  if (name === state.preset || mobile()) { if (card) card.hidden = true; return; }
+  if (name === state.preset || mobile() || (typeof CRUISE !== 'undefined' && CRUISE.on)) { if (card) card.hidden = true; return; }
   if (!_ghostCache[name]) {
     if (name === 'classic') {
       _ghostCache[name] = { title: UI.routeClassic, stops: 12, price: '¥807–1,713', coordsList: legs.map((l) => l.coords) };

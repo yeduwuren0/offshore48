@@ -203,6 +203,15 @@ function cruiseStart() {
   if (CRUISE.on) return;
   touch(); stopTimeAnim();
   if (state.sheet) openSheet(state.sheet);
+  if (state.otaMode) { state.otaMode = false; if (typeof markCvDirty === 'function') markCvDirty(); if (typeof renderFerryDock === 'function') renderFerryDock(); }
+  if (typeof clearPreview === 'function') clearPreview();
+  if (typeof _highlightStopLegs === 'function') _highlightStopLegs(null, false);
+  if (typeof tip !== 'undefined') tip.style.display = 'none';
+  if (typeof gLegs !== 'undefined' && gLegs) {
+    gLegs.removeAttribute('transform');
+    gLegs.querySelectorAll('.legg.leg-hov').forEach((g) => g.classList.remove('leg-hov'));
+  }
+  camKeyPrev = '';
   if (state.t >= END - 1) setT(START);
   state.tab = 'stop'; state.follow = true; state.navFollow = true; state.selectedPoi = null;
   if (mobile() && state.dock === 'peek') setDock('half');

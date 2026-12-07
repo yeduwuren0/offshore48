@@ -112,7 +112,7 @@ body.tilt-on .relief-depth{display:inline}
 .leg.base{stroke:var(--ink2);stroke-width:1.6;opacity:.55}
 .leg.done{stroke:var(--accent);stroke-width:2.6}
 .leg.hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
-.leg.hl{stroke:var(--accent);stroke-width:4;opacity:.25}
+.leg.hl{stroke:var(--accent);stroke-width:4;opacity:0;pointer-events:none}
 .arrow{fill:var(--accent)}
 .mk{cursor:pointer}
 .mk .mk-hit{fill:transparent;stroke:none}
@@ -130,7 +130,7 @@ body.tilt-on .relief-depth{display:inline}
 .night-mk .nm-fx{transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
 .night-mk:hover .nm-fx{transform:scale(1.28)}
 #overlay g.hov-dim .legg:not(.hov-hl){opacity:.28;transition:opacity .16s}
-.legg.hov-hl .leg.hl{opacity:.42;stroke-width:6}
+.legg.hov-hl .leg.hl,.legg.leg-hov .leg.hl{opacity:.42;stroke-width:6}
 .legg.hov-hl .leg.base,.legg.hov-hl .leg.done{opacity:1}
 #tip{position:absolute;display:none;z-index:20;pointer-events:none;max-width:258px;padding:7px 10px;background:var(--glass);color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:var(--rad-sm);box-shadow:var(--shadow-md);font-size:11.5px;line-height:1.4}
 .tip-h{display:flex;align-items:center;gap:6px;margin-bottom:2px}
