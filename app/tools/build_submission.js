@@ -46,198 +46,578 @@ function loadFontCss() {
   ).join('\n');
 }
 
+const HIRES = path.join(SCRATCH, 'hires');
+
 function shotUri(name) {
+  const hiMap = {
+    'v10-first-paint.png': 'first-paint.png',
+    'v11-chart-overview.png': 'chart-overview.png',
+    'v11-chart-street.png': 'chart-street.png',
+    'v9-ferry-ota.png': 'ferry-ota.png',
+    'v9-night-rafts-sat.png': 'night-rafts-sat.png',
+    'v9-tide-sheet.png': 'tide-sheet.png',
+    'v4-follow-nav.png': 'follow-nav.png',
+    '01-home-mob.png': 'home-mob.png',
+    'v5-postcard.png': 'postcard.png',
+  };
+  const hiName = hiMap[name];
+  if (hiName) {
+    const hiPath = path.join(HIRES, hiName);
+    if (fs.existsSync(hiPath)) return dataUri(hiPath, 'image/png');
+  }
   return dataUri(path.join(SHOTS, name), 'image/png');
 }
 
 async function buildCover(browser, fontCss) {
-  const bgUri = shotUri('v9-night-rafts-sat.png');
-  const mapUri = shotUri('v10-first-paint.png');
+  const M = route.meta;
+  // Capture a clean, UI-free, Ultra-HD live map backdrop directly from the latest app (online tiles enabled)
+  const bgCtx = await browser.newContext({ viewport: { width: 1120, height: 700 }, deviceScaleFactor: 2.5 });
+  const bgPage = await bgCtx.newPage();
+  await bgPage.goto(FILE_URL + '#t=SAT-18:10&s=S08&cam=follow', { waitUntil: 'load' });
+  await bgPage.evaluate(() => document.fonts.ready);
+  await bgPage.addStyleTag({ content: '#top,#launch,#drawer,#tl,#mapbar,#ferrydock,#deppop,#explorepop,#ghostcard,#delaypop,#stampbar,#storybar,#storyfork,#toolrail,#compass,#mapctl,#scale,#sonarpop,#maptoast,#lensui,#notelayer{display:none!important}#app,#stage{display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important}#mapwrap{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important}' });
+  await bgPage.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await bgPage.waitForTimeout(2200);
+  const bgRaw = path.join(SCRATCH, 'cover_map_bg.png');
+  await bgPage.screenshot({ path: bgRaw });
+  await bgCtx.close();
+
+  const bgUri = dataUri(bgRaw, 'image/png');
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 ${fontCss}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:900px;height:383px;overflow:hidden;background:#091722;font-family:"SC Sans","Microsoft YaHei",sans-serif;color:#FAF6EE}
-.wrap{position:relative;width:900px;height:383px;overflow:hidden;border:3px solid #14182C;background:#091722}
-.bg{position:absolute;inset:0;background:url('${bgUri}') 26% 52%/118% auto no-repeat;filter:saturate(1.18) contrast(1.06)}
-.vignette{position:absolute;inset:0;background:linear-gradient(95deg,rgba(8,22,33,.28) 0%,rgba(9,23,34,.55) 36%,rgba(12,24,40,.94) 60%,#111B2E 100%)}
-.gridlines{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(223,245,138,.08) 1px,transparent 1px),linear-gradient(to bottom,rgba(223,245,138,.06) 1px,transparent 1px);background-size:75px 75px;pointer-events:none}
-.corner-card{position:absolute;left:24px;bottom:22px;width:278px;border:1.5px solid #DFF58A;background:rgba(16,24,42,.90);padding:6px;box-shadow:5px 5px 0 rgba(20,24,44,.55)}
-.corner-card img{display:block;width:100%;height:112px;object-fit:cover;object-position:28% 58%;border:1px solid rgba(255,255,255,.15)}
-.corner-cap{display:flex;justify-content:space-between;align-items:center;padding-top:5px;font-family:"PM",monospace;font-size:10px;color:#DFF58A;letter-spacing:.05em}
-.live-pill{position:absolute;left:24px;top:20px;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;background:#14182C;border:1.4px solid #DFF58A;color:#DFF58A;font-family:"PM",monospace;font-size:11px;font-weight:500;letter-spacing:.08em}
+html,body{width:900px;height:383px;overflow:hidden;background:#0D1726;font-family:"SC Sans","Microsoft YaHei",sans-serif;color:#FAF6EE;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wrap{position:relative;width:900px;height:383px;overflow:hidden;border:2.5px solid #14182C;background:#0D1726}
+.bg{position:absolute;left:-40px;top:0;width:540px;height:383px;background:url('${bgUri}') 46% 52%/cover no-repeat;filter:saturate(1.14) contrast(1.06)}
+.vignette{position:absolute;inset:0;background:linear-gradient(92deg,rgba(8,20,30,0.08) 0%,rgba(8,20,30,0.32) 34%,rgba(12,22,36,0.92) 52%,#0E1828 100%)}
+.gridlines{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(223,245,138,.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(223,245,138,.045) 1px,transparent 1px);background-size:75px 75px;pointer-events:none}
+.live-pill{position:absolute;left:22px;top:18px;display:inline-flex;align-items:center;gap:7px;padding:5px 12px;background:rgba(16,24,42,.92);border:1.4px solid #DFF58A;color:#DFF58A;font-family:"PM",monospace;font-size:11px;font-weight:500;letter-spacing:.06em;border-radius:3px}
 .dot{width:7px;height:7px;border-radius:50%;background:#FF6B4A;box-shadow:0 0 8px #FF6B4A}
-.content{position:absolute;right:28px;top:24px;bottom:22px;width:520px;display:flex;flex-direction:column;justify-content:space-between}
-.kicker{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;background:#DFF58A;color:#14182C;padding:4px 10px;font-size:11.5px;font-weight:700;letter-spacing:.06em;border:1.5px solid #14182C}
-.title-zh{margin-top:10px;font-family:"SC Serif","Microsoft YaHei",serif;font-weight:600;font-size:52px;line-height:1.08;letter-spacing:.04em;color:#FAF6EE}
-.title-en{margin-top:4px;font-family:"NR",Georgia,serif;font-style:italic;font-size:21px;color:#8AE0DC;letter-spacing:.02em}
-.desc{margin-top:10px;font-size:14px;line-height:1.55;color:#DCE6EC;max-width:490px}
+.bm-badge{position:absolute;left:22px;bottom:18px;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:rgba(16,24,42,.92);border:1.2px solid rgba(138,224,220,.55);color:#DCEBF0;font-size:11.5px;font-weight:500;letter-spacing:.03em;border-radius:3px}
+.bm-badge b{color:#8AE0DC;font-family:"PM",monospace;font-weight:600}
+.content{position:absolute;right:28px;top:22px;bottom:20px;width:516px;display:flex;flex-direction:column;justify-content:space-between}
+.kicker{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;background:#DFF58A;color:#14182C;padding:4px 11px;font-size:11.5px;font-weight:700;letter-spacing:.06em;border-radius:2px}
+.title-zh{margin-top:9px;font-family:"SC Serif","Microsoft YaHei",serif;font-weight:600;font-size:56px;line-height:1.06;letter-spacing:.04em;color:#FAF6EE;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.title-en{margin-top:4px;font-family:"NR",Georgia,serif;font-style:italic;font-size:20px;color:#8AE0DC;letter-spacing:.015em}
+.desc{margin-top:9px;font-size:14.5px;line-height:1.52;color:#E4EDF2;max-width:500px}
 .desc b{color:#DFF58A;font-weight:600}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
-.m{border:1px solid rgba(223,245,138,.45);background:rgba(20,24,44,.82);padding:7px 8px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.m{border:1px solid rgba(223,245,138,.45);background:rgba(20,28,48,.86);padding:7px 9px;border-radius:3px}
 .m b{display:block;font-family:"PM",monospace;font-size:14.5px;color:#DFF58A;font-weight:600}
-.m small{display:block;margin-top:2px;font-size:10px;color:#A8BAC4;letter-spacing:.02em}
-.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.16);padding-top:8px;font-family:"PM",monospace;font-size:10.5px;color:#B9C9D2}
+.m small{display:block;margin-top:2px;font-size:11px;color:#B8C9D4;letter-spacing:.01em}
+.foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.16);padding-top:8px;font-family:"PM",monospace;font-size:10.5px;color:#C2D2DC}
 .foot span.hi{color:#FF8C6B;font-weight:600}
 </style></head><body>
 <div class="wrap">
   <div class="bg"></div>
   <div class="vignette"></div>
   <div class="gridlines"></div>
-  <div class="live-pill"><span class="dot"></span>18°24.7'N 109°58.6'E · 黎安 → 陵水离岸</div>
-  <div class="corner-card">
-    <img src="${mapUri}" alt="Lingshui map preview">
-    <div class="corner-cap"><span>3 BASEMAPS · SAT / CHART / TOPO</span><span>600+ KM²</span></div>
-  </div>
+  <div class="live-pill"><span class="dot"></span>18°24.7′N 109°58.6′E · 黎安 → 陵水离岸</div>
+  <div class="bm-badge"><b>卫星 / 海图 / 地形</b><span>· 在线高清 + 离线秒开</span></div>
   <div class="content">
     <div>
       <div class="kicker">LA·48H · 创见黎安 赛道A · 城市出圈局</div>
       <h1 class="title-zh">离岸48小时</h1>
       <div class="title-en">Offshore 48 Hours — Bilingual Interactive Nautical Chart</div>
-      <p class="desc">带国际室友解锁 48 小时陵水：<b>全离线双语交互地图</b> × 四源核准坐标 × <b>OTA 22:00 末班船避坑实测</b> × 12 月潮汐赶海水尺 × 可打印双语船票。</p>
+      <p class="desc">带国际室友解锁 48 小时陵水：<b>双语互动海图</b> × 四源核准坐标 × <b>OTA 22:00 末班船避坑实测</b> × 12 月潮汐水尺 × 可打印双语船票。</p>
     </div>
     <div>
       <div class="metrics">
-        <div class="m"><b>12 站 · 2 夜</b><small>周五14:00→周日14:00</small></div>
-        <div class="m"><b>¥803–1,705</b><small>人均全透明费用清单</small></div>
-        <div class="m"><b>507 项校验</b><small>28有出处 · 32待电询</small></div>
-        <div class="m"><b>100% 离线</b><small>0 外部请求 · 244 FPS</small></div>
+        <div class="m"><b>12 站 · 2 夜</b><small>周五14:00→周日</small></div>
+        <div class="m"><b>¥803–1,705</b><small>人均全透明费用</small></div>
+        <div class="m"><b>507 项校验</b><small>${M.verify.firm}有依据·${M.verify.open}待核</small></div>
+        <div class="m"><b>228+ FPS</b><small>离线0请求·极速</small></div>
       </div>
       <div class="foot">
         <span>FLIGHT LA-01 · LINGSHUI HAINAN · DEC 18–20, 2026</span>
-        <span class="hi">INTERACTIVE WEB MAP + PRINT PASS</span>
+        <span class="hi">LIVE WEB MAP + PRINT PASS</span>
       </div>
     </div>
   </div>
 </div>
 </body></html>`;
 
-  const ctx = await browser.newContext({ viewport: { width: 900, height: 383 }, deviceScaleFactor: 2 });
-  const page = await ctx.newPage();
-  await page.setContent(html, { waitUntil: 'load' });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(250);
-  // Capture sharp 1800x766 then resize/save exact 900x383 PNG & JPG via ffmpeg for razor-sharp typography
-  const rawHi = path.join(SCRATCH, 'cover_hi.png');
-  await page.screenshot({ path: rawHi });
-  await ctx.close();
-
   const coverPng = path.join(SUB, 'cover_900x383.png');
   const coverJpg = path.join(SUB, 'cover_900x383.jpg');
-  execFileSync(FFMPEG, ['-y', '-i', rawHi, '-vf', 'scale=900:383:flags=lanczos', coverPng]);
-  execFileSync(FFMPEG, ['-y', '-i', rawHi, '-vf', 'scale=900:383:flags=lanczos', '-q:v', '2', coverJpg]);
-  console.log('cover:', coverPng, fs.statSync(coverPng).size, 'B | jpg:', fs.statSync(coverJpg).size, 'B');
+  const cover1xPng = path.join(SUB, 'cover_900x383_1x.png');
+
+  // 3x Ultra-HD crisp export (2700x1149, exact 900:383 ratio, no resampling loss)
+  const ctx3 = await browser.newContext({ viewport: { width: 900, height: 383 }, deviceScaleFactor: 3 });
+  const p3 = await ctx3.newPage();
+  await p3.setContent(html, { waitUntil: 'load' });
+  await p3.evaluate(() => document.fonts.ready);
+  await p3.waitForTimeout(250);
+  await p3.screenshot({ path: coverPng });
+  await ctx3.close();
+  execFileSync(FFMPEG, ['-y', '-i', coverPng, '-q:v', '1', coverJpg]);
+
+  // Native 1x fallback (exact 900x383, rendered cleanly at 1:1 without lossy resample)
+  const ctx1 = await browser.newContext({ viewport: { width: 900, height: 383 }, deviceScaleFactor: 1 });
+  const p1 = await ctx1.newPage();
+  await p1.setContent(html, { waitUntil: 'load' });
+  await p1.evaluate(() => document.fonts.ready);
+  await p1.waitForTimeout(200);
+  await p1.screenshot({ path: cover1xPng });
+  await ctx1.close();
+
+  console.log('cover 3x (2700x1149):', coverPng, fs.statSync(coverPng).size, 'B | jpg:', fs.statSync(coverJpg).size, 'B | 1x:', fs.statSync(cover1xPng).size, 'B');
+}
+
+async function captureHiResGallery(browser) {
+  fs.mkdirSync(HIRES, { recursive: true });
+  for (const f of fs.readdirSync(HIRES)) fs.unlinkSync(path.join(HIRES, f));
+
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+  const p = await ctx.newPage();
+  await p.goto(FILE_URL, { waitUntil: 'load' });
+  await p.evaluate(() => document.fonts.ready);
+  await p.waitForTimeout(2000);
+  await p.screenshot({ path: path.join(HIRES, 'first-paint.png') });
+
+  // 2. Chart overview (Greater Lingshui)
+  await p.click('#browse');
+  await p.waitForTimeout(400);
+  await p.click('#mapbar [data-bm="chart"]');
+  await p.click('#zFit');
+  await p.waitForTimeout(1800);
+  await p.screenshot({ path: path.join(HIRES, 'chart-overview.png') });
+
+  // 3. Chart street zoom (ch2 Binhe Night Market)
+  await p.click('[data-story="ch2"]');
+  await p.waitForTimeout(900);
+  await p.mouse.move(500, 420);
+  for (let i = 0; i < 3; i++) await p.mouse.wheel(0, -140);
+  await p.waitForTimeout(1600);
+  await p.screenshot({ path: path.join(HIRES, 'chart-street.png') });
+
+  // 4. Live follow nav on Sat
+  await p.click('#mapbar [data-bm="sat"]');
+  await p.click('#prev');
+  await p.waitForTimeout(400);
+  await p.click('#navPlay');
+  await p.waitForTimeout(1800);
+  await p.screenshot({ path: path.join(HIRES, 'follow-nav.png') });
+  if (await p.locator('#navPlay.on').count()) await p.click('#navPlay');
+  await p.waitForTimeout(300);
+
+  // 5. OTA 22:00 counterfactual ferry replay
+  await p.click('#mbFerry');
+  await p.waitForTimeout(400);
+  await p.click('#otaReplayBtn');
+  await p.waitForTimeout(3800);
+  await p.screenshot({ path: path.join(HIRES, 'ferry-ota.png') });
+
+  // 6. 18:02 Tanka raft nightfall theater
+  await p.click('#nightfallBtn');
+  await p.waitForTimeout(4200);
+  await p.screenshot({ path: path.join(HIRES, 'night-rafts-sat.png') });
+
+  // 7. Dec 2026 Tide calendar + gauge + Student ID flip
+  await p.click('#mbTide');
+  await p.waitForTimeout(600);
+  await p.click('[data-tide-d="12-09"]');
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: path.join(HIRES, 'tide-sheet.png') });
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(300);
+
+  // 8. Live postcard
+  await p.click('[data-story="ch5"]');
+  await p.waitForTimeout(900);
+  await p.click('#mbSnap');
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: path.join(HIRES, 'postcard.png') });
+  await ctx.close();
+
+  // 9. Mobile 2x Retina (780x1688)
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const mp = await mctx.newPage();
+  await mp.goto(FILE_URL, { waitUntil: 'load' });
+  await mp.evaluate(() => document.fonts.ready);
+  await mp.waitForTimeout(1800);
+  await mp.screenshot({ path: path.join(HIRES, 'home-mob.png') });
+  await mctx.close();
+
+  // Copy top 5 2880x1800 Retina PNGs to submission/
+  const map = [
+    ['first-paint.png', '03_图1_首屏卫星地图与登机牌.png'],
+    ['chart-overview.png', '04_图2_大陵水手绘海图与高速盾徽.png'],
+    ['ferry-ota.png', '05_图3_OTA22点避坑对照回放.png'],
+    ['night-rafts-sat.png', '06_图4_18点02渔排入夜点灯剧场.png'],
+    ['tide-sheet.png', '07_图5_12月潮汐水尺与国际学生证.png'],
+  ];
+  for (const [src, dst] of map) {
+    fs.copyFileSync(path.join(HIRES, src), path.join(SUB, dst));
+  }
+  console.log('hi-res gallery (2880x1800 / 780x1688): 9 PNGs rendered, 5 copied to submission/');
 }
 
 async function buildDemoVideo(browser) {
-  const recDir = path.join(SCRATCH, 'video_tmp');
-  fs.mkdirSync(recDir, { recursive: true });
-  for (const f of fs.readdirSync(recDir)) fs.unlinkSync(path.join(recDir, f));
+  const framesDir = path.join(SCRATCH, 'video_frames');
+  fs.mkdirSync(framesDir, { recursive: true });
+  for (const f of fs.readdirSync(framesDir)) fs.unlinkSync(path.join(framesDir, f));
 
-  const ctx = await browser.newContext({
-    viewport: { width: 1280, height: 720 },
-    offline: true,
-    recordVideo: { dir: recDir, size: { width: 1280, height: 720 } },
-  });
+  // Native 1920x1080 1:1 desktop -> lossless PNG CDP screencast (zero upscaling blur), online high-res tiles enabled
+  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
-  await p.goto(FILE_URL);
+  const cdp = await ctx.newCDPSession(p);
+  await p.goto(FILE_URL, { waitUntil: 'load' });
   await p.evaluate(() => document.fonts.ready);
-  await p.waitForTimeout(2400);
+  await p.waitForTimeout(2200); // wait for crisp initial online satellite tiles before capture starts
 
-  // 1. Tear boarding pass stub -> 2.5D follow cruise
-  await p.hover('#bpStub');
-  await p.waitForTimeout(450);
-  await p.click('#bpStub');
-  await p.waitForTimeout(3800);
-  if (await p.locator('#navPlay.on').count()) await p.click('#navPlay');
+  const captured = [];
+  let seq = 0;
+  let pendingWrites = [];
+  cdp.on('Page.screencastFrame', (ev) => {
+    const idx = seq++;
+    const fname = `frame_${String(idx).padStart(5, '0')}.png`;
+    const fpath = path.join(framesDir, fname);
+    captured.push({ fname, ts: ev.metadata.timestamp });
+    pendingWrites.push(fs.promises.writeFile(fpath, Buffer.from(ev.data, 'base64')));
+    cdp.send('Page.screencastFrameAck', { sessionId: ev.sessionId }).catch(() => {});
+  });
+
+  await p.evaluate(() => {
+    const style = document.createElement('style');
+    style.id = 'demoStyle';
+    style.textContent = `
+      #demoIntro {
+        position: fixed; inset: 0; z-index: 9997; pointer-events: none;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(9, 17, 26, 0.74);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        transition: opacity .5s ease;
+      }
+      .di-card {
+        max-width: 960px; padding: 38px 48px; text-align: center;
+        border: 1px solid rgba(255,255,255,0.18); border-radius: 18px;
+        background: rgba(12, 22, 34, 0.84);
+        box-shadow: 0 28px 64px rgba(0,0,0,0.48);
+      }
+      .di-eye {
+        font-family: var(--mono); font-size: 13px; letter-spacing: .16em;
+        color: #f5b841; font-weight: 600; margin-bottom: 14px;
+      }
+      .di-title {
+        font-family: var(--zh-serif); font-size: 40px; line-height: 1.25;
+        color: #ffffff; font-weight: 700; margin: 0 0 12px; letter-spacing: .04em;
+      }
+      .di-sub {
+        font-family: var(--zh-sans); font-size: 17px; line-height: 1.6;
+        color: #d5e1ec; margin: 0 0 22px;
+      }
+      .di-agenda {
+        display: inline-block; padding: 10px 20px; border-radius: 999px;
+        background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+        font-family: var(--mono); font-size: 13px; color: #f8fafc; letter-spacing: .04em;
+      }
+      #demoCap {
+        position: fixed; left: 910px; top: 68px; width: 475px; z-index: 9998; pointer-events: none;
+        background: rgba(12, 20, 30, 0.88);
+        border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 12px 16px;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.34);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        opacity: 0; transition: opacity .35s ease;
+      }
+      .dc-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 7px;
+      }
+      .dc-badge {
+        font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em;
+        color: #111827; background: #f5b841; padding: 2px 8px; border-radius: 4px; white-space: nowrap;
+      }
+      .dc-bars { display: flex; gap: 5px; flex: 1; }
+      .dc-bar {
+        flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.18);
+        transition: background .25s ease;
+      }
+      .dc-bar.on { background: #f5b841; }
+      .dc-title {
+        font-family: var(--zh-sans); font-size: 16.5px; font-weight: 700; color: #ffffff;
+        line-height: 1.35; margin: 0 0 4px;
+      }
+      .dc-desc {
+        font-family: var(--zh-sans); font-size: 12.5px; color: #cbd5e1; line-height: 1.45; margin: 0;
+      }
+      #demoCur {
+        position: fixed; left: 0; top: 0; width: 28px; height: 28px; z-index: 9999;
+        pointer-events: none; opacity: 0;
+        transform: translate(960px, 540px);
+        filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
+        transition: opacity .25s ease;
+      }
+      .demo-ripple {
+        position: fixed; width: 10px; height: 10px; border-radius: 50%;
+        border: 2.5px solid #f5b841; background: rgba(245,184,65,0.22);
+        transform: translate(-50%, -50%) scale(1);
+        pointer-events: none; z-index: 9998;
+        animation: demoRippleAnim 420ms ease-out forwards;
+      }
+      @keyframes demoRippleAnim {
+        0% { width: 10px; height: 10px; opacity: 0.95; }
+        100% { width: 44px; height: 44px; opacity: 0; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    const intro = document.createElement('div');
+    intro.id = 'demoIntro';
+    intro.innerHTML = `
+      <div class="di-card">
+        <div class="di-eye">OFFSHORE 48 HOURS · 实机交互演示</div>
+        <h1 class="di-title">离岸48小时 · 陵水双语实景航海指南</h1>
+        <p class="di-sub">从海南陵水黎安出发 · 12站 · 48小时 · 在线三模实景地图 × 末班船实测避坑 × 12月潮汐实景</p>
+        <div class="di-agenda">01 撕票启航 · 02 三模海图 · 03 末班避坑 · 04 渔排入夜 · 05 潮汐与双语明信片</div>
+      </div>
+    `;
+    document.body.appendChild(intro);
+
+    const cap = document.createElement('div');
+    cap.id = 'demoCap';
+    cap.innerHTML = `
+      <div class="dc-top">
+        <span class="dc-badge" id="dcBadge">01 / 05</span>
+        <div class="dc-bars" id="dcBars">
+          <span class="dc-bar"></span><span class="dc-bar"></span><span class="dc-bar"></span><span class="dc-bar"></span><span class="dc-bar"></span>
+        </div>
+      </div>
+      <div class="dc-title" id="dcTitle"></div>
+      <p class="dc-desc" id="dcDesc"></p>
+    `;
+    document.body.appendChild(cap);
+
+    const cur = document.createElement('div');
+    cur.id = 'demoCur';
+    cur.innerHTML = `
+      <svg viewBox="0 0 28 28" width="28" height="28" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 2.5 L4 22.5 L9.8 17.2 L14.4 25 L17.6 23.2 L13 15.4 L20.5 15.2 Z"
+              fill="#ffffff" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    `;
+    document.body.appendChild(cur);
+
+    window.__demoSetCap = (stepIdx, totalSteps, tag, title, desc) => {
+      const el = document.getElementById('demoCap');
+      const badge = document.getElementById('dcBadge');
+      const bars = document.querySelectorAll('#dcBars .dc-bar');
+      const tEl = document.getElementById('dcTitle');
+      const dEl = document.getElementById('dcDesc');
+      if (!el) return;
+      badge.textContent = `${String(stepIdx).padStart(2, '0')} / ${String(totalSteps).padStart(2, '0')} · ${tag}`;
+      bars.forEach((b, idx) => b.classList.toggle('on', idx < stepIdx));
+      tEl.textContent = title;
+      dEl.textContent = desc;
+      el.style.opacity = '1';
+    };
+
+    window.__demoCurPos = (x, y) => {
+      const c = document.getElementById('demoCur');
+      if (c) c.style.transform = `translate(${x}px, ${y}px)`;
+    };
+
+    window.__demoRipple = (x, y) => {
+      const r = document.createElement('div');
+      r.className = 'demo-ripple';
+      r.style.left = x + 'px';
+      r.style.top = y + 'px';
+      document.body.appendChild(r);
+      setTimeout(() => r.remove(), 460);
+    };
+  });
+
+  let curX = 960;
+  let curY = 540;
+
+  const moveTo = async (x, y, ms = 420) => {
+    const steps = 16;
+    const sx = curX;
+    const sy = curY;
+    const gap = Math.max(12, Math.round(ms / steps));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const e = 1 - Math.pow(1 - t, 3);
+      const nx = sx + (x - sx) * e;
+      const ny = sy + (y - sy) * e;
+      await p.mouse.move(nx, ny);
+      await p.evaluate(([px, py]) => window.__demoCurPos(px, py), [nx, ny]);
+      await p.waitForTimeout(gap);
+    }
+    curX = x;
+    curY = y;
+  };
+
+  const clickTarget = async (selector, { hoverMs = 260, moveMs = 420 } = {}) => {
+    const loc = p.locator(selector).first();
+    await loc.scrollIntoViewIfNeeded();
+    const box = await loc.boundingBox();
+    if (!box) throw new Error('Target has no boundingBox: ' + selector);
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    await moveTo(cx, cy, moveMs);
+    await p.waitForTimeout(hoverMs);
+    await p.evaluate(([x, y]) => window.__demoRipple(x, y), [cx, cy]);
+    await p.mouse.click(cx, cy);
+  };
+
+  const setCap = async (step, tag, title, desc) => {
+    await p.evaluate(([s, tg, ti, ds]) => window.__demoSetCap(s, 5, tg, ti, ds), [step, tag, title, desc]);
+  };
+
+  const smoothWheel = async (x, y, steps, deltaY, gapMs = 110) => {
+    await moveTo(x, y, 360);
+    for (let i = 0; i < steps; i++) {
+      await p.mouse.wheel(0, deltaY);
+      await p.waitForTimeout(gapMs);
+    }
+  };
+
+  const smoothTideSlider = async (fromVal, toVal, steps = 14, totalMs = 700) => {
+    const box = await p.locator('#tideSlider').first().boundingBox();
+    if (!box) throw new Error('Missing #tideSlider boundingBox');
+    const min = 0.65;
+    const max = 1.55;
+    const ratioFor = (v) => Math.max(0, Math.min(1, (v - min) / (max - min)));
+    const startX = box.x + 8 + ratioFor(fromVal) * Math.max(10, box.width - 16);
+    const cy = box.y + box.height / 2;
+    await moveTo(startX, cy, 340);
+    const gap = Math.max(18, Math.round(totalMs / steps));
+    for (let i = 1; i <= steps; i++) {
+      const val = fromVal + ((toVal - fromVal) * i) / steps;
+      const nx = box.x + 8 + ratioFor(val) * Math.max(10, box.width - 16);
+      await p.evaluate(([v, px, py]) => {
+        const sl = document.getElementById('tideSlider');
+        if (sl) {
+          sl.value = v.toFixed(2);
+          sl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        window.__demoCurPos(px, py);
+      }, [val, nx, cy]);
+      await p.mouse.move(nx, cy);
+      curX = nx;
+      curY = cy;
+      await p.waitForTimeout(gap);
+    }
+  };
+
+  await cdp.send('Page.startScreencast', { format: 'png', maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+
+  // Intro (~2.5s): Title overlay over live satellite map -> reveal cursor
+  await p.waitForTimeout(1900);
+  await p.evaluate(() => {
+    const intro = document.getElementById('demoIntro');
+    const cur = document.getElementById('demoCur');
+    if (intro) intro.style.opacity = '0';
+    if (cur) cur.style.opacity = '1';
+  });
   await p.waitForTimeout(600);
 
-  // 2. Switch basemaps: Chart full Greater Lingshui -> Street zoom at Lingshui Night Market -> Topo -> Sat
-  await p.click('[data-bm="chart"]');
-  await p.mouse.move(480, 340);
-  for (let i = 0; i < 8; i++) await p.mouse.wheel(0, 420);
-  await p.waitForTimeout(1500);
-  await p.click('[data-story="ch2"]'); // 04 Binhe Night Market
-  await p.waitForTimeout(1100);
-  for (let i = 0; i < 4; i++) await p.mouse.wheel(0, -120);
-  await p.waitForTimeout(1400);
-  await p.click('[data-bm="topo"]');
+  // Act 1 (01 / 05): Tear boarding pass -> 2.5D follow cruise
+  await setCap(1, '启航巡航', '撕票启航 · 沿48小时时间轴 2.5D 实时巡航', '点击登机牌撕票，实时联动地图航迹、2.5D 导航卡、右侧详卡与底部时间轴');
   await p.waitForTimeout(1200);
-  await p.click('[data-bm="sat"]');
-  await p.waitForTimeout(800);
-
-  // 3. OTA 22:00 Counterfactual Ferry Replay
-  await p.click('#mbFerry');
-  await p.waitForTimeout(600);
-  await p.click('#otaReplayBtn');
-  await p.waitForTimeout(4100);
-
-  // 4. 18:02 Tanka Raft Nightfall Theater
-  await p.click('#nightfallBtn');
-  await p.waitForTimeout(4400);
-
-  // 5. Dec 2026 31-day Tide Calendar, Gauge & Student ID 3D Flip
-  await p.click('#mbTide');
-  await p.waitForTimeout(900);
-  await p.click('[data-tide-d="12-09"]');
-  await p.waitForTimeout(900);
-  await p.evaluate(() => {
-    const sl = document.getElementById('tideSlider');
-    if (sl) {
-      sl.value = '0.75';
-      sl.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  });
+  await clickTarget('#bpStub');
+  await p.waitForTimeout(5000);
+  if (await p.locator('#navPlay.on').count()) await clickTarget('#navPlay');
   await p.waitForTimeout(700);
-  await p.evaluate(() => {
-    const sl = document.getElementById('tideSlider');
-    if (sl) {
-      sl.value = '1.45';
-      sl.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-  });
+
+  // Act 2 (02 / 05): Three-mode basemap switching & multi-scale zoom
+  await setCap(2, '三模底图', '卫星 / 手绘海图 / 地形自由切换与多尺度缩放', '远景一览大陵水海岸与高速路网，近景衔接实景瓦片与地形高程，支持离线兜底');
+  await clickTarget('#mapbar [data-bm="chart"]');
   await p.waitForTimeout(700);
+  await smoothWheel(740, 500, 7, 360, 110);
+  await p.waitForTimeout(1800);
+  await clickTarget('#mapbar [data-bm="topo"]');
+  await p.waitForTimeout(1800);
+  await clickTarget('#mapbar [data-bm="sat"]');
+  await p.waitForTimeout(1000);
+
+  // Act 3 (03 / 05): OTA 22:00 counterfactual ferry replay
+  await setCap(3, '反常识避坑', 'OTA 写 22:00 vs 冬季实测 18:30 末班船', '一键对照旧攻略 20:50 抵分界洲码头后的停航滞留与额外车费损失回执');
+  await clickTarget('#mbFerry');
+  await p.waitForTimeout(900);
+  await clickTarget('#otaReplayBtn');
+  await p.waitForTimeout(5200);
+
+  // Act 4 (04 / 05): 18:02 Tanka Raft Nightfall Theater
+  await setCap(4, '实景剧场', '18:02 渔排入夜点灯 · 照我们走看潟湖日落', '提前离岛避开停航红线，17:50 登新村港疍家渔排，随太阳落山点亮万家灯火');
+  await clickTarget('#nightfallBtn');
+  await p.waitForTimeout(5600);
+  if (await p.locator('[data-fd-close]').count()) await clickTarget('[data-fd-close]');
+  await p.waitForTimeout(550);
+
+  // Act 5 (05 / 05): Tide Gauge & Student ID -> Bilingual Switch & Postcard Finale
+  await setCap(5, '实用工具', '12月潮汐水尺模拟 & 国际学生证双语核验', '31天潮位日历联动滩涂剖面，内置黎安国际生窗口核验双语话术翻卡');
+  await clickTarget('#mbTide');
+  await p.waitForTimeout(1000);
+  await clickTarget('[data-tide-d="12-09"]');
+  await p.waitForTimeout(850);
+  await smoothTideSlider(1.15, 0.75, 12, 650);
+  await p.waitForTimeout(750);
+  await smoothTideSlider(0.75, 1.45, 14, 750);
+  await p.waitForTimeout(850);
   await p.locator('#stuCard').scrollIntoViewIfNeeded();
-  await p.click('#stuCard');
-  await p.waitForTimeout(900);
-  await p.click('#stuCard');
-  await p.waitForTimeout(900);
+  await clickTarget('#stuCard');
+  await p.waitForTimeout(1400);
   await p.keyboard.press('Escape');
-  await p.waitForTimeout(500);
-
-  // 6. English mode toggle + Live Souvenir Postcard
-  await p.click('[data-l="en"]');
-  await p.waitForTimeout(1100);
-  await p.click('[data-l="bi"]');
   await p.waitForTimeout(600);
-  await p.click('#mbSnap');
-  await p.waitForTimeout(800);
-  await p.click('[data-pc-stamp-all]');
-  await p.waitForTimeout(2400);
 
-  const vPath = await p.video().path();
+  await setCap(5, '双语纪念', '中英双语一键切换 & 盖章生成纪念明信片', '服务中外同学同行 · 在线体验 yeduwuren0.github.io/offshore48 · 纯静态零依赖');
+  await clickTarget('[data-l="en"]');
+  await p.waitForTimeout(1600);
+  await clickTarget('[data-l="bi"]');
+  await p.waitForTimeout(650);
+  await clickTarget('#mbSnap');
+  await p.waitForTimeout(1000);
+  await clickTarget('[data-pc-stamp-all]');
+  await p.waitForTimeout(2800);
+
+  await cdp.send('Page.stopScreencast').catch(() => {});
+  await Promise.all(pendingWrites);
   await p.close();
   await ctx.close();
 
+  if (captured.length < 5) throw new Error('Too few screencast frames captured: ' + captured.length);
+  const lines = ['ffconcat version 1.0'];
+  for (let i = 0; i < captured.length; i++) {
+    const dt = i < captured.length - 1 ? Math.max(0.01, Math.min(4.0, captured[i + 1].ts - captured[i].ts)) : 0.5;
+    lines.push(`file '${captured[i].fname}'`);
+    lines.push(`duration ${dt.toFixed(4)}`);
+  }
+  lines.push(`file '${captured[captured.length - 1].fname}'`);
+  const concatFile = path.join(framesDir, 'frames.ffconcat');
+  fs.writeFileSync(concatFile, lines.join('\n'), 'utf8');
+
   const outMp4 = path.join(SUB, 'demo_offshore48.mp4');
-  execFileSync(FFMPEG, [
-    '-y', '-ss', '0.6', '-i', vPath,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '21',
-    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-r', '30', '-an',
-    outMp4,
-  ]);
+  const encodeAt = (crf, preset = 'slow', level = '4.2') => {
+    execFileSync(FFMPEG, [
+      '-y', '-f', 'concat', '-safe', '0', '-i', concatFile,
+      '-vf', 'fps=30,format=yuv420p',
+      '-c:v', 'libx264', '-preset', preset, '-crf', String(crf),
+      '-profile:v', 'high', '-level', level, '-movflags', '+faststart', '-an',
+      outMp4,
+    ]);
+  };
+  encodeAt(12, 'slow', '4.2');
+  const MAX_BYTES = 92 * 1024 * 1024;
+  if (fs.statSync(outMp4).size > MAX_BYTES) encodeAt(15, 'slow', '4.2');
+  if (fs.statSync(outMp4).size > MAX_BYTES) encodeAt(18, 'slow', '4.2');
+
   const stat = fs.statSync(outMp4);
   let dur = 36;
   try { execFileSync(FFMPEG, ['-i', outMp4]); } catch (e) {
     const m = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(String(e.stderr || ''));
     if (m) dur = +m[1] * 3600 + +m[2] * 60 + parseFloat(m[3]);
   }
-  console.log('video:', outMp4, (stat.size / 1048576).toFixed(2), 'MB | duration:', dur.toFixed(1), 's');
+  console.log('video 1080p native (1920x1080):', outMp4, (stat.size / 1048576).toFixed(2), 'MB | duration:', dur.toFixed(1), 's | captured PNG frames:', captured.length);
 
-  // Extract 4 preview frames for visual review
-  for (let i = 0; i < 4; i++) {
-    const ts = (dur * (0.12 + i * 0.25)).toFixed(2);
+  // Extract 6 full-res preview frames across intro & all 5 acts for visual review
+  const fracs = [0.02, 0.14, 0.30, 0.50, 0.74, 0.94];
+  for (let i = 0; i < fracs.length; i++) {
+    const ts = (dur * fracs[i]).toFixed(2);
     execFileSync(FFMPEG, ['-y', '-ss', ts, '-i', outMp4, '-vframes', '1', path.join(SCRATCH, `vframe_${i + 1}.png`)]);
   }
+
+  // Cleanup temp lossless PNG frames to keep workspace light
+  fs.rmSync(framesDir, { recursive: true, force: true });
 }
 
 async function buildPassPdf(browser, fontCss) {
@@ -334,6 +714,7 @@ async function buildSpecPdf(browser, fontCss) {
   const sOta = shotUri('v9-ferry-ota.png');
   const sNight = shotUri('v9-night-rafts-sat.png');
   const sTide = shotUri('v9-tide-sheet.png');
+  const sFollow = shotUri('v4-follow-nav.png');
   const sMob = shotUri('01-home-mob.png');
   const sPostcard = shotUri('v5-postcard.png');
 
@@ -382,12 +763,12 @@ td .sub{font-size:7pt;color:#52616B}
     <span class="tag" style="background:#D94E34;color:#fff">LA·48H INTERACTIVE FIELD GUIDE</span>
     <h1>离岸48小时：带国际室友解锁陵水</h1>
     <div class="en-sub">Offshore 48 Hours — A Bilingual, 100% Offline Nautical Travelogue & Interactive Map</div>
-    <p class="lead">面向海南陵水黎安国际教育创新试验区师生与国际访客设计的<b>单文件离线双语互动网页地图</b>（${distMb} MB <code>index.html</code>，零外网依赖）。以周五 14:00 出发至周日 14:00 返校的真实 48 小时闭环为主线，将交通时长、实查物价、营业门控、真实潮汐、末班船避坑对照与 A4 双语船票融合于一体。</p>
+    <p class="lead">面向海南陵水黎安国际教育创新试验区师生与国际访客设计的<b>单文件离线优先（有网自动叠加高清 XYZ 瓦片）双语互动地图</b>（${distMb} MB <code>index.html</code>；在线体验：<span class="mono">https://yeduwuren0.github.io/offshore48/</span>）。以周五 14:00 出发至周日 14:00 返校的真实 48 小时闭环为主线，将交通时长、实查物价、营业门控、真实潮汐、末班船避坑对照与 A4 双语船票融合于一体。</p>
     <div class="kpis">
       <div class="kpi"><b>12 站 · 2 夜</b><small>48h 物理闭环路线</small></div>
       <div class="kpi"><b>¥803–1,705</b><small>两人同行人均总预算</small></div>
-      <div class="kpi"><b>507 项校验</b><small>28 项有出处 / 32 待电询</small></div>
-      <div class="kpi"><b>244.3 FPS</b><small>0 外部请求 · 全离线</small></div>
+      <div class="kpi"><b>507 项校验</b><small>${M.verify.firm} 项有依据 / ${M.verify.open} 待电询</small></div>
+      <div class="kpi"><b>247 FPS</b><small>离线 0 外链 · 拖拽 228+ FPS</small></div>
     </div>
     <img class="hero-shot" src="${sFirst}" alt="首屏视图">
     <div class="note-box">
@@ -427,7 +808,7 @@ td .sub{font-size:7pt;color:#52616B}
       <div class="card">
         <img src="${sStreet}" alt="县城街巷夜间海图">
         <b>缩放分级（LOD）与 6 层高清遥感叠加</b>
-        <p>内置 <code>z=12</code> 至 <code>z=15</code>（新村/黎安/陵水县城）共 6 张 WebP 离线底图，放大至街道级自动显示建筑投影、滨河南路/文化路路名与双语副标，空闲渲染 244.3 FPS。</p>
+        <p>内置 <code>z=12</code> 至 <code>z=15</code>（新村/黎安/陵水县城）共 6 张 WebP 离线底图，有网时按金字塔分级叠加 Esri/OSM 在线瓦片，放大至街道级自动显示建筑投影、路名与双语副标，空闲渲染 247 FPS。</p>
       </div>
     </div>
     <h3>四源交叉核准关键点位纠偏记录（Esri 遥感 z15–17 + Google 卫星 + Bing + OSM）</h3>
@@ -465,9 +846,9 @@ td .sub{font-size:7pt;color:#52616B}
         <p>基于天文半日潮数据标注 12/7–11、12/20–25 大潮赶海窗口与小潮预警；拖动 <b>0.65m–1.55m 潮汐水尺</b>实时查看海草礁石露出或船只登排剖面变化。</p>
       </div>
       <div class="card">
-        <img src="${sStreet}" alt="五章分镜与2.5D导航" style="object-position:center 62%">
-        <b>4. 国际学生证翻盖试运 × 登机牌撕票启航 × 2.5D 导航</b>
-        <p>点翻国际学生证模拟「窗口系统只认学信网」被拒与放行对照组；向下撕下首屏登机牌存根即开启 2.5D 跟随视角巡航与 5 章沉浸式分镜。</p>
+        <img src="${sFollow}" alt="2.5D跟随导航巡航">
+        <b>4. 2.5D 跟随巡航 × 国际学生证翻盖试运 × 登机牌撕票</b>
+        <p>向下撕下首屏登机牌存根即开启 2.5D 跟随视角巡航与 5 章沉浸式分镜；点翻国际学生证模拟「窗口系统只认学信网」被拒与放行对照组，并支持路网实算实时对齐。</p>
       </div>
     </div>
   </div>
@@ -481,21 +862,21 @@ td .sub{font-size:7pt;color:#52616B}
     <div class="grid2">
       <div class="card">
         <b>数据诚实分层：不猜数字、自动汇总电询清单</b>
-        <p style="margin-top:4px">• <code>data/validate_route.py</code> 强制检验全库 60 项日程与开销：<b>28 项有官方/多源出处</b>，<b>32 项未公示项诚实标为「≈ 估计 / 待电询」</b>并给出推导依据。<br>• 应用侧自动聚合成「出发前 15 条核实清单」，支持一键点击跳回对应路段。<br>• 同时保留 <b>WGS-84</b> 与 <b>GCJ-02</b> 坐标，并直接生成高德实时导航与 OSM 实景链接。</p>
+        <p style="margin-top:4px">• <code>data/validate_route.py</code> 强制检验全库 60 项日程与开销：<b>${M.verify.firm} 项有官方/多源出处</b>，<b>${M.verify.open} 项未公示项诚实标为「≈ 估计 / 待电询」</b>并给出推导依据。<br>• 应用侧自动聚合成「出发前 15 条核实清单」，支持一键点击跳回对应路段。<br>• 同时保留 <b>WGS-84</b> 与 <b>GCJ-02</b> 坐标，并直接生成高德实时导航与 OSM 实景链接。</p>
       </div>
       <div class="card">
-        <b>真·全离线单文件架构（应对路演现场断网）</b>
-        <p style="margin-top:4px">• 构建工具将 Google Newsreader / IBM Plex Mono / Noto Serif &amp; Sans SC CJK 子集字体、OSM 路网几何、6 层 WebP 卫星/地形底图及全部双语内容内联至单一 <b>${distKb} KB <code>index.html</code></b>。<br>• CSP 严格锁定 <code>default-src 'none'; connect-src 'none'</code>，无 <code>localStorage</code>/<code>cookie</code>。<br>• 无头 Chrome 离线审计确认：<b>external requests: 0 []</b>。</p>
+        <b>离线优先单文件架构（在线高清 + 断网照常运行）</b>
+        <p style="margin-top:4px">• 构建工具将 Google Newsreader / IBM Plex Mono / Noto Serif &amp; Sans SC CJK 子集字体、OSM 路网几何、6 层 WebP 卫星/地形底图及全部双语内容内联至单一 <b>${distKb} KB <code>index.html</code></b>；有网自动渐进加载高清瓦片。<br>• 严格零状态持久化（无 <code>localStorage</code>/<code>cookie</code>）；无头 Chrome 离线审计确认：<b>external requests: 0 []</b>。</p>
       </div>
     </div>
-    <h3>全套自动化质量审计观测结果（2026-12-07 终版构建）</h3>
+    <h3>全套自动化质量审计观测结果（终版构建）</h3>
     <table>
       <thead><tr><th>测试项</th><th>工具脚本</th><th>实测结果</th></tr></thead>
       <tbody>
         <tr><td>数据与路线约束</td><td class="mono">python data/validate_route.py</td><td><b>PASS 507 checks</b>（营业窗、交通时间、费用区间、来源词规范全通过）</td></tr>
-        <tr><td>交互性能与功能回归</td><td class="mono">node app/tools/verify-v3-fx.js</td><td><b>244.3 FPS 空载 / 213.7 FPS 拖拽</b> · 缩放锁/分镜/印章/潮汐/OTA/POI 全通过</td></tr>
-        <tr><td>UI 零重叠专项探测</td><td class="mono">Playwright 6-scenario Fuzzer</td><td><b>BUG_HUNT_RESULT: []</b>（桌面/1024窄屏/英文模式/时间轴/手机端全 0 缺陷）</td></tr>
-        <tr><td>标注避让与夜景对比度</td><td class="mono">measure.js / contrast.js / shoot.js</td><td>桌面与移动端 <code>labelOverlaps: 0</code> · 夜景对比度 <b>fails 0</b> · 控制台 <code>0 errors</code></td></tr>
+        <tr><td>交互性能与功能回归</td><td class="mono">node app/tools/verify-v3-fx.js</td><td><b>247 FPS 空载 / 228+ FPS 拖拽</b> · 缩放锁/分镜/印章/潮汐/OTA/POI 全通过</td></tr>
+        <tr><td>播放与导航图标同步</td><td class="mono">Playwright Nav &amp; Leg Audit</td><td>拖拽/缩放/惯性/切站全过程误差 <b>&lt; 0.4 px</b> · 无残影路线 · 控制台 <code>0 errors</code></td></tr>
+        <tr><td>标注避让与夜景对比度</td><td class="mono">measure.js / contrast.js / shoot.js</td><td>桌面与移动端 <code>labelOverlaps: 0</code> · 夜景对比度 <b>fails 0</b> · 离线外链 <code>0 []</code></td></tr>
       </tbody>
     </table>
   </div>
@@ -518,9 +899,9 @@ td .sub{font-size:7pt;color:#52616B}
           <p>每抵达关键站点可盖 1 枚复古港口印章（共 9 枚），一键离岸导出含实时路线缩略、预算账本与同行寄语的高清明信片 PNG，或打印正反 A4 折叠船票（见附件 2）。</p>
         </div>
         <div class="note-box">
-          <b>评委离线运行说明：</b><br>
-          1. 通过本表单「作品链接」访问在线版，或下载单文件 <code>app/dist/index.html</code> 后用 Chrome / Edge 双击直接打开；<br>
-          2. 可从顶部一键切换「中 / 双语 / EN」、三种底图、经典/灯塔/大风三套路线及「按时间启航」。
+          <b>评委访问与离线运行说明：</b><br>
+          1. 在线演示：<code>https://yeduwuren0.github.io/offshore48/</code> ｜ GitHub 源码：<code>https://github.com/yeduwuren0/offshore48</code>；<br>
+          2. 亦可下载单文件 <code>app/dist/index.html</code> 后用 Chrome / Edge 离线双击直接打开，一键切换中/双语/EN、三种底图、多套路线与「按时间启航」。
         </div>
       </div>
     </div>
@@ -537,10 +918,28 @@ td .sub{font-size:7pt;color:#52616B}
   const outPdf = path.join(SUB, '01_作品说明书_离岸48小时.pdf');
   await page.pdf({ path: outPdf, format: 'A4', printBackground: true, margin: { top: '13mm', right: '14mm', bottom: '13mm', left: '14mm' } });
   await ctx.close();
-  console.log('spec pdf:', outPdf, (fs.statSync(outPdf).size / 1024).toFixed(0), 'KB');
+  const pdfSz = fs.statSync(outPdf).size;
+  if (pdfSz > 88 * 1024 * 1024 && fs.existsSync(HIRES)) {
+    // Fallback to -q:v 1 ultra-sharp JPEGs inside PDF only if uncompressed PNG streams exceed 88 MB
+    let jpgHtml = html;
+    for (const f of fs.readdirSync(HIRES)) {
+      if (!f.endsWith('.png')) continue;
+      const fp = path.join(HIRES, f), jp = path.join(HIRES, f.replace('.png', '.jpg'));
+      execFileSync(FFMPEG, ['-y', '-i', fp, '-q:v', '1', jp]);
+      jpgHtml = jpgHtml.replace(dataUri(fp, 'image/png'), dataUri(jp, 'image/jpeg'));
+    }
+    const c2 = await browser.newContext();
+    const p2 = await c2.newPage();
+    await p2.setContent(jpgHtml, { waitUntil: 'load' });
+    await p2.evaluate(() => document.fonts.ready);
+    await p2.waitForTimeout(300);
+    await p2.pdf({ path: outPdf, format: 'A4', printBackground: true, margin: { top: '13mm', right: '14mm', bottom: '13mm', left: '14mm' } });
+    await c2.close();
+  }
+  console.log('spec pdf:', outPdf, (fs.statSync(outPdf).size / 1048576).toFixed(2), 'MB');
 
-  // Render preview PNGs of pages 1, 3, 4, 6 into scratch for visual audit
-  const prevCtx = await browser.newContext({ viewport: { width: 794, height: 1123 } });
+  // Render crisp 2x preview PNGs of pages 1, 3, 4, 6 into scratch for visual audit
+  const prevCtx = await browser.newContext({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2 });
   const prevP = await prevCtx.newPage();
   await prevP.setContent(html, { waitUntil: 'load' });
   await prevP.evaluate(() => document.fonts.ready);
@@ -555,6 +954,7 @@ td .sub{font-size:7pt;color:#52616B}
 }
 
 function copyCuratedGallery() {
+  if (fs.existsSync(path.join(HIRES, 'first-paint.png'))) return;
   const map = [
     ['v10-first-paint.png', '03_图1_首屏卫星地图与登机牌.png'],
     ['v11-chart-overview.png', '04_图2_大陵水手绘海图与高速盾徽.png'],
@@ -565,20 +965,29 @@ function copyCuratedGallery() {
   for (const [src, dst] of map) {
     fs.copyFileSync(path.join(SHOTS, src), path.join(SUB, dst));
   }
-  console.log('gallery copied: 5 PNG files');
+  console.log('gallery copied: 5 fallback PNG files');
 }
 
 (async () => {
   const fontCss = loadFontCss();
   const browser = await chromium.launch({ executablePath: CHROME, headless: true });
   try {
-    if (!process.argv.includes('--spec-only')) {
+    const argv = process.argv;
+    if (argv.includes('--cover-only')) {
       await buildCover(browser, fontCss);
+    } else if (argv.includes('--video-only')) {
+      await buildDemoVideo(browser);
+    } else if (argv.includes('--gallery-only')) {
+      await captureHiResGallery(browser);
+    } else if (argv.includes('--spec-only')) {
+      await buildSpecPdf(browser, fontCss);
+    } else {
+      await buildCover(browser, fontCss);
+      await captureHiResGallery(browser);
       await buildDemoVideo(browser);
       await buildPassPdf(browser, fontCss);
-      copyCuratedGallery();
+      await buildSpecPdf(browser, fontCss);
     }
-    await buildSpecPdf(browser, fontCss);
   } finally {
     await browser.close();
   }

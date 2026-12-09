@@ -483,16 +483,17 @@ function stampInfoFor(id) {
 
 function stampStop(id, silent) {
   if (!id || (!byId[id] && !STAMP_CODES[id])) return false;
-  const already = state.stamped.has(id);
+  if (state.stamped.has(id)) return false;
   state.stamped.add(id);
   renderStampBar();
   lastDrawerKey = '';
-  if (typeof renderDrawer === 'function') renderDrawer();
-  if (!silent && !already) {
+  if (typeof setT === 'function') setT(state.t);
+  else if (typeof renderDrawer === 'function') renderDrawer();
+  if (!silent) {
     if (typeof sndBell === 'function') sndBell();
     _flashInkStamp(id);
   }
-  return !already;
+  return true;
 }
 function toggleStamp(id) {
   if (!id || (!byId[id] && !STAMP_CODES[id])) return false;

@@ -110,17 +110,36 @@ function tearStub(ctx, P_, L) {
   });
   ctx.fillStyle = P_.ink; ctx.font = `600 20px ${FM}`; ctx.fillText(`${tx0(L, ['轻装', 'LEAN'])} ¥${money(B.lean.total)}   ·   ${tx0(L, ['舒适', 'COMFORT'])} ¥${money(B.comfort.total)}`, sx, 1736);
   ctx.fillStyle = P_.ink2; ctx.font = `14px ${FS}`; wrapText(ctx, L === 'en' ? T.party_en : T.party_zh, sw, 20, sx, 1764, 2);
-  // right box: top 3 open items
-  const bx = 648, by = 1510, bw = 376, bh = 262;
+  // right box: top 3 open items + real scannable offline QR code
+  const bx = 648, by = 1498, bw = 376, bh = 218;
   ctx.fillStyle = P_.note; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = P_.warm; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
-  ctx.fillStyle = P_.warm; ctx.font = `700 16px ${FS}`; ctx.fillText(L === 'en' ? 'CHECK THESE 3 BEFORE YOU GO' : '出发前先确认这 3 件事', bx + 16, by + 32);
+  ctx.fillStyle = P_.warm; ctx.font = `700 15px ${FS}`; ctx.fillText(L === 'en' ? 'CHECK THESE 3 BEFORE YOU GO' : '出发前先确认这 3 件事', bx + 14, by + 28);
   const top3 = R.verify_checklist.slice(0, 3);
-  ctx.fillStyle = P_.ink; ctx.font = `15px ${FS}`;
-  let yy = by + 66;
-  top3.forEach((c, i) => { yy = wrapText(ctx, `${i + 1}. ` + (L === 'en' ? c.item_en : c.item_zh), bw - 32, 21, bx + 16, yy, 3) + 8; });
+  ctx.fillStyle = P_.ink; ctx.font = `14px ${FS}`;
+  let yy = by + 56;
+  top3.forEach((c, i) => { yy = wrapText(ctx, `${i + 1}. ` + (L === 'en' ? c.item_en : c.item_zh), bw - 28, 19, bx + 14, yy, 2) + 6; });
   ctx.fillStyle = P_.ink2; ctx.font = `13px ${FM}`; ctx.fillText(L === 'en' ? `Full ${R.verify_checklist.length}-item list on the back` : `完整 ${R.verify_checklist.length} 项见背面`, 56, 1850);
-  ctx.textAlign = 'right'; ctx.fillText('offshore48 · base map © OpenStreetMap contributors', 1024, 1850); ctx.textAlign = 'left';
-  for (let i = 0; i < 40; i++) { const bw2 = 2 + ((i * 7) % 4); ctx.fillStyle = P_.ink; ctx.fillRect(780 + i * 6, 1800, bw2, 34); }
+  const qr = window.PASS_QR;
+  if (qr && qr.size && qr.bits) {
+    const qSize = 116, qx = 908, qy = 1724, mod = qSize / (qr.size + 4);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(qx, qy, qSize, qSize);
+    ctx.strokeStyle = P_.ink; ctx.lineWidth = 1; ctx.strokeRect(qx, qy, qSize, qSize);
+    ctx.fillStyle = '#111827';
+    for (let r = 0; r < qr.size; r++) {
+      for (let c2 = 0; c2 < qr.size; c2++) {
+        if (qr.bits[r * qr.size + c2] === '1') {
+          ctx.fillRect(qx + (c2 + 2) * mod, qy + (r + 2) * mod, Math.ceil(mod * 1.02), Math.ceil(mod * 1.02));
+        }
+      }
+    }
+    ctx.fillStyle = P_.ink; ctx.font = `600 14px ${FS}`;
+    ctx.fillText(L === 'en' ? 'SCAN LIVE MAP' : '扫码开实景互动地图', bx, 1762);
+    ctx.fillStyle = P_.ink2; ctx.font = `13px ${FM}`;
+    ctx.fillText('yeduwuren0.github.io/offshore48', bx, 1786);
+    ctx.fillText('offshore48 · Bing / Esri / OSM', bx, 1850);
+  } else {
+    ctx.textAlign = 'right'; ctx.fillText('offshore48 · Bing / Esri / OSM contributors', 1024, 1850); ctx.textAlign = 'left';
+  }
 }
 async function renderPassBack(opts) {
   await document.fonts.ready;
@@ -141,5 +160,96 @@ async function renderPassBack(opts) {
     y += rowH;
   });
   ctx.fillStyle = P_.ink2; ctx.font = `14px ${FM}`; ctx.fillText(`CHECKED ${M.checked_at} · ${M.verify.firm} sourced · ${M.verify.open} to confirm`, 56, 1850);
+  return c;
+}
+
+async function renderShareCard916(opts) {
+  await document.fonts.ready;
+  const P_ = TONES[opts.tone] || TONES.salt, L = opts.lang, c = cv(1080, 1920), ctx = c.getContext('2d'), m = 56;
+  frame(ctx, P_);
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.fillStyle = P_.teal; ctx.font = `600 18px ${FM}`;
+  ctx.fillText("OFFSHORE 48 HOURS · 陵水离岸周末路线卡", m, 92);
+  ctx.fillStyle = P_.ink; ctx.font = `600 56px ${FZ}`;
+  ctx.fillText(L === 'en' ? 'My Offshore 48H' : '我的离岸 48 小时', m, 154);
+
+  // Stamp top-right
+  ctx.save(); ctx.translate(908, 118); ctx.rotate(-0.044);
+  ctx.strokeStyle = P_.teal; ctx.lineWidth = 2.5; ctx.strokeRect(-114, -46, 228, 92);
+  ctx.fillStyle = P_.teal; ctx.textAlign = 'center'; ctx.font = `500 20px ${FM}`;
+  ctx.fillText(`${M.verify.firm} SOURCED`, 0, -10);
+  ctx.fillText(`${M.verify.open} TO CONFIRM`, 0, 18);
+  ctx.restore(); ctx.textAlign = 'left';
+
+  const B = typeof computeBudget === 'function' ? computeBudget() : { lean: M.tiers.lean, comfort: M.tiers.comfort };
+  const names = (opts.names || '').trim() || (L === 'en' ? 'Lin & Amara' : '我与国际室友 Amara');
+  const activeCount = chain().filter((q) => q.type === 'stop' && q.x.kind === 'stop' && !state.skipped.has(q.x.id)).length;
+  const tmObj = typeof TRANSPORT_MODES !== 'undefined' ? (TRANSPORT_MODES[state.transport] || TRANSPORT_MODES.taxi) : { shortZh: '打车', shortEn: 'Cab' };
+  ctx.fillStyle = P_.ink2; ctx.font = `18px ${FS}`;
+  ctx.fillText(fit(ctx, `${names} · ${DAYS[0]} ${DATES[0]} ${hhmm(START)} 出发 · ${activeCount}站2夜 · ${state.party}人${tmObj.shortZh}`, 960, 18, FS, 14), m, 194);
+  ctx.fillStyle = P_.ink; ctx.fillRect(m, 212, 968, 2);
+
+  drawMiniMap(ctx, m, 232, 968, 520, P_);
+
+  ctx.fillStyle = P_.ink2; ctx.font = `600 16px ${FM}`;
+  ctx.fillText('3-DAY COASTAL HIGHLIGHTS · 三日海岸核心切片', m, 796);
+  const cards = [
+    ['DAY 1 · 周五 · 黎安日落', '海归小镇 · 非遗馆 · 18:07 黎安潟湖日落 · 滨河南夜市', "Li'an Returnee Town · Li Brocade · Lagoon Sunset · Night Market"],
+    ['DAY 2 · 周六 · 坐船上岛', '陵水酸粉 · 分界洲岛（18:00末班预警）· 18:02 渔排点灯', 'Sour Noodles · Fenjiezhou Ferry Cutoff · 18:02 Raft Lights'],
+    ['DAY 3 · 周日 · 清晨逛渔港', '新村港海鲜早市 · 南湾猴岛跨海索道 · Vibes 返程', 'Dawn Fish Market · Monkey Island Cableway · Campus Return'],
+  ];
+  let cy = 816;
+  for (const [hdr, zhSub, enSub] of cards) {
+    ctx.fillStyle = P_.row; ctx.fillRect(m, cy, 968, 108);
+    ctx.fillStyle = P_.accent; ctx.fillRect(m, cy, 6, 108);
+    ctx.fillStyle = P_.ink; ctx.font = `600 22px ${FS}`;
+    ctx.fillText(hdr, m + 22, cy + 36);
+    ctx.fillStyle = P_.ink2; ctx.font = `17px ${FS}`;
+    ctx.fillText(fit(ctx, L === 'en' ? enSub : zhSub, 920, 17, FS, 13), m + 22, cy + 68);
+    if (L === 'bi') {
+      ctx.font = `italic 14px ${FN}`;
+      ctx.fillText(fit(ctx, enSub, 920, 14, FN, 11), m + 22, cy + 92);
+    }
+    cy += 122;
+  }
+
+  // Quote & budget block
+  ctx.fillStyle = P_.note; ctx.fillRect(m, 1200, 968, 250);
+  ctx.fillStyle = P_.warm; ctx.fillRect(m, 1200, 8, 250);
+  ctx.fillStyle = P_.ink; ctx.font = `italic 28px ${FN}`;
+  const qEnd = wrapText(ctx, '“Forty-eight hours out of Li’an — real ferry cutoffs, 18:02 lagoon lights, and every yuan traceable.”', 900, 38, m + 30, 1252, 3);
+  ctx.fillStyle = P_.accent; ctx.font = `600 32px ${FM}`;
+  ctx.fillText(`轻装 ¥${money(B.lean.total)}/人   ·   舒适 ¥${money(B.comfort.total)}/人`, m + 30, Math.max(1372, qEnd + 36));
+  ctx.fillStyle = P_.ink2; ctx.font = `16px ${FS}`;
+  ctx.fillText('含交通、餐饮、船票与两晚住宿预估 · 断网单文件秒开，出发前逐项可核对', m + 30, Math.max(1414, qEnd + 74));
+
+  // Tear line & QR footer
+  ctx.strokeStyle = P_.ink2; ctx.setLineDash([8, 6]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(m, 1492); ctx.lineTo(1024, 1492); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = P_.ink; ctx.font = `600 28px ${FZ}`;
+  ctx.fillText('扫码打开实景互动海图 · 同款 48 小时周末', m, 1564);
+  ctx.fillStyle = P_.ink2; ctx.font = `18px ${FM}`;
+  ctx.fillText('https://yeduwuren0.github.io/offshore48/', m, 1608);
+  ctx.fillStyle = P_.ink2; ctx.font = `16px ${FS}`;
+  ctx.fillText('支持「2.5D 巡航 / 出发时刻实时重排 / OTA 末班船避坑 / 9:16 分享卡导出」', m, 1648);
+  ctx.fillText('offshore48 · Imagery © Bing Aerial / Esri Topo / OSM contributors', m, 1848);
+
+  const qr = window.PASS_QR;
+  if (qr && qr.size && qr.bits) {
+    const qSize = 216, qx = 808, qy = 1528, mod = qSize / (qr.size + 4);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(qx, qy, qSize, qSize);
+    ctx.strokeStyle = P_.ink; ctx.lineWidth = 1.5; ctx.strokeRect(qx, qy, qSize, qSize);
+    ctx.fillStyle = '#111827';
+    for (let r = 0; r < qr.size; r++) {
+      for (let c2 = 0; c2 < qr.size; c2++) {
+        if (qr.bits[r * qr.size + c2] === '1') {
+          ctx.fillRect(qx + (c2 + 2) * mod, qy + (r + 2) * mod, Math.ceil(mod * 1.02), Math.ceil(mod * 1.02));
+        }
+      }
+    }
+    ctx.fillStyle = P_.ink; ctx.textAlign = 'center'; ctx.font = `600 14px ${FS}`;
+    ctx.fillText('扫码体验路线', qx + qSize / 2, qy + qSize + 24);
+    ctx.textAlign = 'left';
+  }
   return c;
 }

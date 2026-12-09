@@ -10,6 +10,7 @@ function init() {
   if (typeof bindStudio === 'function') bindStudio();
   if (typeof renderStampBar === 'function') renderStampBar();
   if (document.body) document.body.dataset.bm = state.basemap || 'sat';
+  if (typeof updateBasemapAttrib === 'function') updateBasemapAttrib();
   if (typeof startCanvasLoop === 'function') startCanvasLoop();
   document.querySelectorAll('#langSeg button').forEach((b) => (b.onclick = () => setLang(b.dataset.l)));
   $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
@@ -45,6 +46,23 @@ function init() {
   if (h.get('b') === 'alt') state.branch = 'alt';
   const dockQ = h.get('dock'); if (['peek', 'half', 'full'].includes(dockQ)) state.dock = dockQ;
   let t = START;
+  const liveParam = /[?&]live=1\b/.test(location.search) || h.get('live') === '1';
+  const nowDt = new Date();
+  const todayIso = `${nowDt.getFullYear()}-${pad(nowDt.getMonth() + 1)}-${pad(nowDt.getDate())}`;
+  const tripStart = new Date(state.depDate + 'T00:00:00Z');
+  const tripDates = [0, 1, 2].map((k) => {
+    const d = new Date(tripStart.getTime() + k * 86400000);
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  });
+  const liveDayIdx = tripDates.indexOf(todayIso);
+  const isLiveToday = !h.get('t') && !h.get('s') && (liveParam || liveDayIdx >= 0);
+  if (isLiveToday) {
+    const dIdx = liveDayIdx >= 0 ? liveDayIdx : 1;
+    const nowMin = nowDt.getHours() * 60 + nowDt.getMinutes();
+    t = clamp(dIdx * 1440 + nowMin, START, END);
+    state.touched = true;
+    state.tab = 'stop';
+  }
   if (h.get('s') && byId[h.get('s')]) { const x = byId[h.get('s')]; t = x.arrive != null ? x.arrive : x.start + 30; state.tab = 'stop'; }
   if (h.get('t') && parseT(h.get('t')) != null) { t = parseT(h.get('t')); state.tab = 'stop'; }
   if (h.get('tab')) state.tab = h.get('tab');
@@ -58,8 +76,15 @@ function init() {
   state.t = t; SEGS = segsOf(); UTOT = SEGS.reduce((s, g) => s + g.w, 0);
   applyPalette(t); drawTimeline();
   const f = focusItem().id;
-  if ((h.get('s') || h.get('cam') === 'follow') && h.get('cam') !== 'fit' && f !== 'S00' && f !== 'S13') { state.follow = true; setCam(focusCam(f)); } else setCam(fitAll());
+  if ((h.get('s') || h.get('cam') === 'follow' || isLiveToday) && h.get('cam') !== 'fit' && f !== 'S00' && f !== 'S13') { state.follow = true; setCam(focusCam(f)); } else setCam(fitAll());
   lastDrawerKey = ''; setT(t);
+  if (isLiveToday && typeof showMapToast === 'function') {
+    const m = nowDt.getHours() * 60 + nowDt.getMinutes();
+    const nearFerry = dayOf(t) === 1 && m >= 16 * 60 + 30 && m <= 18 * 60 + 5;
+    showMapToast(nearFerry
+      ? tx(['⏰ 当天实时模式：接近分界洲 18:00 末班离岛船，请提前前往码头！', '⏰ Live Mode: close to Fenjiezhou 18:00 last boat — head to the pier!'])
+      : tx([`📍 当天实时模式：已定位至 ${fmtT(t)}`, `📍 Live Trip-Day Mode active: ${fmtT(t)}`]));
+  }
   if (['cost', 'check', 'pass', 'tide', 'postcard'].includes(h.get('p'))) { openSheet(h.get('p')); if (h.get('p') === 'pass') paintPassPreview(); if (h.get('p') === 'postcard' && typeof renderPostcardCanvas === 'function') renderPostcardCanvas(); }
   hashLock = false;
   let rz = null;

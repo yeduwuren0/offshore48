@@ -16,7 +16,7 @@ function statusChip(s) {
   if (st.kind === 'closed') return `<span class="chip closed">${ico('lock')}${tx(['此刻已打烊', 'Closed now'])}${st.next != null ? ' · ' + when(st.next) + (en ? ' reopens' : ' 再开') : ''}</span>`;
   if (st.kind === 'lastEntry') return `<span class="chip closed">${ico('lock')}${tx(['已过停止入场时间', 'Last entry has passed'])}</span>`;
   if (st.sub) return `<span class="chip soon"><i class="d"></i>${tx(['场地开放', 'Place open'])} · ${esc(en ? st.sub.label_en : st.sub.label_zh)}${tx(['预计已收', ' probably closed'])}</span>`;
-  if (st.soon) return `<span class="chip soon"><i class="d"></i>${st.closeIn} ${tx(['分钟后打烊', 'min to closing'])}</span>`;
+  if (st.soon) return `<span class="chip soon"><i class="d"></i>${Math.max(1, Math.round(st.closeIn))} ${tx(['分钟后打烊', 'min to closing'])}</span>`;
   if (st.kind === 'expected') return `<span class="chip est"><i class="d"></i>${tx(['预计营业（估计时段）', 'Expected open (estimated hours)'])}</span>`;
   return `<span class="chip open"><i class="d"></i>${tx(['此刻营业中', 'Open now'])}</span>`;
 }
@@ -93,11 +93,12 @@ function stopScenicBanner(s) {
   `</div>`;
 }
 function refreshScenicCanvas() {
-  const host = document.querySelector('#drawer .scenic-banner[data-aerial-stop]');
-  if (!host || typeof paintStopAerial !== 'function') return;
-  const s = byId[host.dataset.aerialStop];
-  const cv = host.querySelector('.scenic-cv');
-  if (s && cv) paintStopAerial(cv, s);
+  if (typeof paintStopAerial !== 'function') return;
+  document.querySelectorAll('#drawer [data-aerial-stop]').forEach((host) => {
+    const s = byId[host.dataset.aerialStop];
+    const cv = host.matches('canvas') ? host : host.querySelector('.scenic-cv');
+    if (s && cv) paintStopAerial(cv, s);
+  });
 }
 function stopView(s) {
   const L = state.lang, it = itemAt(state.t), l = legInto(s.id), gate = s.kind === 'gate';
@@ -142,9 +143,15 @@ function stopView(s) {
     const rmTxt = s.roommate_en || s.one_liner_en || '';
     const mn = s.costs.reduce((a, c) => a + c.min, 0), mx = s.costs.reduce((a, c) => a + c.max, 0);
     const usd = mx > 0 ? `<span class="duo-usd">¥${mn}${mx > mn ? '–' + mx : ''} ≈ $${Math.round(mn / 7.25)}${mx > mn ? '–$' + Math.round(mx / 7.25) : ''}</span>` : `<span class="duo-usd">Free</span>`;
+    const friction = {
+      S05: ['外宾提示：老店扫码为主，提前绑好支付宝/微信外卡或备 ¥30 现金', 'Amara tip: QR pay or cash only — link foreign card in Alipay first'],
+      S06: ['外宾提示：线上常限身份证，持护照原件到牛岭码头窗口购票', 'Amara tip: OTA needs Chinese ID — bring passport to pier ticket window'],
+      S08: ['外宾提示：海鲜多按「斤 (500g)」报价，下单前一定问清单价再加工', 'Amara tip: Seafood is priced per jin (500g) — confirm price before cooking'],
+      S11: ['外宾提示：景区窗口持护照购买，国际学生证是否半价现场先问', 'Amara tip: Buy with passport at counter; ask if foreign student ID qualifies'],
+    }[s.id];
     out += `<div class="duo-chat">` +
       (locTip ? `<div class="duo-row"><span class="duo-av loc">${tx(['向导', 'Local'])}</span><div class="duo-msg">${esc(locTip)}${usd}</div></div>` : '') +
-      (rmTxt ? `<div class="duo-row"><span class="duo-av rm">${tx(['室友', 'Roomie'])}</span><div class="duo-msg en">“${esc(rmTxt.split(/[.!]/)[0].trim())}.”</div></div>` : '') +
+      (rmTxt ? `<div class="duo-row"><span class="duo-av rm">${tx(['Amara·室友', 'Amara·Roomie'])}</span><div class="duo-msg en">“${esc(rmTxt.split(/[.!]/)[0].trim())}.”${friction ? `<div class="duo-fric">${esc(tx(friction))}</div>` : ''}</div></div>` : '') +
     `</div>`;
   }
   out += `<div class="cards">${legCard(l)}${gate ? '' : spendCard(s)}${posCard(s)}</div>`;
@@ -157,6 +164,15 @@ function stopView(s) {
     out += sec(tx(UI.guide), L === 'en' ? `<p class="guide en">${esc(s.guide_en)}</p>` : `<p class="guide">${esc(s.guide_zh)}</p>`);
     const tag = s.culture_tag ? `<button class="tag" aria-expanded="false" data-tag>${esc(s.culture_tag.en)} · ${esc(s.culture_tag.zh)}</button><div class="gloss" hidden>${esc(s.culture_tag.gloss_en)}</div>` : '';
     if (s.roommate_en) out += sec(tx(UI.note), `<div class="note"><p>${esc(s.roommate_en)}</p>${tag}<div class="sig"><span>${tx(UI.roommateSig)}</span><span>${s.no || ''}</span></div></div>`);
+    const ethics = {
+      S11: ['不投喂猕猴、不强行凑近合影，保持安全距离；若有动物表演可自主选择不观看。', 'Do not feed or pose closely with wild macaques; you may skip animal shows if uncomfortable.'],
+      S08: ['渔排上有常住渔民家庭，拍人物前请先微笑征得同意；拒买砗磲、珊瑚、玳瑁等保护制品（出境违法）。', 'Families live on these rafts — ask before photographing people, and never buy giant clam/coral/tortoiseshell souvenirs.'],
+      S08a: ['渔港拍摄人物请先礼貌示意；注意潮水湿滑，勿随手将塑料垃圾丢入潟湖。', 'Ask politely before photographing fishers along the pier and keep plastics out of the lagoon.'],
+      S01: ['欣赏或选购黎锦时可请教手工织造与机织区别，尊重手艺人定价。', 'Ask kindly about hand-loomed vs machine-woven Li brocade and respect artisan pricing.'],
+    }[s.id];
+    if (ethics) {
+      out += `<div class="eth-box"><b>🌿 ${tx(['负责任与文化礼仪提示', 'Respectful Travel Note'])}</b><p>${esc(tx(ethics))}</p></div>`;
+    }
     if (s.costs.length) {
       const rows = s.costs.map((c) => `<li><span>${esc(L === 'en' ? c.label_en : c.label_zh)} ${c.confidence !== 'verified' ? badge(c.confidence) : ''}</span><span>${c.confidence === 'estimate' ? '≈' : ''}${range(c.min, c.max)}</span></li>`).join('');
       const bases = s.costs.map((c) => `<p class="basis">${esc(zh_en(c, 'basis_user'))}${c.student_save ? ' <em>' + esc(L === 'en' ? c.student_save.en : c.student_save.zh) + '</em>' : ''}</p>`).join('');
@@ -174,7 +190,10 @@ function footnote(n, l) {
   const exact = c.precision === 'exact';
   const coords = `<p class="basis"><b>${tx(UI.coord)}</b> · ${esc(tx(PREC[c.precision]))} · ${esc(zh_en(c, 'basis_user'))}${exact ? `<br><span class="mono">WGS84 ${c.wgs84.lat}, ${c.wgs84.lng} · GCJ-02 ${c.gcj02.lat}, ${c.gcj02.lng}</span>` : ''}</p>`;
   const badgeTxt = exact ? badge(cf) : `<span class="badge estimate">${esc(tx(['≈ 位置示意', '≈ Indicative position']))}</span>`;
-  return `<div class="foot"><div class="vbar">${badgeTxt}<span>${tx(UI.checked)} ${esc(n.checked_at || M.checked_at)}</span></div>
+  const issueTitle = encodeURIComponent(`[现场纠错] ${n.no || n.id} ${n.name_zh || ''}`.trim());
+  const issueBody = encodeURIComponent(`站点：${n.name_zh || ''} (${n.id})\n坐标：${c.wgs84.lat.toFixed(5)}, ${c.wgs84.lng.toFixed(5)}\n需更新的信息（营业时间/票价/末班船/位置）：\n`);
+  const fbUrl = `https://github.com/yeduwuren0/offshore48/issues/new?title=${issueTitle}&body=${issueBody}`;
+  return `<div class="foot"><div class="vbar">${badgeTxt}<span>${tx(UI.checked)} ${esc(n.checked_at || M.checked_at)}</span><a class="fb-link" href="${fbUrl}" target="_blank" rel="noopener noreferrer">📍 ${tx(['现场信息有变？反馈纠错', 'Report field update'])} ↗</a></div>
     <details class="more"><summary>${tx(UI.sources)}</summary><ul class="srcs">${srcs}</ul>${hrs}${coords}</details></div>`;
 }
 function navRow(n) {
@@ -210,9 +229,27 @@ function logView() {
   } else if (state.skipped.size) {
     out += `<div class="skip-summary"><span>${tx([`已跳过 ${state.skipped.size} 站`, `${state.skipped.size} skipped`])}</span><button data-reset-skip>${tx(UI.resetRoute)}</button></div>`;
   }
+  out += `<div class="log-scroll-hint">↓ ${tx(['向下滚动翻阅三天画报，左侧海图自动跟随聚焦当天航线', 'Scroll through the 3 chapters below — the map glides along each day'])}</div>`;
+  const chapters = [
+    { anchor: 'S02', zh: '周五 · 黎安看日落', en: "Friday · Li'an Sunset", subZh: '海归小镇 → 非遗黎锦 → 潟湖落日 → 滨河南夜市', subEn: 'Returnee Town · Li Brocade · Lagoon Sunset · Night Market' },
+    { anchor: 'S08', zh: '周六 · 坐船上岛', en: 'Saturday · Island & Rafts', subZh: '陵水酸粉 → 分界洲岛（18:30 末班）→ 疍家渔排入夜点灯', subEn: 'Sour Noodles · Fenjiezhou (18:30 cutoff) · Tanka Raft Lights' },
+    { anchor: 'S10', zh: '周日 · 清晨逛渔港', en: 'Sunday · Harbor & Cableway', subZh: '渔港海鲜早市 → 南湾猴岛跨海索道 → 回到黎安校园', subEn: 'Fish Port Market · Monkey Is. Cableway · Back to Campus' },
+  ];
   const cur = itemAt(state.t);
   for (let d = 0; d < 3; d++) {
-    out += `<div class="day"><h5>${DAYS[d]} ${DATES[d]}</h5>`;
+    const ch = chapters[d];
+    const dayCount = chain().filter((c) => dayOf(c.a) === d && c.type === 'stop' && c.x.kind === 'stop').length;
+    const isAct = state.scrollDay === d;
+    out += `<div class="day${isAct ? ' active-day' : ''}" data-day="${d}">` +
+      `<button type="button" class="day-hero" data-focus-day="${d}" aria-label="${esc(tx([ch.zh, ch.en]))}">` +
+        `<canvas class="scenic-cv day-cv" width="440" height="84" data-aerial-stop="${ch.anchor}" aria-hidden="true"></canvas>` +
+        `<div class="dh-scrim"></div>` +
+        `<div class="dh-body">` +
+          `<div class="dh-top mono"><span>DAY ${d + 1} · ${DAYS[d]} ${DATES[d]}</span><span>${dayCount} ${tx(['站', 'STOPS'])}</span></div>` +
+          `<div class="dh-title">${tx([ch.zh, ch.en])}</div>` +
+          `<div class="dh-sub">${tx([ch.subZh, ch.subEn])}</div>` +
+        `</div>` +
+      `</button>`;
     for (const it of chain()) {
       if (dayOf(it.a) !== d || it.type === 'gate') continue;
       const cl = it === cur ? ' cur' : '';

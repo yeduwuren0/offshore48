@@ -2,7 +2,7 @@
 const POI_CAT = {
   sight: 'coast', nature: 'coast',
   food: 'food', market: 'food', nightlife: 'food', cafe: 'fun',
-  activity: 'fun', culture: 'fun', campus: 'fun',
+  activity: 'fun', culture: 'fun', campus: 'fun', transit: 'fun', utility: 'fun',
 };
 
 function wgsToGcj(lng, lat) {
@@ -122,6 +122,202 @@ function makeRoadLeg(id, a, b, dep) {
   return outLeg;
 }
 
+function clearDepOptLegs() {
+  for (let i = customLegs.length - 1; i >= 0; i--) {
+    const l = customLegs[i];
+    if (!l.id || !l.id.startsWith('D1_')) continue;
+    customLegs.splice(i, 1);
+    if (legEls[l.id]) { legEls[l.id].g.remove(); delete legEls[l.id]; }
+    if (byId[l.id] === l) delete byId[l.id];
+  }
+}
+
+function optimizeDay1Chains(depMin) {
+  clearDepOptLegs();
+  const D1_POOL = ['S14', 'S01', 'S02', 'S03'];
+  if (!D1_POOL.every((id) => byId[id]) || !byId.S00 || !byId.N1) return { changed: false };
+  const BASE_STAY = { S14: 60, S01: 55, S02: 75, S03: 80 };
+  const sunSet = typeof sunSetOn === 'function' ? sunSetOn(0) : 1086;
+  const isMon = !!(M.weekday_by_day && M.weekday_by_day[0] === 1);
+
+  const estLegMin = (aId, bId) => {
+    const v = legs.find((l) => l.from === aId && l.to === bId);
+    if (v && v.planned_min) return v.planned_min;
+    const km = haversineKm(...ll(byId[aId]), ...ll(byId[bId])) * 1.28;
+    const baseTaxi = Math.max(8, Math.round((km / 38) * 60) + 5);
+    if (state.transport === 'car') return Math.max(5, Math.round((baseTaxi - 4) * 0.88));
+    if (state.transport === 'bus') return Math.round(baseTaxi * 1.75 + 15);
+    if (state.transport === 'ebike' && km <= 16) return Math.round(baseTaxi * 1.35);
+    return baseTaxi;
+  };
+
+  const simSeq = (seq) => {
+    const times = [];
+    let cur = 'S00', t = depMin, kmSum = 0;
+    for (let i = 0; i < seq.length; i++) {
+      const sid = seq[i], st = byId[sid];
+      const lm = estLegMin(cur, sid);
+      kmSum += haversineKm(...ll(byId[cur]), ...ll(st));
+      let arr = t + lm;
+      if (sid === 'S02' && depMin <= sunSet - 20 && arr < sunSet - 55 && times.length > 0) {
+        const prev = times[times.length - 1];
+        const shift = (sunSet - 50) - arr;
+        const prevMaxDep = prev.id === 'S01' ? Math.min(1020, prev.arr + 120) : 1320;
+        if (prev.dep + shift <= prevMaxDep) { prev.dep += shift; arr += shift; }
+        else return null;
+      }
+      if (sid === 'S03' && arr < 1095 && times.length > 0) {
+        const prev = times[times.length - 1];
+        const shift = 1095 - arr;
+        const prevMaxDep = prev.id === 'S01' ? Math.min(1020, prev.arr + 120) : 1320;
+        if (prev.dep + shift <= prevMaxDep) { prev.dep += shift; arr += shift; }
+      }
+      let dep = arr + (BASE_STAY[sid] || 60);
+      if (sid === 'S01') {
+        if (isMon || arr < 540 || arr >= 980) return null;
+        dep = Math.min(dep, 1020);
+      }
+      if (sid === 'S02') {
+        if (arr > sunSet + 5) return null;
+        if (depMin <= sunSet - 20 && dep < sunSet + 12) dep = Math.max(dep, sunSet + 15);
+      }
+      if (sid === 'S03' && arr < 1080) return null;
+      if (dep > 1340) dep = Math.max(arr + 35, 1340);
+      times.push({ id: sid, arr, dep });
+      t = dep;
+      cur = sid;
+    }
+    const n1Arr = t + estLegMin(cur, 'N1');
+    kmSum += haversineKm(...ll(byId[cur]), ...ll(byId.N1));
+    let score = 0;
+    let hasS03 = false;
+    for (const item of times) {
+      if (item.id === 'S01') score += 108 + (depMin <= 720 && times[0].id === 'S01' ? 12 : 0);
+      if (item.id === 'S02') score += (item.arr <= sunSet - 10 && item.dep >= sunSet) ? 140 : 85;
+      if (item.id === 'S03') { hasS03 = true; score += 120; }
+      if (item.id === 'S14') score += 82 + (item.arr < sunSet - 15 ? 15 : 0);
+    }
+    if (seq.join(',') === 'S14,S01,S02,S03') score += 6;
+    score -= kmSum * 1.1;
+    if (n1Arr > 1350) score -= (n1Arr - 1350) * 1.5;
+    if (!hasS03 && depMin <= 1140) score -= 50;
+    return { seq, score };
+  };
+
+  // Generate all non-empty permutations of subsets of D1_POOL
+  let best = null;
+  const used = new Array(D1_POOL.length).fill(false);
+  const path = [];
+  const search = () => {
+    if (path.length > 0) {
+      const res = simSeq([...path]);
+      if (res && (!best || res.score > best.score)) best = res;
+    }
+    if (path.length === D1_POOL.length) return;
+    for (let i = 0; i < D1_POOL.length; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      path.push(D1_POOL[i]);
+      search();
+      path.pop();
+      used[i] = false;
+    }
+  };
+  search();
+  if (!best) return { changed: false };
+
+  // Materialize winning Day-1 chain with exact OSM road legs
+  const s0 = byId.S00;
+  s0.arrive = depMin;
+  s0.depart = depMin;
+  const d1Items = [{ type: 'stop', x: s0, a: depMin, b: depMin }];
+  let cur = s0, t = depMin, seqNo = 1;
+  for (let i = 0; i < best.seq.length; i++) {
+    const sid = best.seq[i], nxt = byId[sid];
+    const l = makeRoadLeg('D1_' + seqNo++, cur, nxt, t);
+    customLegs.push(l);
+    byId[l.id] = l;
+    buildOneLeg(l);
+    let arr = l.arrive;
+
+    if (sid === 'S02' && depMin <= sunSet - 20 && arr < sunSet - 55 && d1Items.length >= 2) {
+      const prevSt = d1Items[d1Items.length - 1];
+      const shift = (sunSet - 50) - arr;
+      const prevMaxDep = prevSt.x.id === 'S01' ? Math.min(1020, prevSt.a + 120) : 1320;
+      const clampedShift = Math.max(0, Math.min(shift, prevMaxDep - prevSt.b));
+      prevSt.b += clampedShift; prevSt.x.depart += clampedShift;
+      l.depart += clampedShift; l.arrive += clampedShift;
+      arr += clampedShift;
+    }
+    if (sid === 'S03' && arr < 1095 && d1Items.length >= 2) {
+      const prevSt = d1Items[d1Items.length - 1];
+      const shift = 1095 - arr;
+      const prevMaxDep = prevSt.x.id === 'S01' ? Math.min(1020, prevSt.a + 120) : 1320;
+      const clampedShift = Math.max(0, Math.min(shift, prevMaxDep - prevSt.b));
+      prevSt.b += clampedShift; prevSt.x.depart += clampedShift;
+      l.depart += clampedShift; l.arrive += clampedShift;
+      arr += clampedShift;
+    }
+
+    let dep = arr + (BASE_STAY[sid] || 60);
+    if (sid === 'S01') dep = Math.min(dep, 1020);
+    if (sid === 'S02' && depMin <= sunSet - 20 && dep < sunSet + 12) dep = Math.max(dep, sunSet + 15);
+    if (dep > 1340) dep = Math.max(arr + 35, 1340);
+
+    nxt.arrive = arr;
+    nxt.depart = dep;
+    d1Items.push({ type: 'leg', x: l, a: l.depart, b: l.arrive });
+    d1Items.push({ type: 'stop', x: nxt, a: arr, b: dep });
+    t = dep;
+    cur = nxt;
+  }
+
+  const n1 = byId.N1;
+  const lToN1 = makeRoadLeg('D1_' + seqNo++, cur, n1, t);
+  customLegs.push(lToN1);
+  byId[lToN1.id] = lToN1;
+  buildOneLeg(lToN1);
+  d1Items.push({ type: 'leg', x: lToN1, a: lToN1.depart, b: lToN1.arrive });
+  n1.start = Math.min(n1.end - 60, lToN1.arrive);
+
+  const spliceChain = (ch) => {
+    const n1Idx = ch.findIndex((it) => it.type === 'night' && it.x.id === 'N1');
+    if (n1Idx < 0) return ch;
+    const tail = ch.slice(n1Idx);
+    tail[0].a = n1.start;
+    const res = [...d1Items, ...tail];
+    delete res._liveSet;
+    return res;
+  };
+  chains.main = spliceChain(chains.main);
+  chains.alt = spliceChain(chains.alt);
+
+  // Renumber stops sequentially (01..N) matching active Day-1 order
+  let noSeq = 1;
+  for (const it of chains.main) {
+    if (it.type === 'stop' && it.x.kind === 'stop') it.x.no = pad(noSeq++);
+  }
+  const n7 = byId.S07 && byId.S07.no ? (+byId.S07.no + 1) : 8;
+  if (byId.S08a) byId.S08a.no = n7 + 'a';
+  if (byId.S08b) byId.S08b.no = n7 + 'b';
+
+  const origSeq = 'S14,S01,S02,S03';
+  const curSeq = best.seq.join(',');
+  const skipped = D1_POOL.filter((id) => !best.seq.includes(id));
+  const changed = curSeq !== origSeq || skipped.length > 0;
+  const zhNames = best.seq.map((id) => (byId[id].card_title_zh || byId[id].name_zh).split('（')[0]);
+  const enNames = best.seq.map((id) => byId[id].card_title_en || byId[id].name_en);
+  const skipNoteZh = skipped.includes('S01') ? (isMon ? '（避开周一闭馆的非遗馆）' : '（避开将闭馆的非遗馆）') : skipped.includes('S02') ? '（已过日落改逛夜景）' : '';
+  const skipNoteEn = skipped.includes('S01') ? ' (skips closed heritage hall)' : skipped.includes('S02') ? ' (past sunset, night focus)' : '';
+  return {
+    changed,
+    seq: best.seq,
+    skipped,
+    zh: `已按 ${hhmm(depMin)} 出发规划首日最优路线${skipNoteZh}：${zhNames.join(' → ')}`,
+    en: `Day 1 optimized for ${hhmm(depMin)}${skipNoteEn}: ${enNames.join(' → ')}`,
+  };
+}
+
 function buildCustomChain(dayLists, presetName) {
   if (typeof clearPreview === 'function') clearPreview();
   while (customLegs.length) {
@@ -220,10 +416,27 @@ function selectPreset(name) {
     state.skipped.clear();
     for (const s of [...stops, ...altStops]) { byId[s.id] = s; if (mkEls[s.id]) mkEls[s.id].s = s; }
     posCache = null; camKeyPrev = '';
-    setBranch(name === 'windy' ? 'alt' : 'main');
+    state.branch = name === 'windy' ? 'alt' : 'main';
+    if (typeof applyDeparture === 'function' && (state.depTime !== '14:00' || (M.weekday_by_day && M.weekday_by_day[0] === 1))) {
+      applyDeparture(state.depDate, state.depTime, { keepT: false, silent: true });
+      drawTimeline(); renderTop();
+      if (typeof renderMapbar === 'function') renderMapbar();
+    } else {
+      SEGS = segsOf(); UTOT = SEGS.reduce((s, g) => s + g.w, 0);
+      drawTimeline(); lastDrawerKey = ''; camKeyPrev = ''; renderTop();
+      if (typeof renderMapbar === 'function') renderMapbar();
+      if (typeof renderLaunchDock === 'function') renderLaunchDock();
+    }
     setT(START);
     tweenCam(fitAll(), 650);
-    showMapToast(name === 'windy' ? tx(['已切换至岸上吃货线（零渡船风险）', 'Switched to Shoreline Food Route']) : tx(['已切换至经典山海 48 小时主线', 'Switched to Classic Bay 48h Route']));
+    const B = typeof computeBudget === 'function' ? computeBudget() : { lean: M.tiers.lean };
+    const lean = B.lean.total;
+    const diff = lean - M.tiers.lean.total;
+    const deltaZh = diff === 0 ? '持平' : (diff < 0 ? '省 ¥' + Math.abs(diff) : '增 ¥' + diff);
+    const deltaEn = diff === 0 ? 'same' : (diff < 0 ? 'save ¥' + Math.abs(diff) : '+¥' + diff);
+    showMapToast(name === 'windy'
+      ? tx([`岸上吃货：少去出海渔排，改逛新村岸上夜市与海鲜摊（不受风浪停航影响）· 人均 ¥${money(lean)}（较经典${deltaZh}）`, `Shoreline Food: skips offshore rafts for Xincun night market (wind-proof) · ¥${money(lean)}/pp (${deltaEn})`])
+      : tx([`经典山海：12 站全线（分界洲岛 + 疍家渔排 + 猴岛索道）· 轻装人均 ¥${money(lean)}`, `Classic Bay: full 12 stops (Fenjiezhou + Tanka rafts + Monkey Is.) · Lean ¥${money(lean)}/pp`]));
     return;
   }
   if (name === 'lighthouse') {
@@ -232,7 +445,12 @@ function selectPreset(name) {
     buildCustomChain(LIGHTHOUSE_DAY_STOPS, 'lighthouse');
     setT(START);
     tweenCam(fitAll(), 650);
-    showMapToast(tx(['已按真实路网生成「灯塔看海慢游线」（清水湾灯塔 + 龙头岭 + 香水湾 + 渔排）', 'Built Lighthouse Coast Route along real OSM roads']));
+    const B = typeof computeBudget === 'function' ? computeBudget() : { lean: M.tiers.lean };
+    const lean = B.lean.total;
+    const diff = lean - M.tiers.lean.total;
+    const deltaZh = diff === 0 ? '持平' : (diff < 0 ? '省 ¥' + Math.abs(diff) : '增 ¥' + diff);
+    const deltaEn = diff === 0 ? 'same' : (diff < 0 ? 'save ¥' + Math.abs(diff) : '+¥' + diff);
+    showMapToast(tx([`灯塔慢游：少去分界洲/猴岛，多看清水湾自由灯塔 + 龙头岭 + 香水湾 · 人均 ¥${money(lean)}（较经典${deltaZh}）`, `Lighthouse Coast: trades islands for Clearwater Lighthouse, Longtouling & Xiangshui Bay · ¥${money(lean)}/pp (${deltaEn})`]));
   }
 }
 

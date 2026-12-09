@@ -12,6 +12,7 @@ function passSheet() {
     <div class="opt"><span>${tx(['海图底色', 'Chart tone'])}</span><div class="seg2">${seg('tone', [['salt', '海盐白', 'Salt'], ['sunset', '落日赭', 'Sunset'], ['night', '夜航蓝', 'Night']])}</div></div>
     <div class="opt"><span>${tx(['票面预算', 'Budget tier'])}</span><div class="seg2">${seg('tier', [['lean', `轻装 ¥${money(B.lean.total)}`, `Lean ¥${money(B.lean.total)}`], ['comfort', `舒适 ¥${money(B.comfort.total)}`, `Comfort ¥${money(B.comfort.total)}`]])}</div></div>
     <div class="row"><button class="btn pri" data-dl="front">${tx(['下载正面船票 PNG', 'Download front (PNG)'])}</button><button class="btn" data-dl="back">${tx(['下载背面·核实清单 PNG', 'Download back checklist (PNG)'])}</button></div>
+    <button class="btn" data-dl="story">📱 ${tx(['导出 9:16 竖版分享卡（小红书/IG）', 'Export 9:16 Story Card (IG/XHS)'])}</button>
     <button class="btn" data-dl="print">${tx(['打印 A4 正反折叠版', 'Print A4 double-sided'])}</button>
     <p class="basis" id="passToast" role="status"></p></div></div>`;
 }
@@ -33,12 +34,24 @@ async function doDownload(kind) {
   const toast = $('#passToast');
   try {
     if (kind === 'print') { await printPass(); return; }
-    const c = kind === 'front' ? await renderPassFront(passOpts) : await renderPassBack(passOpts);
-    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `offshore48-pass-${kind}.png`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast.textContent = kind === 'front' ? tx(['船票已存到本地。断网也能看，揣好出发。', 'Boarding pass saved. Works offline, ready to go.']) : tx([`${R.verify_checklist.length} 项核实清单已存图，出发前逐项打勾。`, `${R.verify_checklist.length}-item checklist saved. Tick them off before you leave.`]);
+    const c = kind === 'front'
+      ? await renderPassFront(passOpts)
+      : kind === 'story' && typeof renderShareCard916 === 'function'
+        ? await renderShareCard916(passOpts)
+        : await renderPassBack(passOpts);
+    const dataUrl = c.toDataURL('image/png');
+    const filename = kind === 'story' ? 'offshore48-story-9x16.png' : `offshore48-pass-${kind}.png`;
+    if (typeof saveOrShowPng === 'function') {
+      saveOrShowPng(dataUrl, filename, kind === 'story' ? '长按上方 9:16 分享卡即可保存发布' : '长按上方船票图即可保存到手机相册', 'Long-press image above to save');
+    } else {
+      const a = document.createElement('a');
+      a.href = dataUrl; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    }
+    toast.textContent = kind === 'front'
+      ? tx(['船票已备好。断网也能看，揣好出发。', 'Boarding pass ready. Works offline, ready to go.'])
+      : kind === 'story'
+        ? tx(['9:16 竖版分享卡已生成，可直接发小红书 / IG Story。', '9:16 vertical story card ready for sharing.'])
+        : tx([`${R.verify_checklist.length} 项核实清单已备好，出发前逐项打勾。`, `${R.verify_checklist.length}-item checklist ready. Tick them off before you leave.`]);
   } catch (err) { toast.textContent = String(err); }
 }
 // A4: both faces as images in a print-only container, one per page (browsers print canvases, not the live map)

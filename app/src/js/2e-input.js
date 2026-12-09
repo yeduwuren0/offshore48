@@ -43,7 +43,7 @@ function bindMap() {
       const decay = Math.pow(0.915, dt / 16);
       vx *= decay; vy *= decay;
       if (Math.hypot(vx, vy) < 0.025 || drag || pinch) { _inertiaRaf = 0; return; }
-      const tiltY = state.tilt ? 1 / 0.72 : 1;
+      const tiltY = state.tilt ? 1 / 0.88 : 1;
       setCam({ cx: cam.cx - (vx * dt) / cam.s, cy: cam.cy - (vy * dt * tiltY) / cam.s });
       _inertiaRaf = requestAnimationFrame(step);
     };
@@ -101,7 +101,7 @@ function bindMap() {
     drag.lx = e.clientX; drag.ly = e.clientY; drag.t = now;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; wrap.classList.add('dragging'); state.follow = false; touch(); }
-    const tiltY = state.tilt ? 1 / 0.72 : 1;
+    const tiltY = state.tilt ? 1 / 0.88 : 1;
     schedulePanCam({ cx: drag.cx - dx / cam.s, cy: drag.cy - (dy * tiltY) / cam.s });
   });
   const end = (e) => {
@@ -122,11 +122,11 @@ function bindMap() {
   wrap.addEventListener('pointerup', end);
   wrap.addEventListener('pointercancel', end);
   wrap.addEventListener('wheel', (e) => {
-    if (e.target.closest('#sheet,#deppop,#ferrydock,#delaypop')) return;
+    if (e.target.closest('#sheet,#deppop,#ferrydock,#delaypop,#launch,#explorepop,#storyfork,#stampbar,#mapbar,#toolrail,#cruisehud')) return;
     e.preventDefault();
     const r = wrap.getBoundingClientRect();
-    const ax = e.clientX - r.left, ay = e.clientY - r.top;
-    const f = Math.exp(-clamp(e.deltaY, -140, 140) * 0.0018);
+    const [ax, ay] = (state.tilt && typeof clientToSvgXY === 'function') ? clientToSvgXY(e) : [e.clientX - r.left, e.clientY - r.top];
+    const f = Math.exp(-clamp(e.deltaY, -140, 140) * 0.0022);
     state.follow = false;
     if (typeof _reduceMotion !== 'undefined' && _reduceMotion) { zoomAt(f, ax, ay); return; }
     const [minS, maxS] = camZoomLimits();
@@ -136,5 +136,5 @@ function bindMap() {
   }, { passive: false });
   $('#zIn').onclick = () => zoomAnimate(1.5, W / 2, H / 2, 220);
   $('#zOut').onclick = () => zoomAnimate(1 / 1.5, W / 2, H / 2, 220);
-  $('#zFit').onclick = () => { state.follow = false; tweenCam(fitAll(), 420); };
+  $('#zFit').onclick = () => { state.follow = false; state.scrollDay = null; document.querySelectorAll('#drawer .day[data-day]').forEach((elD) => elD.classList.remove('active-day')); if (typeof requestOverlay === 'function') requestOverlay(); tweenCam(fitAll(), 420); };
 }

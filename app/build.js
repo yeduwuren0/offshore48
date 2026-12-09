@@ -20,6 +20,11 @@ const EXTRA_IDS = new Set([
   'lian-seagrass-reserve', 'lian-night-market', 'lingshui-museum',
   'gangmenling-park', 'dan-art-museum', 'diaoluoshan', 'daidai-island',
   'tufu-bay', 'chiling-sunset-village',
+  'fengguo-waterfall', 'shuangfan-ocean-sports', 'awen-surf-club', 'chengnan-startup-market',
+  'anma-suanfen', 'zhengzong-suanfen-wang', 'laowen-goose', 'yunshang-niuling-coffee',
+  'dongdongyuan-studio', 'xincun-night-market', 'danjia-yuyue',
+  'lingshui-railway-station', 'xincun-mangrove-wetland-park', 'clearwater-bay-maritime-art-center',
+  'lian-haifeng-town-shops', 'xincun-ebike-rental-charging', 'lingshui-people-hospital',
 ]);
 const extraPois = (Array.isArray(poisRaw) ? poisRaw : []).filter((p) => EXTRA_IDS.has(p.id) && p.wgs84 && p.wgs84.lng).map((p) => ({
   id: p.id, name_zh: p.name_zh, name_en: p.name_en, category: p.category, address_zh: p.address_zh || '',
@@ -137,11 +142,13 @@ const fonts = [
 const fontCss = fonts.map(([fam, file, style, weight]) =>
   `@font-face{font-family:"${fam}";src:url(data:font/woff2;base64,${b64(file)}) format("woff2");font-style:${style};font-weight:${weight};font-display:block}`).join('\n');
 
+const { encodeQr } = require('./tools/qr_gen');
+const passQr = encodeQr('https://yeduwuren0.github.io/offshore48/');
 const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const out = src.html
   .replace('/*@FONTS*/', () => fontCss)
   .replace('/*@CSS*/', () => src.css)
-  .replace('/*@DATA*/', () => `window.ROUTE=${safe(route)};window.GEO=${safe(geo)};window.POIS=${safe(extraPois)};window.BASEMAPS=${safe(bmData)};`)
+  .replace('/*@DATA*/', () => `window.ROUTE=${safe(route)};window.GEO=${safe(geo)};window.POIS=${safe(extraPois)};window.BASEMAPS=${safe(bmData)};window.PASS_QR=${safe(passQr)};`)
   .replace('/*@JS*/', () => src.js);
 fs.mkdirSync(path.join(APP, 'dist'), { recursive: true });
 const dest = path.join(APP, 'dist/index.html');

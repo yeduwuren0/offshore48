@@ -165,41 +165,4 @@ function drawAtmo() {
   }
 }
 
-function bindCompass() {
-  const box = $('#compass');
-  if (!box) return;
-  let drag = null;
-  const center = () => { const s = box.querySelector('svg'), r = s.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  const ang = (e, c) => (Math.atan2(e.clientY - c[1], e.clientX - c[0]) * 180) / Math.PI;
-  box.addEventListener('pointerdown', (e) => {
-    const svgEl = e.target.closest('svg');
-    if (!svgEl) return;
-    e.preventDefault(); e.stopPropagation();
-    touch(); stopTimeAnim();
-    if (typeof cruiseStop === 'function') cruiseStop();
-    const c = center();
-    drag = { id: e.pointerId, c, prev: ang(e, c), tickAcc: 0 };
-    box.setPointerCapture(e.pointerId);
-    box.classList.add('scrubbing');
-  });
-  box.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const a = ang(e, drag.c);
-    let da = a - drag.prev;
-    if (da > 180) da -= 360;
-    if (da < -180) da += 360;
-    drag.prev = a;
-    drag.tickAcc += Math.abs(da);
-    if (drag.tickAcc >= 8) { drag.tickAcc = 0; if (typeof sndTick === 'function') sndTick(); }
-    setT(state.t + da * 2);
-  });
-  const end = (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    drag = null;
-    box.classList.remove('scrubbing');
-    if (state.follow) tweenCam(focusCam(focusItem().id), 500);
-  };
-  box.addEventListener('pointerup', end);
-  box.addEventListener('pointercancel', end);
-  box.title = tx(['拖动太阳拨动时刻', 'Drag the sun to scrub time']);
-}
+function bindCompass() {}

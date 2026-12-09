@@ -263,8 +263,12 @@ function bindCruise() {
   }, true);
   window.addEventListener('wheel', (e) => {
     if (!CRUISE.on) return;
-    if (e.target && e.target.closest && e.target.closest('#sheet,#drawer')) return;
-    if (state.navFollow) { state.navFollow = false; renderCruiseHud(true); }
+    if (e.target && e.target.closest && e.target.closest('#sheet,#drawer,#launch,#deppop,#ferrydock,#delaypop,#explorepop,#storyfork,#mapbar,#toolrail,#cruisehud')) return;
+    if (state.navFollow) {
+      state.navFollow = false;
+      renderCruiseHud(true);
+      if (typeof showMapToast === 'function') showMapToast(tx(['已切为自由缩放，点上方「自由」可恢复跟随', 'Free zoom active — tap Follow above to resume']));
+    }
   }, { capture: true, passive: true });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'p' || e.key === 'P') { if (state.sheet) return; e.preventDefault(); cruiseToggle(); return; }

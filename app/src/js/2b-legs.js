@@ -85,7 +85,7 @@ function wavePts(a, b) {
 function legProgress(l, t) { return t >= l.arrive ? 1 : t <= l.depart ? 0 : (t - l.depart) / (l.arrive - l.depart); }
 // day focus: legs of other days fade, legs of the current branch stay
 function drawLegs(pos, relayout, fastTransform, xform) {
-  const cur = itemAt(state.t), curDay = dayOf(state.t);
+  const cur = itemAt(state.t), curDay = (state.tab === 'log' && state.scrollDay != null) ? state.scrollDay : dayOf(state.t);
   const ch = chain();
   if (!ch._liveSet) {
     const s = new Set();

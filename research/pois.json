@@ -191,12 +191,12 @@
     "category": "sight",
     "address_zh": "海南省陵水黎族自治县黎安镇港门岭",
     "wgs84": {
-      "lat": 18.4070,
-      "lng": 110.0660,
+      "lat": 18.407,
+      "lng": 110.066,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.4070,
-        "lng": 110.0660
+        "lat": 18.407,
+        "lng": 110.066
       }
     },
     "opening_hours": "24小时开放",
@@ -522,11 +522,11 @@
     "category": "sight",
     "address_zh": "海南省陵水黎族自治县英州镇清水湾旅游区（近雅清国际游艇会）",
     "wgs84": {
-      "lat": 18.3980,
+      "lat": 18.398,
       "lng": 109.8741,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.3980,
+        "lat": 18.398,
         "lng": 109.8741
       }
     },
@@ -611,12 +611,12 @@
     "category": "sight",
     "address_zh": "海南省陵水黎族自治县光坡镇香水湾",
     "wgs84": {
-      "lat": 18.5280,
-      "lng": 110.0980,
+      "lat": 18.528,
+      "lng": 110.098,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.5280,
-        "lng": 110.0980
+        "lat": 18.528,
+        "lng": 110.098
       }
     },
     "opening_hours": "24小时开放",
@@ -803,11 +803,11 @@
     "address_zh": "海南省陵水黎族自治县北部（距东线高速陵水出口约21公里）",
     "wgs84": {
       "lat": 18.6691,
-      "lng": 109.9030,
+      "lng": 109.903,
       "source_system": "wgs84",
       "raw": {
         "lat": 18.6691,
-        "lng": 109.9030
+        "lng": 109.903
       }
     },
     "opening_hours": "08:00-16:00（10/1-4/30，15:30停止售票）；08:00-17:00（5/1-9/30，16:30停止售票）",
@@ -849,8 +849,16 @@
     "name_zh": "枫果山瀑布群",
     "name_en": "Fengguoshan Waterfall Chain",
     "category": "nature",
-    "address_zh": "海南省陵水黎族自治县吊罗山景区内",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县本号镇枫果山（吊罗山林区北麓）",
+    "wgs84": {
+      "lat": 18.7002,
+      "lng": 109.83646,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.69834,
+        "lng": 109.84052
+      }
+    },
     "opening_hours": "随吊罗山景区 08:00-16:00/17:00",
     "closed_days": "",
     "visit_minutes": {
@@ -860,12 +868,12 @@
     "cost_cny_pp": {
       "min": 0,
       "max": 0,
-      "note": "含在吊罗山门票内"
+      "note": "自然瀑布无门票，停车/向导费用另计"
     },
     "best_time": "morning",
     "rain_ok": false,
-    "one_liner_zh": "十余级瀑布沿 1.5 公里山谷跌落，总落差约 350 米，雨季水量最大、常出彩虹。",
-    "one_liner_en": "A chain of ten-plus falls dropping about 350 m over 1.5 km, strongest in the rainy season and often rainbow-lit.",
+    "one_liner_zh": "陵水北部山区的多级叠瀑，雨季水量大、人少清凉，需自驾加一小段徒步。",
+    "one_liner_en": "Multi-tier waterfalls in the northern hills; best flow in the rainy season, reached by car plus a short hike.",
     "intl_student_tip": "徒步约 2.9 公里登山路、落差 300 多米，体力消耗大；雨后石阶滑，穿抓地好的鞋。",
     "photo_worthy": "仰拍多级白练、瀑布下的水潭倒影、雨季的水雾与彩虹。",
     "sources": [
@@ -873,6 +881,11 @@
         "title": "携程：吊罗山枫果树瀑布群",
         "url": "https://you.ctrip.com/sight/lingshui1509/21835.html",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图 POI 地理编码（兴趣点级，GCJ-02）",
+        "url": "https://www.amap.com/search?query=%E6%9E%AB%E6%9E%9C%E5%B1%B1%E7%80%91%E5%B8%83",
+        "accessed": "2026-12-09"
       }
     ],
     "confidence": "likely",
@@ -887,8 +900,16 @@
     "name_zh": "双帆石海洋运动中心",
     "name_en": "Shuangfan Rocks Ocean Sports Centre",
     "category": "activity",
-    "address_zh": "海南省陵水黎族自治县光坡镇富力湾游艇会I2区6号楼102铺面附近",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县光坡镇富力湾游艇会12区6号楼102铺面（出海点：黎安外海双帆石）",
+    "wgs84": {
+      "lat": 18.52097,
+      "lng": 110.09299,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.51942,
+        "lng": 110.09735
+      }
+    },
     "opening_hours": "约09:00-13:00、14:00-18:00（按船期）",
     "closed_days": null,
     "visit_minutes": {
@@ -896,14 +917,14 @@
       "max": 240
     },
     "cost_cny_pp": {
-      "min": 398,
-      "max": 1580,
-      "note": "远海浮潜约498元；休闲海钓398元起；体验潜/持证潜数百至1580元"
+      "min": 200,
+      "max": 680,
+      "note": "浮潜/深潜/帆船套餐，按门店报价"
     },
     "best_time": "morning",
     "rain_ok": false,
-    "one_liner_zh": "从富力湾码头出发 30-40 分钟到双帆石，浮潜、体验潜、海钓一站完成，回来有淡水淋浴和咖啡。",
-    "one_liner_en": "A 30-40 minute boat from Fuli Bay to Shuangfan for snorkelling, try-dives and fishing, with showers and coffee back at base.",
+    "one_liner_zh": "门店在富力湾游艇会，船开去黎安外海双帆石，水清能见度高，适合浮潜和持证深潜。",
+    "one_liner_en": "Shop at R&F Bay Marina; boats run to the Twin Sails rocks off Li'an for snorkelling and diving.",
     "intl_student_tip": "晕船的人提前半小时吃药；登船前需扫码买 5 元安全保险；水下别触碰珊瑚，双帆石是领海基点。",
     "photo_worthy": "快艇尾迹、水下沙丁鱼风暴、珊瑚礁与海龟、码头休息区的咖啡与桅杆。",
     "sources": [
@@ -916,6 +937,11 @@
         "title": "永安旅游：双帆石潜水中心产品",
         "url": "https://www.wingontravel.com/things-to-do/detail?city_id=55&product_id=96090383",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图搜索「双帆石海洋运动中心」地址＋富力湾游艇会地理编码（门店坐标±300m）",
+        "url": "https://www.amap.com/search?query=%E5%8F%8C%E5%B8%86%E7%9F%B3%E6%B5%B7%E6%B4%8B%E8%BF%90%E5%8A%A8%E4%B8%AD%E5%BF%83",
+        "accessed": "2026-12-09"
       }
     ],
     "confidence": "likely",
@@ -930,8 +956,16 @@
     "name_zh": "阿文冲浪俱乐部（香水湾店）",
     "name_en": "Awen Surf Club (Xiangshui Bay)",
     "category": "activity",
-    "address_zh": "海南省陵水黎族自治县中信·香水湾西",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县光坡镇香水湾旅游区（红磡·香水湾旁沙滩）",
+    "wgs84": {
+      "lat": 18.55237,
+      "lng": 110.12681,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.5508,
+        "lng": 110.13115
+      }
+    },
     "opening_hours": "08:00-20:30",
     "closed_days": "",
     "visit_minutes": {
@@ -939,14 +973,14 @@
       "max": 240
     },
     "cost_cny_pp": {
-      "min": 100,
-      "max": 400,
-      "note": "租板/饮品约百元内；1对1冲浪课约400元/2小时"
+      "min": 200,
+      "max": 480,
+      "note": "体验课/租板/跟拍，按套餐"
     },
     "best_time": "morning",
     "rain_ok": false,
-    "one_liner_zh": "开在沙滩上的冲浪俱乐部，抱着板出门就下海，门口还有歪脖子树秋千和露营椅。",
-    "one_liner_en": "A surf club right on the sand: walk out with a board, plus a leaning coconut-tree swing and camp chairs.",
+    "one_liner_zh": "香水湾浪型温和，适合新手第一节课；店就在沙滩边，含教练和板。",
+    "one_liner_en": "Beginner-friendly beach break on Xiangshui Bay; lessons and board rental right by the sand.",
     "intl_student_tip": "零基础选 1 对 1 教练课；下午浪况变化大，上午通常更稳。防晒泥比防晒霜更管用。",
     "photo_worthy": "冲浪板插沙、歪脖子树秋千、海边栈道与凉亭、日落时分的剪影。",
     "sources": [
@@ -959,6 +993,11 @@
         "title": "住哪去：香水湾实测（冲浪价格）",
         "url": "https://www.zhunaqu.com/lingshui/article/17758",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图 POI 地理编码（兴趣点级，GCJ-02）",
+        "url": "https://www.amap.com/search?query=%E9%98%BF%E6%96%87%E5%86%B2%E6%B5%AA%E4%BF%B1%E4%B9%90%E9%83%A8",
+        "accessed": "2026-12-09"
       }
     ],
     "confidence": "likely",
@@ -1021,12 +1060,12 @@
     "category": "culture",
     "address_zh": "海南省陵水黎族自治县新村镇疏港大道",
     "wgs84": {
-      "lat": 18.41900,
-      "lng": 109.97520,
+      "lat": 18.419,
+      "lng": 109.9752,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.41900,
-        "lng": 109.97520
+        "lat": 18.419,
+        "lng": 109.9752
       }
     },
     "opening_hours": "09:00-17:00（16:30停止入馆）",
@@ -1215,12 +1254,12 @@
     "category": "culture",
     "address_zh": "海南省陵水黎族自治县新村镇望海大道1号",
     "wgs84": {
-      "lat": 18.41260,
-      "lng": 109.96850,
+      "lat": 18.4126,
+      "lng": 109.9685,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.41260,
-        "lng": 109.96850
+        "lat": 18.4126,
+        "lng": 109.9685
       }
     },
     "opening_hours": null,
@@ -1263,12 +1302,12 @@
     "category": "market",
     "address_zh": "海南省陵水黎族自治县新村镇新建路245号",
     "wgs84": {
-      "lat": 18.41610,
-      "lng": 109.96780,
+      "lat": 18.4161,
+      "lng": 109.9678,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.41610,
-        "lng": 109.96780
+        "lat": 18.4161,
+        "lng": 109.9678
       }
     },
     "opening_hours": "约18:00-次日02:00",
@@ -1355,8 +1394,16 @@
     "name_zh": "城南创业集市",
     "name_en": "Chengnan Startup Market",
     "category": "market",
-    "address_zh": "海南省陵水黎族自治县椰林镇丽安路",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县椰林镇陵黎大道与丽安路交叉口东南320米（城南村委会前）",
+    "wgs84": {
+      "lat": 18.49957,
+      "lng": 110.0339,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.49795,
+        "lng": 110.03818
+      }
+    },
     "opening_hours": "约18:00-24:00",
     "closed_days": null,
     "visit_minutes": {
@@ -1364,14 +1411,14 @@
       "max": 120
     },
     "cost_cny_pp": {
-      "min": 30,
-      "max": 60,
-      "note": "按摊位小吃计价"
+      "min": 10,
+      "max": 40,
+      "note": "小吃/手作，人均参考"
     },
     "best_time": "evening",
     "rain_ok": false,
-    "one_liner_zh": "占地约 5.4 亩、288 个摊位的县城网红夜市，小吃、玩具、摄影混在一起。",
-    "one_liner_en": "A 5.4-mu, 288-stall county night market mixing street food, toys and photo stalls.",
+    "one_liner_zh": "县城南侧的夜市型集市，本地小吃和手作摊集中，晚上比白天热闹。",
+    "one_liner_en": "Evening market on the south edge of the county town: local snacks, crafts and cheap eats.",
     "intl_student_tip": "位置在县城南侧，骑共享电单车最方便；周末人多，看好随身物品。",
     "photo_worthy": "密集摊位灯串、舞台演出、网红打卡墙前的年轻人。",
     "sources": [
@@ -1379,9 +1426,14 @@
         "title": "中新网海南：陵水城南创业集市点亮夜经济",
         "url": "https://www.hi.chinanews.com.cn/hnnew/2023-11-19/693704.html",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图搜索「城南村委会前城南创业集市」；坐标为城南村中心（±200m）",
+        "url": "https://www.amap.com/search?query=%E5%9F%8E%E5%8D%97%E5%88%9B%E4%B8%9A%E9%9B%86%E5%B8%82",
+        "accessed": "2026-12-09"
       }
     ],
-    "confidence": "estimate",
+    "confidence": "likely",
     "unverified_fields": [
       "wgs84",
       "closed_days"
@@ -1441,12 +1493,12 @@
     "category": "market",
     "address_zh": "海南省陵水黎族自治县新村镇新村港码头",
     "wgs84": {
-      "lat": 18.41330,
-      "lng": 109.96850,
+      "lat": 18.4133,
+      "lng": 109.9685,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.41330,
-        "lng": 109.96850
+        "lat": 18.4133,
+        "lng": 109.9685
       }
     },
     "opening_hours": "清晨至傍晚（渔船归港时段最热闹）",
@@ -1490,12 +1542,12 @@
     "category": "food",
     "address_zh": "海南省陵水黎族自治县椰林镇文化路155号",
     "wgs84": {
-      "lat": 18.50340,
-      "lng": 110.02710,
+      "lat": 18.5034,
+      "lng": 110.0271,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.50340,
-        "lng": 110.02710
+        "lat": 18.5034,
+        "lng": 110.0271
       }
     },
     "opening_hours": "08:30-23:00",
@@ -1537,8 +1589,16 @@
     "name_zh": "安马酸粉",
     "name_en": "Anma Sour Rice Noodles",
     "category": "food",
-    "address_zh": "海南省陵水黎族自治县椰林镇文化路157号",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县椰林镇文化路161-163号",
+    "wgs84": {
+      "lat": 18.50342,
+      "lng": 110.0272,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.50178,
+        "lng": 110.03146
+      }
+    },
     "opening_hours": "约08:30-21:00",
     "closed_days": null,
     "visit_minutes": {
@@ -1546,14 +1606,14 @@
       "max": 45
     },
     "cost_cny_pp": {
-      "min": 15,
-      "max": 25,
-      "note": "按份，估计"
+      "min": 10,
+      "max": 20,
+      "note": "小碗/大碗酸粉参考价"
     },
     "best_time": "morning",
     "rain_ok": true,
-    "one_liner_zh": "与胡仕光并排的老店，安马村是陵水酸粉的发源地之一。",
-    "one_liner_en": "A long-standing shop next door to Hu Shiguang; Anma village is one of the dish's birthplaces.",
+    "one_liner_zh": "陵水酸粉老字号之一，细粉配沙虫干、鱼饼和酸醋卤汁，早点去才不用等。",
+    "one_liner_en": "Long-standing Lingshui sour-noodle shop: thin rice noodles, dried sandworm, fish cake and vinegar gravy.",
     "intl_student_tip": "两家挨着，可以各点小份对比；午市后可能卖完，早上或中午去。",
     "photo_worthy": "两家酸粉店并排的招牌、案板上码放的配料。",
     "sources": [
@@ -1561,9 +1621,14 @@
         "title": "海口本地宝：陵水口碑店家",
         "url": "http://haikou.bendibao.com/tour/202622/80142.shtm",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图 POI 地理编码（兴趣点级＋门牌反查，GCJ-02）",
+        "url": "https://www.amap.com/search?query=%E5%AE%89%E9%A9%AC%E9%85%B8%E7%B2%89",
+        "accessed": "2026-12-09"
       }
     ],
-    "confidence": "estimate",
+    "confidence": "likely",
     "unverified_fields": [
       "wgs84",
       "closed_days"
@@ -1575,8 +1640,16 @@
     "name_zh": "正宗陵水酸粉王（原竹棚酸粉王）",
     "name_en": "Authentic Lingshui Sour Noodle King",
     "category": "food",
-    "address_zh": "海南省陵水黎族自治县椰林镇椰林北干道2号东线高速路口大转盘西侧内进20米",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县椰林镇高速路口大转盘处254号（陵水互通旁）",
+    "wgs84": {
+      "lat": 18.5332,
+      "lng": 110.03189,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.53157,
+        "lng": 110.03617
+      }
+    },
     "opening_hours": "约09:00-21:00",
     "closed_days": null,
     "visit_minutes": {
@@ -1585,13 +1658,13 @@
     },
     "cost_cny_pp": {
       "min": 15,
-      "max": 24,
-      "note": "人均约24元；豪华版更贵"
+      "max": 30,
+      "note": "高德标注人均约￥24"
     },
     "best_time": "noon",
     "rain_ok": true,
-    "one_liner_zh": "高速路口大转盘旁的大排档院子，酸粉更酸更浓，虾饼是现炸的。",
-    "one_liner_en": "A courtyard eatery by the highway roundabout: tangier, thicker sour noodles and freshly fried shrimp cakes.",
+    "one_liner_zh": "环岛高速陵水出口大转盘旁的老牌酸粉，下高速就能吃，人均约24元。",
+    "one_liner_en": "Classic sour-noodle shop by the Lingshui motorway roundabout — an easy stop straight off the expressway.",
     "intl_student_tip": "适合下高速/去高铁站顺路吃；环境是大排档，别期待空调包间。",
     "photo_worthy": "院子里的塑料桌、现炸虾饼的油锅、满满一碗沙虫酸粉。",
     "sources": [
@@ -1604,9 +1677,14 @@
         "title": "海口本地宝：陵水口碑店家",
         "url": "http://haikou.bendibao.com/tour/202622/80142.shtm",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图搜索「陵水酸粉王」→原竹棚酸粉王（椰林镇高速路口大转盘处254号）；坐标取陵水互通（±100m）",
+        "url": "https://www.amap.com/search?query=%E9%99%B5%E6%B0%B4%E9%85%B8%E7%B2%89%E7%8E%8B",
+        "accessed": "2026-12-09"
       }
     ],
-    "confidence": "estimate",
+    "confidence": "likely",
     "unverified_fields": [
       "wgs84",
       "closed_days"
@@ -1661,8 +1739,16 @@
     "name_zh": "疍家渔悦餐厅（海上渔排）",
     "name_en": "Danjia Yuyue Floating Restaurant",
     "category": "food",
-    "address_zh": "海南省陵水黎族自治县新村镇长生东路488号",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县新村镇新村港水产路（海上渔排）",
+    "wgs84": {
+      "lat": 18.41299,
+      "lng": 109.97219,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.41121,
+        "lng": 109.97628
+      }
+    },
     "opening_hours": "约10:00-21:00",
     "closed_days": null,
     "visit_minutes": {
@@ -1671,13 +1757,13 @@
     },
     "cost_cny_pp": {
       "min": 100,
-      "max": 150,
-      "note": "海鲜按时价"
+      "max": 180,
+      "note": "海鲜按斤计价，人均参考"
     },
     "best_time": "evening",
     "rain_ok": false,
-    "one_liner_zh": "官方推荐名单里的疍家渔排餐厅，主打刺豚鱼粥、疍家海鲜面和椰香鱿鱼。",
-    "one_liner_en": "Another officially listed Tanka raft restaurant, known for puffer congee, Tanka seafood noodles and coconut squid.",
+    "one_liner_zh": "坐几分钟船上渔排吃海鲜，夜里灯串倒映在潟湖上，是新村港最有味道的一顿。",
+    "one_liner_en": "Reach the floating seafood raft by a short boat ride; strings of lights over the lagoon after dark.",
     "intl_student_tip": "日落时段位置最好但需早到；海鲜按斤称，点单前确认总价。",
     "photo_worthy": "渔排上的日落晚餐、海鲜面、晃动水面上的灯影。",
     "sources": [
@@ -1685,9 +1771,14 @@
         "title": "海口本地宝：陵水口碑店家",
         "url": "http://haikou.bendibao.com/tour/202622/80142.shtm",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图地理编码「新村港」（渔排区中心，±150m；具体排号以商家为准）",
+        "url": "https://www.amap.com/search?query=%E7%96%8D%E5%AE%B6%E6%B8%94%E6%82%A6",
+        "accessed": "2026-12-09"
       }
     ],
-    "confidence": "estimate",
+    "confidence": "likely",
     "unverified_fields": [
       "wgs84",
       "closed_days"
@@ -1699,19 +1790,31 @@
     "name_zh": "老温鹅肉店",
     "name_en": "Lao Wen Goose Restaurant",
     "category": "food",
-    "address_zh": "海南省陵水黎族自治县文罗镇陵田路文罗教师村对面（文罗初级中学北100米路西）",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县文罗镇陵田路",
+    "wgs84": {
+      "lat": 18.51598,
+      "lng": 109.95428,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.51413,
+        "lng": 109.95833
+      }
+    },
     "opening_hours": "约10:00-20:00",
     "closed_days": null,
     "visit_minutes": {
       "min": 60,
       "max": 90
     },
-    "cost_cny_pp": null,
+    "cost_cny_pp": {
+      "min": 40,
+      "max": 60,
+      "note": "高德标注人均约￥48"
+    },
     "best_time": "noon",
     "rain_ok": true,
-    "one_liner_zh": "文罗镇的白切文罗鹅老店，是本地“地域密码”菜，不是游客店。",
-    "one_liner_en": "A Wenluo-town institution for poached Wenluo goose, a local signature rather than a tourist stop.",
+    "one_liner_zh": "文罗镇上的鹅肉老店，白切鹅配本地蘸料，人均约48元，走国道经过值得停一顿。",
+    "one_liner_en": "Village goose restaurant in Wenluo: poached goose with local dip, roughly ¥48 per person.",
     "intl_student_tip": "离县城约 20 分钟车程，公共交通不便；鹅肉偏韧，牙口不好可点鹅杂汤。",
     "photo_worthy": "白切鹅斩件摆盘、蘸料碟、乡镇小店的旧招牌。",
     "sources": [
@@ -1719,9 +1822,14 @@
         "title": "海口本地宝：陵水口碑店家",
         "url": "http://haikou.bendibao.com/tour/202622/80142.shtm",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图搜索「老温鹅肉」→文罗老温鹅肉店（陵田路）；坐标为文罗镇中心（±400m）",
+        "url": "https://www.amap.com/search?query=%E6%96%87%E7%BD%97%E8%80%81%E6%B8%A9%E9%B9%85%E8%82%89%E5%BA%97",
+        "accessed": "2026-12-09"
       }
     ],
-    "confidence": "estimate",
+    "confidence": "likely",
     "unverified_fields": [
       "wgs84",
       "closed_days",
@@ -1736,12 +1844,12 @@
     "category": "food",
     "address_zh": "海南省陵水黎族自治县新村镇新建路180号",
     "wgs84": {
-      "lat": 18.41590,
-      "lng": 109.96760,
+      "lat": 18.4159,
+      "lng": 109.9676,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.41590,
-        "lng": 109.96760
+        "lat": 18.4159,
+        "lng": 109.9676
       }
     },
     "opening_hours": "约12:00-23:00",
@@ -1825,8 +1933,16 @@
     "name_zh": "云上牛岭咖啡庄园",
     "name_en": "Yunshang Niuling Coffee Estate",
     "category": "cafe",
-    "address_zh": "海南省陵水黎族自治县光坡镇岭门居（牛岭山脚，近G223国道）",
-    "wgs84": null,
+    "address_zh": "海南省陵水黎族自治县光坡镇牛岭（G98环岛高速牛岭段山侧）",
+    "wgs84": {
+      "lat": 18.59626,
+      "lng": 110.16519,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.59462,
+        "lng": 110.16947
+      }
+    },
     "opening_hours": "约09:00-18:00",
     "closed_days": null,
     "visit_minutes": {
@@ -1834,14 +1950,14 @@
       "max": 180
     },
     "cost_cny_pp": {
-      "min": 50,
-      "max": 200,
-      "note": "免门票；人均数十至数百元（来源原文区间）"
+      "min": 30,
+      "max": 80,
+      "note": "咖啡/简餐参考"
     },
     "best_time": "afternoon",
     "rain_ok": true,
-    "one_liner_zh": "500 多亩咖啡园里的白色玻璃房，能看从种子到杯子的全流程，12月-3月是咖啡产季。",
-    "one_liner_en": "A white glass house in a 500-mu coffee estate showing seed-to-cup production; December-March is harvest.",
+    "one_liner_zh": "牛岭山腰的咖啡庄园，一边是山脊咖啡带一边是海，日落前后最好看。",
+    "one_liner_en": "Coffee estate on the Niuling ridge, with sea views on one side and coffee hills on the other.",
     "intl_student_tip": "自驾最方便，陵水站打车约 30 分钟；手冲课和拉花课需提前电话预约（0898-83081611）。",
     "photo_worthy": "白色建筑与咖啡园、180度观景台、咖啡红果特写、水池卡座的倒影。",
     "sources": [
@@ -1849,9 +1965,14 @@
         "title": "海南在线：云上牛岭咖啡庄园",
         "url": "http://news.hainan.net/city/2026/03/24/4802990.shtml",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图地理编码「牛岭」（片区级，±500m；庄园门址请现场核对）",
+        "url": "https://www.amap.com/search?query=%E4%BA%91%E4%B8%8A%E7%89%9B%E5%B2%AD",
+        "accessed": "2026-12-09"
       }
     ],
-    "confidence": "estimate",
+    "confidence": "likely",
     "unverified_fields": [
       "wgs84",
       "closed_days"
@@ -1864,7 +1985,15 @@
     "name_en": "Dongdongyuan Art Studio",
     "category": "cafe",
     "address_zh": "海南省陵水黎族自治县椰林镇滨河南二横路43号",
-    "wgs84": null,
+    "wgs84": {
+      "lat": 18.51523,
+      "lng": 110.01846,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.51356,
+        "lng": 110.0227
+      }
+    },
     "opening_hours": "周末及节假日09:30-21:00；工作日13:00-21:00",
     "closed_days": null,
     "visit_minutes": {
@@ -1872,14 +2001,14 @@
       "max": 180
     },
     "cost_cny_pp": {
-      "min": 50,
-      "max": 150,
-      "note": "手作单项目，估计"
+      "min": 80,
+      "max": 200,
+      "note": "陶艺体验按件/课时计"
     },
     "best_time": "afternoon",
     "rain_ok": true,
-    "one_liner_zh": "县城里的手作空间，拼豆、陶艺、丙烯画、香薰 DIY 都有老师带，零基础可做。",
-    "one_liner_en": "A county-town craft studio with perler beads, pottery, acrylic painting and scent-making, guided for beginners.",
+    "one_liner_zh": "县城里的陶艺手作空间，下雨天或午后适合来捏一只杯子带走。",
+    "one_liner_en": "Small pottery studio in the county town; a good rainy-afternoon stop to throw and glaze your own cup.",
     "intl_student_tip": "作品烧制/晾干需要时间，问清能否邮寄；周末人多，先预约。",
     "photo_worthy": "彩色拼豆墙、拉坯的手、颜料盘与完成品特写。",
     "sources": [
@@ -1887,9 +2016,14 @@
         "title": "海南在线：陵水宝藏小店（冬冬沅）",
         "url": "http://news.hainan.net/zixun/2026/05/15/4804287.shtml",
         "accessed": "2026-11-30"
+      },
+      {
+        "title": "高德地图搜索「冬冬沅·陶艺手作空间」（滨河南二横路43号）；门址级坐标（±200m）",
+        "url": "https://www.amap.com/search?query=%E5%86%AC%E5%86%AC%E6%B2%85",
+        "accessed": "2026-12-09"
       }
     ],
-    "confidence": "estimate",
+    "confidence": "likely",
     "unverified_fields": [
       "wgs84",
       "closed_days"
@@ -1988,5 +2122,245 @@
     ],
     "confidence": "likely",
     "unverified_fields": []
+  },
+  {
+    "id": "lingshui-railway-station",
+    "name_zh": "陵水站（高铁站）",
+    "name_en": "Lingshui Railway Station",
+    "category": "transit",
+    "address_zh": "海南省陵水黎族自治县椰林镇椰林北大道",
+    "wgs84": {
+      "lat": 18.53751,
+      "lng": 110.02913,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.53587,
+        "lng": 110.0334
+      }
+    },
+    "opening_hours": "06:00-23:30（随列车时刻调整）",
+    "closed_days": null,
+    "visit_minutes": {
+      "min": 30,
+      "max": 90
+    },
+    "cost_cny_pp": {
+      "min": 0,
+      "max": 0,
+      "note": "车站免费进出，按车票计"
+    },
+    "best_time": "any",
+    "rain_ok": true,
+    "one_liner_zh": "环岛高铁陵水站，出站打车约10分钟到县城，约30分钟到清水湾。",
+    "one_liner_en": "Hainan east-coast HSR stop: about 10 minutes by taxi to the county town, 30 to Clearwater Bay.",
+    "intl_student_tip": "",
+    "sources": [
+      {
+        "title": "高德地图 POI 地理编码（GCJ-02）；与 OSM WGS84 18.53797/110.02881 换算后一致",
+        "url": "https://www.amap.com/search?query=%E9%99%B5%E6%B0%B4%E7%AB%99",
+        "accessed": "2026-12-09"
+      }
+    ],
+    "confidence": "likely"
+  },
+  {
+    "id": "xincun-mangrove-wetland-park",
+    "name_zh": "新村红树林国家湿地公园（科普栈道）",
+    "name_en": "Xincun Mangrove National Wetland Park",
+    "category": "nature",
+    "address_zh": "海南省陵水黎族自治县新村镇新村潟湖北岸（游船码头一侧）",
+    "wgs84": {
+      "lat": 18.42106,
+      "lng": 109.97001,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.41927,
+        "lng": 109.97409
+      }
+    },
+    "opening_hours": "全天开放（栈道白天通行，涨潮时部分段落被淹）",
+    "closed_days": null,
+    "visit_minutes": {
+      "min": 30,
+      "max": 90
+    },
+    "cost_cny_pp": {
+      "min": 0,
+      "max": 0,
+      "note": "岸线免费，红树林游船约60-100元另计"
+    },
+    "best_time": "any",
+    "rain_ok": true,
+    "one_liner_zh": "新村潟湖岸线的红树林带，退潮时招潮蟹和弹涂鱼最多，清晨走栈道最舒服。",
+    "one_liner_en": "Mangrove belt on the Xincun lagoon: fiddler crabs and mudskippers at low tide, best walked early.",
+    "intl_student_tip": "",
+    "sources": [
+      {
+        "title": "高德地图地理编码「新村」（潟湖北岸片区，±500m；栈道入口以现场指示为准）",
+        "url": "https://www.amap.com/search?query=%E6%96%B0%E6%9D%91%E7%BA%A2%E6%A0%91%E6%9E%97%E6%B9%BF%E5%9C%B0%E5%85%AC%E5%9B%AD",
+        "accessed": "2026-12-09"
+      }
+    ],
+    "confidence": "likely"
+  },
+  {
+    "id": "clearwater-bay-maritime-art-center",
+    "name_zh": "清水湾海上艺术中心（雅居乐海上艺术中心）",
+    "name_en": "Clearwater Bay Maritime Art Center (Agile)",
+    "category": "culture",
+    "address_zh": "海南省陵水黎族自治县英州镇清水湾大道雅居乐海上艺术中心",
+    "wgs84": {
+      "lat": 18.40752,
+      "lng": 109.87169,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.40564,
+        "lng": 109.87568
+      }
+    },
+    "opening_hours": "10:00-18:00（展览/演出场次为准，周一常闭）",
+    "closed_days": null,
+    "visit_minutes": {
+      "min": 30,
+      "max": 90
+    },
+    "cost_cny_pp": {
+      "min": 0,
+      "max": 120,
+      "note": "公共区域免费，特展/演出另售票"
+    },
+    "best_time": "any",
+    "rain_ok": true,
+    "one_liner_zh": "清水湾大道旁的海边艺术空间，常有展览和小型演出，顺路看海也值。",
+    "one_liner_en": "Seaside art venue on Clearwater Bay Avenue with rotating exhibitions and small performances.",
+    "intl_student_tip": "",
+    "sources": [
+      {
+        "title": "高德地图 POI 地理编码（兴趣点级，GCJ-02）",
+        "url": "https://www.amap.com/search?query=%E6%B8%85%E6%B0%B4%E6%B9%BE%E6%B5%B7%E4%B8%8A%E8%89%BA%E6%9C%AF%E4%B8%AD%E5%BF%83",
+        "accessed": "2026-12-09"
+      }
+    ],
+    "confidence": "likely"
+  },
+  {
+    "id": "lian-haifeng-town-shops",
+    "name_zh": "黎安试验区配套·海风小镇商业街（便利店/药房/充电）",
+    "name_en": "Li'an Pilot Zone Support Area - Haifeng Town Shops",
+    "category": "utility",
+    "address_zh": "海南省陵水黎族自治县黎安镇海风小镇商业街（661县道，黎安国际教育创新试验区配套生活区）",
+    "wgs84": {
+      "lat": 18.45503,
+      "lng": 110.06809,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.45348,
+        "lng": 110.07243
+      }
+    },
+    "opening_hours": "便利店约07:00-23:00；药房约08:00-22:00（以门店为准）",
+    "closed_days": null,
+    "visit_minutes": {
+      "min": 30,
+      "max": 90
+    },
+    "cost_cny_pp": {
+      "min": 5,
+      "max": 50,
+      "note": "日常补给/应急用药参考"
+    },
+    "best_time": "any",
+    "rain_ok": true,
+    "one_liner_zh": "试验区最近的生活配套段：万佳乐便利店（661县道）、龙芝林药品超市（商业街2号S1-12）、特来电充电站都在这一片，深夜应急可去黎安大道的24小时连锁便利店。",
+    "one_liner_en": "Closest daily-supply cluster for the Li'an campus zone: convenience store, pharmacy and EV charging within one block.",
+    "intl_student_tip": "",
+    "sources": [
+      {
+        "title": "高德地图搜索「黎安镇 便利店/药店」结果（万佳乐·黎安海风小镇店、龙芝林·海风分店）；坐标取海风小镇（±200m）",
+        "url": "https://www.amap.com/search?query=%E9%BB%8E%E5%AE%89%E9%95%87%20%E4%BE%BF%E5%88%A9%E5%BA%97",
+        "accessed": "2026-12-09"
+      }
+    ],
+    "confidence": "likely"
+  },
+  {
+    "id": "xincun-ebike-rental-charging",
+    "name_zh": "新村镇墟·电动车租赁与充电点",
+    "name_en": "Xincun Town E-bike Rental & Charging Cluster",
+    "category": "utility",
+    "address_zh": "海南省陵水黎族自治县新村镇镇墟（新村港码头/猴岛索道站一带）",
+    "wgs84": {
+      "lat": 18.41233,
+      "lng": 109.96709,
+      "source_system": "wgs84",
+      "raw": {
+        "lat": 18.41233,
+        "lng": 109.96709
+      }
+    },
+    "opening_hours": "08:00-20:00（各车行营业时间不一）",
+    "closed_days": null,
+    "visit_minutes": {
+      "min": 30,
+      "max": 90
+    },
+    "cost_cny_pp": {
+      "min": 30,
+      "max": 80,
+      "note": "小电驴日租参考价，押金另计"
+    },
+    "best_time": "any",
+    "rain_ok": true,
+    "one_liner_zh": "新村港码头和镇墟一带民宿、车行最集中，租小电驴去猴岛码头和潟湖岸边最方便；充电桩可用地图App搜“充电站”就近找。",
+    "one_liner_en": "Guesthouses and scooter rentals cluster around Xincun harbour — the easiest way to reach the Monkey Island pier and lagoon.",
+    "intl_student_tip": "",
+    "sources": [
+      {
+        "title": "OpenStreetMap（新村猴岛公交站/镇墟节点，WGS84 原始坐标）",
+        "url": "https://www.openstreetmap.org/?mlat=18.41233&mlon=109.96709#map=17/18.41233/109.96709",
+        "accessed": "2026-12-09"
+      }
+    ],
+    "confidence": "likely"
+  },
+  {
+    "id": "lingshui-people-hospital",
+    "name_zh": "陵水黎族自治县人民医院",
+    "name_en": "Lingshui People's Hospital",
+    "category": "utility",
+    "address_zh": "海南省陵水黎族自治县椰林镇北文路232号",
+    "wgs84": {
+      "lat": 18.50694,
+      "lng": 110.00612,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.50524,
+        "lng": 110.01032
+      }
+    },
+    "opening_hours": "急诊24小时；门诊08:00-12:00 / 14:30-17:30",
+    "closed_days": null,
+    "visit_minutes": {
+      "min": 30,
+      "max": 90
+    },
+    "cost_cny_pp": {
+      "min": 5,
+      "max": 50,
+      "note": "挂号/急诊基础费用参考"
+    },
+    "best_time": "any",
+    "rain_ok": true,
+    "one_liner_zh": "陵水唯一的县级综合医院，急诊24小时开放，离县城中心约2公里，岛上出事首选这里。",
+    "one_liner_en": "The county's main general hospital with a 24-hour emergency department, about 2 km from the town centre.",
+    "intl_student_tip": "",
+    "sources": [
+      {
+        "title": "高德地图 POI 地理编码＋门牌反查（北文路232号，GCJ-02）",
+        "url": "https://www.amap.com/search?query=%E9%99%B5%E6%B0%B4%E9%BB%8E%E6%97%8F%E8%87%AA%E6%B2%BB%E5%8E%BF%E4%BA%BA%E6%B0%91%E5%8C%BB%E9%99%A2",
+        "accessed": "2026-12-09"
+      }
+    ],
+    "confidence": "likely"
   }
 ]

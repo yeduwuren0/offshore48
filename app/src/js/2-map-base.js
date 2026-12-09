@@ -53,7 +53,7 @@ function focusCam(id) {
 const MAP_B0 = project(109.76, 18.72), MAP_B1 = project(110.32, 18.28);
 function camZoomLimits() {
   const minS = Math.max(W / (MAP_B1[0] - MAP_B0[0]), H / (MAP_B1[1] - MAP_B0[1]), 1.35);
-  return [minS, 24];
+  return [minS, 32];
 }
 function clampCam(c) {
   const [minS, maxS] = camZoomLimits();
@@ -92,7 +92,7 @@ function applyCam() {
   world.setAttribute('transform', `translate(${(W / 2 - cam.cx * cam.s).toFixed(2)} ${(H / 2 - cam.cy * cam.s).toFixed(2)}) scale(${cam.s.toFixed(4)})`);
   if (typeof markCvDirty === 'function') { markCvDirty(); scheduleCvSettle(); }
   if (typeof drawOverlay === 'function') drawOverlay();
-  if (typeof renderMapCanvas === 'function') renderMapCanvas(performance.now());
+  if (typeof renderMapCanvas === 'function' && !(typeof CRUISE !== 'undefined' && CRUISE.on)) renderMapCanvas(performance.now());
   if (Math.abs(cam.s - _lastScaleS) > 1e-4) { _lastScaleS = cam.s; drawScale(); }
 }
 

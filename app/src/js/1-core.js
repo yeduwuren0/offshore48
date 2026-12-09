@@ -35,7 +35,7 @@ const mobile = () => window.innerWidth <= 760;
 const stops = R.stops, legs = R.legs, nights = R.nights, altStops = R.alt_stops, altLegs = R.alt_legs;
 const byId = {};
 [...stops, ...nights, ...altStops, ...legs, ...altLegs].forEach((x) => (byId[x.id] = x));
-const state = { t: START, lang: 'bi', coord: 'wgs84', tab: 'log', sheet: null, follow: false, touched: false, branch: 'main', preset: 'classic', customChain: null, poiFilter: 'all', selectedPoi: null, navFollow: true, dock: 'peek', tier: 'lean', tilt: false, tiltYaw: -4, delay: 0, notes: false, ruler: false, sound: false, skipped: new Set(), cruiseSpeed: 1, lens: false, lensMode: 'curtain', lensSplit: 0.52, lensX: null, lensY: null, lensR: 136, stamped: new Set(), basemap: 'sat', otaMode: false, otaT: 0, tideDate: '12-18', tideMeters: 0.80, studentFlip: null, studentTries: 0, depDate: '2026-12-18', depTime: '14:00', transport: 'taxi', party: 2, cardStopId: null, rmMe: 'sunset', rmMate: 'seasick' };
+const state = { t: START, lang: 'bi', coord: 'wgs84', tab: 'log', sheet: null, follow: false, touched: false, branch: 'main', preset: 'classic', customChain: null, poiFilter: 'all', selectedPoi: null, navFollow: true, dock: 'peek', tier: 'lean', tilt: false, tiltYaw: -4, delay: 0, notes: false, ruler: false, sound: false, skipped: new Set(), cruiseSpeed: 1, lens: false, lensMode: 'curtain', lensSplit: 0.52, lensX: null, lensY: null, lensR: 136, stamped: new Set(), basemap: 'sat', otaMode: false, otaT: 0, tideDate: '12-18', tideMeters: 0.80, studentFlip: null, studentTries: 0, depDate: '2026-12-18', depTime: '14:00', transport: 'taxi', party: 2, cardStopId: null, rmMe: 'sunset', rmMate: 'seasick', userLoc: null, scrollDay: null };
 const TRANSPORT_MODES = {
   taxi:  { zh: '网约车',   en: 'Ride-hail',  shortZh: '打车', shortEn: 'Cab' },
   car:   { zh: '自驾租车', en: 'Rental car', shortZh: '自驾', shortEn: 'Car' },
@@ -44,8 +44,8 @@ const TRANSPORT_MODES = {
 };
 // snapshot baseline timetable & transport/lodging specs for deterministic re-anchoring
 const _ORIG_TIMING = {
-  stops: stops.map((s) => ({ id: s.id, arrive: s.arrive, depart: s.depart })),
-  altStops: altStops.map((s) => ({ id: s.id, arrive: s.arrive, depart: s.depart })),
+  stops: stops.map((s) => ({ id: s.id, no: s.no, arrive: s.arrive, depart: s.depart })),
+  altStops: altStops.map((s) => ({ id: s.id, no: s.no, arrive: s.arrive, depart: s.depart })),
   legs: legs.map((l) => ({ id: l.id, arrive: l.arrive, depart: l.depart, mode: l.mode, mode_zh: l.mode_zh, mode_en: l.mode_en, planned_min: l.planned_min, cost: { ...l.cost }, note_zh: l.note_zh, note_en: l.note_en })),
   altLegs: altLegs.map((l) => ({ id: l.id, arrive: l.arrive, depart: l.depart, mode: l.mode, mode_zh: l.mode_zh, mode_en: l.mode_en, planned_min: l.planned_min, cost: { ...l.cost }, note_zh: l.note_zh, note_en: l.note_en })),
   nights: nights.map((n) => ({ id: n.id, start: n.start, end: n.end, cost: { ...n.cost } })),
@@ -79,10 +79,7 @@ function itemAt(t) {
   return ch[ch.length - 1];
 }
 const numbered = (s) => s.kind === 'stop' || s.kind === 'origin' || s.kind === 'end';
-const mapStops = () => {
-  if (state.customChain) return state.customChain.filter((c) => c.type === 'stop' || c.type === 'gate').map((c) => c.x).filter((s) => s.kind !== 'end');
-  return [...stops, ...(state.branch === 'alt' ? altStops : [])].filter((s) => s.kind !== 'end');
-};
+const mapStops = () => chain().filter((c) => c.type === 'stop' || c.type === 'gate').map((c) => c.x).filter((s) => s.kind !== 'end');
 const stopNo = (s) => (s.no == null ? '' : s.no);
 const legInto = (id) => {
   const ch = chain();
@@ -117,7 +114,7 @@ function stopStatus(s, t) {
   if (!open) return { kind: 'closed', open: false, est, next: nextEdge(h, t, true) };
   if (h.last_entry != null && tod(t) > h.last_entry) return { kind: 'lastEntry', open: false, est, until: nextEdge(h, t, false) };
   const close = nextEdge(h, t, false);
-  const left = close == null ? null : close - t;
+  const left = close == null ? null : Math.max(1, Math.round(close - t));
   const sub = h.sub && !openAt({ intervals: h.sub.intervals, closed_weekdays: [] }, t) ? h.sub : null;
   return { kind: est ? 'expected' : 'open', open: true, est, closeIn: left, soon: left != null && left <= 60, closeAt: close, sub };
 }
@@ -327,6 +324,7 @@ function applyDeparture(dateStr, timeStr, opts) {
   const tm = /^(\d{1,2}):(\d{2})$/.exec(String(timeStr || '').trim());
   const depMin = tm ? clamp(+tm[1] * 60 + +tm[2], 360, 1200) : _BASE_START;
   const cleanTime = `${pad(Math.floor(depMin / 60))}:${pad(depMin % 60)}`;
+  const prevDate = state.depDate, prevTime = state.depTime;
   state.depDate = iso0;
   state.depTime = cleanTime;
 
@@ -352,10 +350,11 @@ function applyDeparture(dateStr, timeStr, opts) {
   const delta = depMin - _BASE_START;
   START = depMin;
   END = Math.max(START + 2880, _BASE_END);
+  if (typeof clearDepOptLegs === 'function') clearDepOptLegs();
 
   // Restore immutable baseline timing & specs before shifting/re-scaling
-  _ORIG_TIMING.stops.forEach((o, i) => { stops[i].arrive = o.arrive; stops[i].depart = o.depart; });
-  _ORIG_TIMING.altStops.forEach((o, i) => { altStops[i].arrive = o.arrive; altStops[i].depart = o.depart; });
+  _ORIG_TIMING.stops.forEach((o, i) => { stops[i].no = o.no; stops[i].arrive = o.arrive; stops[i].depart = o.depart; });
+  _ORIG_TIMING.altStops.forEach((o, i) => { altStops[i].no = o.no; altStops[i].arrive = o.arrive; altStops[i].depart = o.depart; });
   const restoreLegs = (list, snap) => snap.forEach((o, i) => {
     const l = list[i];
     l.arrive = o.arrive; l.depart = o.depart;
@@ -392,14 +391,21 @@ function applyDeparture(dateStr, timeStr, opts) {
 
   chains.main = buildChain('main');
   chains.alt = buildChain('alt');
+  let depOptMsg = '';
   if (state.customChain && typeof buildCustomChain === 'function') {
     if (state.preset === 'lighthouse' && typeof LIGHTHOUSE_DAY_STOPS !== 'undefined') buildCustomChain(LIGHTHOUSE_DAY_STOPS, 'lighthouse');
     else if (typeof getEditableDayLists === 'function') buildCustomChain(getEditableDayLists(), state.preset || 'custom');
+  } else if ((depMin !== _BASE_START || M.weekday_by_day[0] === 1) && typeof optimizeDay1Chains === 'function') {
+    const optRes = optimizeDay1Chains(depMin);
+    if (optRes && optRes.changed && (!opts || !opts.silent)) depOptMsg = tx([optRes.zh, optRes.en]);
+  } else if (!state.customChain && depMin === _BASE_START && (!opts || !opts.silent) && (prevDate !== iso0 || prevTime !== cleanTime)) {
+    depOptMsg = tx(['已恢复 14:00 默认经典路线', 'Restored default 14:00 classic route']);
   }
   if (typeof SEGS !== 'undefined') {
     SEGS = segsOf();
     UTOT = SEGS.reduce((s, g) => s + g.w, 0);
   }
+  posCache = null;
   const trk = $('#track');
   if (trk) { trk.setAttribute('aria-valuemin', START); trk.setAttribute('aria-valuemax', END); }
   lastPal = '';
@@ -414,6 +420,7 @@ function applyDeparture(dateStr, timeStr, opts) {
     if (typeof renderDepPop === 'function') renderDepPop();
     setT((opts && opts.keepT) ? state.t : START);
     if (state.sheet && typeof openSheetRefresh === 'function') openSheetRefresh();
+    if (depOptMsg && typeof showMapToast === 'function') showMapToast(depOptMsg);
   }
 }
 function sunAt(t) {
@@ -470,10 +477,8 @@ function phaseName(t) {
 }
 let lastPal = '';
 function applyPalette(t) {
-  const qt = (typeof CRUISE !== 'undefined' && CRUISE.on) ? Math.round(t / 3) * 3 : t;
-  const p = paletteAt(qt);
-  const gStep = (typeof CRUISE !== 'undefined' && CRUISE.on) ? Math.round(p.gold * 12) : p.gold.toFixed(3);
-  const key = KEYS.map((k) => p[k]).join() + gStep;
+  const p = paletteAt(t);
+  const key = KEYS.map((k) => p[k]).join() + '|' + p.gold.toFixed(3) + '|' + p.dark.toFixed(3);
   if (key === lastPal) return p;
   lastPal = key;
   const st = document.documentElement.style;
@@ -510,6 +515,9 @@ function legDistanceKm(l) {
   return (l._km = sum);
 }
 function dm(v, pos, neg) {
-  const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
+  const a = Math.abs(v);
+  const totalTenths = Math.round(a * 600);
+  const d = Math.floor(totalTenths / 600);
+  const m = (totalTenths % 600) / 10;
   return d + '°' + m.toFixed(1).padStart(4, '0') + '′' + (v >= 0 ? pos : neg);
 }

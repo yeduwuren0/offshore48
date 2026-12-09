@@ -139,9 +139,11 @@ function drawBoat(xform) {
 // ---------------------------------------------------------------- sun: compass dial + sunset cone from the current stop
 const COMPASS_R = 34;
 function buildCompass() {
+  const box = $('#compass');
+  if (!box) return;
   const ticks = [];
   for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, r1 = i % 8 === 0 ? 27 : i % 4 === 0 ? 30 : 32; ticks.push(`M${(37 + Math.sin(a) * r1).toFixed(2)} ${(37 - Math.cos(a) * r1).toFixed(2)}L${(37 + Math.sin(a) * 34).toFixed(2)} ${(37 - Math.cos(a) * 34).toFixed(2)}`); }
-  $('#compass').innerHTML = `<svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="34" fill="none" stroke="var(--ink2)" stroke-width=".9"/><circle cx="37" cy="37" r="24" fill="none" stroke="var(--ink2)" stroke-width=".5" stroke-dasharray="1 2"/><path d="${ticks.join('')}" stroke="var(--ink2)" stroke-width=".8"/><path d="M37 10 41 37 37 33 33 37z" fill="var(--accent)"/><path d="M37 64 41 37 37 41 33 37z" fill="none" stroke="var(--ink2)" stroke-width=".8"/><text x="37" y="7.5" text-anchor="middle" font-family="PM" font-size="7" fill="var(--ink)">N</text><circle id="sunhalo" r="7.5" fill="var(--warm)" opacity=".28" cy="37" cx="37"/><circle id="sunpip" r="4.6" fill="var(--warm)" stroke="var(--land)" stroke-width="1.4" cy="37" cx="37"/></svg><div id="sunread" class="mono"></div>`;
+  box.innerHTML = `<svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="34" fill="none" stroke="var(--ink2)" stroke-width=".9"/><circle cx="37" cy="37" r="24" fill="none" stroke="var(--ink2)" stroke-width=".5" stroke-dasharray="1 2"/><path d="${ticks.join('')}" stroke="var(--ink2)" stroke-width=".8"/><path d="M37 10 41 37 37 33 33 37z" fill="var(--accent)"/><path d="M37 64 41 37 37 41 33 37z" fill="none" stroke="var(--ink2)" stroke-width=".8"/><text x="37" y="7.5" text-anchor="middle" font-family="PM" font-size="7" fill="var(--ink)">N</text><circle id="sunhalo" r="7.5" fill="var(--warm)" opacity=".28" cy="37" cx="37"/><circle id="sunpip" r="4.6" fill="var(--warm)" stroke="var(--land)" stroke-width="1.4" cy="37" cx="37"/></svg><div id="sunread" class="mono"></div>`;
 }
 const compass8 = (az) => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(az / 22.5) % 16];
 let _lastSunKey = '', _lastConeKey = '';

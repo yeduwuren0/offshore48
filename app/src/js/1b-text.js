@@ -7,7 +7,7 @@ const UI = {
   guide: ['向导实话', "Local's take"], note: ['国际室友便签', "Roommate's note"], costs: ['本站花费明细', 'Cost lines'],
   hours: ['营业', 'Hours'], enroute: ['在路上', 'En route'], sleeping: ['夜宿', 'Overnight'],
   sources: ['来源与依据', 'Sources and basis'], checked: ['查证', 'checked'],
-  launchK: ['FRI 12·18 14:00 出发', 'Leaves FRI 12·18 at 14:00'], sail: ['按时间启航', 'Set sail (48h)'], browse: ['自由看图', 'Browse the chart'],
+  launchK: ['FRI 12·18 14:00 出发', 'Leaves FRI 12·18 at 14:00'], sail: ['启航 · 1 分钟看完行程', 'Sail · 1-Min Tour'], browse: ['自由看图', 'Browse the chart'],
   play: ['播放 48 小时', 'Play the 48 hours'], pause: ['暂停', 'Pause'],
   cruiseHint: ['约 1 分钟看完 48 小时：镜头跟着走，到站停一下。点任意处或按 P 暂停。', 'The whole 48 hours in about a minute: the camera follows and rests on each stop. Click anywhere or press P to pause.'],
   party: ['两人同行：打车均摊、住宿合住。', 'Two travellers: cab fares split, rooms shared.'],

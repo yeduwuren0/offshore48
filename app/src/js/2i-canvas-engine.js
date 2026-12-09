@@ -7,8 +7,8 @@ const _cvState = {
   rivers: [], piers: [], streetPaths: {}, roadPaths: {}, railPath: null, roadLabels: [],
   bldPts: [], raftLights: [], flowPts: [], rhumb: null, lmList: [], hills: [],
   ripples: [], paperPat: null,
-  baseSlot: { cv: null, cx: 0, cy: 0, s: 1, w: 0, h: 0, cw: 0, ch: 0, t: -9999, tilt: false, dpr: 1 },
-  altSlot:  { cv: null, cx: 0, cy: 0, s: 1, w: 0, h: 0, cw: 0, ch: 0, t: -9999, tilt: false, mode: '', dpr: 1 },
+  baseSlot: { cv: null, cx: 0, cy: 0, s: 1, w: 0, h: 0, cw: 0, ch: 0, t: -9999, tilt: false, dpr: 1, fast: false },
+  altSlot:  { cv: null, cx: 0, cy: 0, s: 1, w: 0, h: 0, cw: 0, ch: 0, t: -9999, tilt: false, mode: '', dpr: 1, fast: false },
 };
 
 function _ringPath(rings, target) {
@@ -262,15 +262,48 @@ function _ensureBasemaps() {
   }
 }
 
+function _toQuadKey(x, y, z) {
+  let q = '';
+  for (let i = z; i > 0; i--) {
+    let d = 0, m = 1 << (i - 1);
+    if ((x & m) !== 0) d += 1;
+    if ((y & m) !== 0) d += 2;
+    q += d;
+  }
+  return q;
+}
+const FORCE_OFFLINE = /[?&]offline=1\b/.test(location.search) || /(^|&)offline=1(&|$)/.test(location.hash.slice(1));
+function updateBasemapAttrib() {
+  const elA = $('#attrib');
+  if (!elA) return;
+  const bm = state.basemap || 'sat';
+  const off = FORCE_OFFLINE || (typeof navigator !== 'undefined' && navigator.onLine === false);
+  const pre = off ? (state.lang === 'en' ? 'Offline Mode · ' : '离线演示 · ') : '';
+  const txt = bm === 'sat'
+    ? 'Imagery © Microsoft Bing Aerial · Vector © OpenStreetMap'
+    : bm === 'topo'
+      ? 'Topographic © Esri · Vector © OpenStreetMap'
+      : 'Chart © OpenStreetMap contributors · Relief © Esri';
+  elA.textContent = pre + txt;
+}
 const _TILE_URLS = {
-  sat:   (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
-  topo:  (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${x}`,
-  chart: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`,
+  sat:  (z, x, y) => `https://ecn.t${(x + y) & 3}.tiles.virtualearth.net/tiles/a${_toQuadKey(x, y, z)}.jpeg?g=14326`,
+  topo: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${x}`,
 };
 const _tileCache = new Map();
-const _TILE_MAX = 220;
+const _TILE_MAX = 340;
 let _tileRaf = 0;
+let _tileDelay = 0;
 function _scheduleTileRedraw() {
+  const inMotion = _cvState.moving || (typeof CRUISE !== 'undefined' && CRUISE.on);
+  if (inMotion) {
+    if (_tileDelay) return;
+    _tileDelay = setTimeout(() => {
+      _tileDelay = 0;
+      markCvDirty(true);
+    }, 240);
+    return;
+  }
   if (_tileRaf) return;
   _tileRaf = requestAnimationFrame(() => {
     _tileRaf = 0;
@@ -306,10 +339,12 @@ function _requestTile(bm, z, x, y) {
   return entry;
 }
 function _drawOnlineTiles(ctx, bm, c, w, h, opts) {
-  if ((opts && opts.offlineOnly) || !_TILE_URLS[bm]) return;
+  if (FORCE_OFFLINE || (opts && opts.offlineOnly) || !_TILE_URLS[bm]) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   const s = c.s;
-  const z = clamp(Math.round(Math.log2((360 * KX * s) / 256) + 0.35), 11, 17);
+  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  const maxZ = bm === 'topo' ? 15 : 18;
+  const z = clamp(Math.ceil(Math.log2((360 * KX * s * dpr) / 256)), 11, maxZ);
   const maxIdx = (1 << z) - 1;
   const [lonW, latN] = unproject(c.cx - w / (2 * s), c.cy - h / (2 * s));
   const [lonE, latS] = unproject(c.cx + w / (2 * s), c.cy + h / (2 * s));
@@ -445,7 +480,7 @@ function emitWaterRipple(sx, sy, isSonar, vx, vy) {
 }
 
 function _roadSpec(k, pal, s) {
-  const isNight = pal.dark > 0.45;
+  const isNight = false;
   const zMul = clamp(0.62 + Math.log2(Math.max(0.85, s)) * 0.34, 0.62, 2.25);
   const spec = {
     motorway:  { cw: 6.4, w: 3.8, c: isNight ? '#0B1A26' : '#BA6E1E', f: isNight ? '#5E8DA6' : '#F3A747' },
@@ -527,13 +562,13 @@ function drawBaseScene(ctx, pal, t, opts) {
   const w = opts.w, h = opts.h, c = opts.cam || cam, s = c.s;
   const cultureTone = opts.tone === 'culture';
   const bm = opts.basemap || state.basemap || 'chart';
-  const isNight = pal.dark > 0.45 && !cultureTone;
+  const isNight = false;
   const seaBg = cultureTone ? '#D7E6E6' : (bm === 'chart' && !isNight ? '#CFE3EE' : pal.deep);
   const landBg = cultureTone ? '#F6EFE2' : (bm === 'chart' && !isNight ? '#F3EFE6' : pal.land);
   const shallowBg = cultureTone ? '#BBD5D8' : (bm === 'chart' && !isNight ? '#ABD7E5' : pal.shallow);
 
-  // Fast Raster + Progressive XYZ Tile Pyramid branch (Satellite, Nautical Chart, Topo — zero cutoff & 170fps+)
-  const bmSlot = !cultureTone ? _bmImgs[bm === 'sat' ? 'sat' : 'topo'] : null;
+  // Fast Raster + Progressive XYZ Tile Pyramid branch (Satellite & Topo — 海图 always uses full Vector Nautical Chart)
+  const bmSlot = (!cultureTone && bm !== 'chart') ? _bmImgs[bm === 'sat' ? 'sat' : 'topo'] : null;
   if (bmSlot && bmSlot.img.complete) {
     ctx.save();
     ctx.fillStyle = bm === 'sat' ? '#0C2838' : pal.deep;
@@ -563,53 +598,23 @@ function drawBaseScene(ctx, pal, t, opts) {
       drawLayerImg(_bmImgs.topoCore);
     }
     _drawOnlineTiles(ctx, bm, c, w, h, opts);
-    {
-      const [lon0, lat0, lon1, lat1] = bmSlot.b;
-      const p0 = project(lon0, lat1), p1 = project(lon1, lat0);
-      if (isNight) {
-        ctx.fillStyle = bm === 'chart' ? 'rgba(6, 20, 34, 0.64)' : 'rgba(6, 18, 32, 0.58)';
-        ctx.fillRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]);
-      } else if (bm === 'chart') {
-        // Warm archival parchment wash + golden sunset sheen so的海图 is calmer & distinctly editorial
-        ctx.fillStyle = pal.gold > 0.15 ? 'rgba(248, 194, 124, 0.24)' : 'rgba(244, 239, 230, 0.18)';
-        ctx.fillRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]);
-      }
-    }
-    if (bm === 'chart' && _cvState.rhumb) {
-      ctx.strokeStyle = isNight ? 'rgba(120, 186, 210, 0.14)' : 'rgba(30, 92, 112, 0.12)';
-      ctx.lineWidth = 0.55 / s; ctx.stroke(_cvState.rhumb.min);
-      ctx.lineWidth = 0.95 / s; ctx.stroke(_cvState.rhumb.maj);
-    }
-    if (bm === 'sat' || bm === 'chart') {
+    if (bm === 'sat') {
       const zMul = clamp(0.60 + Math.log2(Math.max(0.85, s)) * 0.34, 0.60, 2.2);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      if (bm === 'chart' && s >= 1.8 && !opts.fast) {
-        const pSec = _cvState.roadPaths.secondary;
-        if (pSec) {
-          ctx.strokeStyle = isNight ? 'rgba(130, 175, 198, 0.40)' : 'rgba(255, 252, 244, 0.68)';
-          ctx.lineWidth = (1.55 * zMul) / s;
-          ctx.stroke(pSec);
-        }
-      }
       for (const k of ['primary', 'motorway']) {
         const p = _cvState.roadPaths[k];
         if (!p) continue;
-        ctx.strokeStyle = bm === 'chart' && !isNight ? 'rgba(160, 118, 62, 0.42)' : 'rgba(10, 20, 28, 0.55)';
+        ctx.strokeStyle = 'rgba(10, 20, 28, 0.55)';
         ctx.lineWidth = ((k === 'motorway' ? 3.8 : 2.6) * zMul) / s;
         ctx.stroke(p);
         ctx.strokeStyle = isNight ? 'rgba(255, 196, 87, 0.72)' : (k === 'motorway' ? 'rgba(243, 167, 71, 0.88)' : 'rgba(249, 216, 130, 0.78)');
         ctx.lineWidth = ((k === 'motorway' ? 2.2 : 1.45) * zMul) / s;
         ctx.stroke(p);
       }
-      if (!opts.fast && bm === 'sat') {
-        ctx.strokeStyle = isNight ? 'rgba(60, 211, 195, 0.32)' : 'rgba(138, 224, 220, 0.38)';
-        ctx.lineWidth = 0.9 / s;
-        ctx.stroke(_cvState.landPath);
-      }
     }
     ctx.restore();
-    if ((bm === 'sat' || bm === 'chart') && !opts.fast) _drawCanvasRoadLabels(ctx, w, h, c, bm, isNight, cultureTone);
+    if (bm === 'sat' && !opts.fast) _drawCanvasRoadLabels(ctx, w, h, c, bm, isNight, cultureTone);
 
     // Subtle coastal graticule hairlines over raster map
     ctx.save();
@@ -667,9 +672,9 @@ function drawBaseScene(ctx, pal, t, opts) {
     ctx.lineWidth = 0.9 / s; ctx.stroke(_cvState.rhumb.maj);
   }
 
-  // 4. 3-tier graduated tropical coral-shelf bathymetry (fast bevel joins)
-  ctx.lineJoin = 'bevel';
-  ctx.lineCap = 'butt';
+  // 4. 3-tier graduated tropical coral-shelf bathymetry (soft round joins)
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   const bathy = [[34, 0.14], [14, 0.28], [4, 0.54]];
   ctx.strokeStyle = shallowBg;
   for (const [lw, al] of bathy) {
@@ -701,6 +706,29 @@ function drawBaseScene(ctx, pal, t, opts) {
   ctx.fillStyle = landBg;
   ctx.fill(_cvState.landPath, 'evenodd');
 
+  // Rich inland relief for vector nautical chart (left mountains + upper-middle hills, zero external tiles)
+  if (!cultureTone && _bmImgs.topo && _bmImgs.topo.img.complete) {
+    ctx.save();
+    ctx.clip(_cvState.landPath, 'evenodd');
+    const drawChartRelief = (rec) => {
+      if (!rec || !rec.img || !rec.img.complete) return;
+      const [lon0, lat0, lon1, lat1] = rec.b;
+      const p0 = project(lon0, lat1), p1 = project(lon1, lat0);
+      const sx0 = (p0[0] - c.cx) * s + w / 2, sy0 = (p0[1] - c.cy) * s + h / 2;
+      const sx1 = (p1[0] - c.cx) * s + w / 2, sy1 = (p1[1] - c.cy) * s + h / 2;
+      if (sx1 < 0 || sx0 > w || sy1 < 0 || sy0 > h) return;
+      ctx.drawImage(rec.img, p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]);
+    };
+    ctx.globalAlpha = 0.44;
+    drawChartRelief(_bmImgs.topo);
+    if (s >= 1.5) drawChartRelief(_bmImgs.topoCore);
+    // Warm archival parchment glaze so relief blends naturally with editorial chart tones
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(244, 239, 230, 0.28)';
+    ctx.fillRect(c.cx - w / (2 * s) - 10, c.cy - h / (2 * s) - 10, w / s + 20, h / s + 20);
+    ctx.restore();
+  }
+
   // Subtle illustrated terrain elevation contours over inland ridges
   ctx.strokeStyle = cultureTone ? 'rgba(148, 118, 82, 0.18)' : isNight ? 'rgba(84, 152, 178, 0.14)' : 'rgba(130, 146, 122, 0.18)';
   ctx.lineWidth = 0.85 / s;
@@ -713,8 +741,10 @@ function drawBaseScene(ctx, pal, t, opts) {
   }
 
   ctx.strokeStyle = cultureTone ? '#8D7356' : pal.coast;
-  ctx.lineWidth = 1.05 / s;
+  ctx.lineWidth = 0.85 / s;
+  ctx.globalAlpha = 0.72;
   ctx.stroke(_cvState.landPath);
+  ctx.globalAlpha = 1;
 
   // 7. OSM landcover, lagoon bays, golden beaches & waterways
   if (_cvState.urbanPath) {
@@ -736,8 +766,10 @@ function drawBaseScene(ctx, pal, t, opts) {
   if (_cvState.bayPath) {
     ctx.fillStyle = shallowBg;
     ctx.fill(_cvState.bayPath);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     ctx.strokeStyle = cultureTone ? '#8D7356' : isNight ? pal.coast : '#6FA9C2';
-    ctx.lineWidth = 0.85 / s;
+    ctx.lineWidth = 0.78 / s;
     ctx.stroke(_cvState.bayPath);
   }
   if (_cvState.resPath) {
@@ -850,7 +882,7 @@ function _ensureSlotCache(slot, pal, t, w, h, opts) {
   const dragOrWheel = _cvState.moving && !cruising;
   const cruiseActiveMove = cruising && performance.now() >= CRUISE.dwellUntil;
   const fastMove = dragOrWheel || cruiseActiveMove;
-  const padMul = dragOrWheel ? 1.85 : (cruiseActiveMove ? 1.68 : 1.45);
+  const padMul = dragOrWheel ? 1.85 : (cruiseActiveMove ? 1.75 : 1.45);
   const cw = Math.max(1, Math.round(w * padMul));
   const ch = Math.max(1, Math.round(h * padMul));
   const dpr = fastMove ? 1 : Math.min(2, window.devicePixelRatio || 1);
@@ -863,25 +895,24 @@ function _ensureSlotCache(slot, pal, t, w, h, opts) {
   const k = cam.s / (slot.s || 1);
   const tx = w / 2 - (cam.cx - slot.cx) * cam.s - (cw * k) / 2;
   const ty = h / 2 - (cam.cy - slot.cy) * cam.s - (ch * k) / 2;
-  const zHi = dragOrWheel ? 2.05 : (cruiseActiveMove ? 1.24 : 1.10);
-  const zLo = dragOrWheel ? 0.48 : (cruiseActiveMove ? 0.80 : 0.90);
+  const zHi = dragOrWheel ? 2.05 : (cruiseActiveMove ? 1.48 : 1.10);
+  const zLo = dragOrWheel ? 0.48 : (cruiseActiveMove ? 0.68 : 0.90);
   const outOfBounds = tx > 2 || ty > 2 || tx + cw * k < w - 2 || ty + ch * k < h - 2 || k > zHi || k < zLo;
   const bmNow = opts.basemap || state.basemap || 'chart';
-  const visKey = bmNow === 'chart'
-    ? (pal.dark > 0.45 && opts.tone !== 'culture' ? 'night' : pal.gold > 0.22 && opts.tone !== 'culture' ? 'gold' : 'day')
-    : ((pal.dark > 0.45 && opts.tone !== 'culture') ? 'night' : 'day');
+  const visKey = opts.tone === 'culture' ? 'culture' : 'base';
   const visDiff = slot.visKey !== visKey;
   const modeDiff = slot.mode !== undefined && slot.mode !== (opts.tone || 'normal');
   const bmKey = _bmStateKey(bmNow);
   const bmDiff = slot.bm !== bmKey;
   const tiltDiff = slot.tilt !== !!state.tilt;
   const dprUpgrade = !fastMove && slot.dpr !== dpr;
+  const fastUpgrade = !fastMove && !!slot.fast;
 
-  if (outOfBounds || visDiff || modeDiff || bmDiff || tiltDiff || dprUpgrade || slot.w !== w || slot.h !== h) {
+  if (outOfBounds || visDiff || modeDiff || bmDiff || tiltDiff || dprUpgrade || fastUpgrade || slot.w !== w || slot.h !== h) {
     slot.cx = cam.cx; slot.cy = cam.cy; slot.s = cam.s;
     slot.w = w; slot.h = h; slot.cw = cw; slot.ch = ch; slot.t = t;
     slot.visKey = visKey; slot.bm = bmKey;
-    slot.tilt = !!state.tilt; slot.dpr = dpr;
+    slot.tilt = !!state.tilt; slot.dpr = dpr; slot.fast = !!fastMove;
     if (slot.mode !== undefined) slot.mode = opts.tone || 'normal';
     const bctx = slot.bctx || (slot.bctx = slot.cv.getContext('2d'));
     bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -896,6 +927,19 @@ function _ensureSlotCache(slot, pal, t, w, h, opts) {
 }
 
 function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
+  if (!cultureTone) {
+    const bm = state.basemap || 'chart';
+    const gA = pal.gold * (bm === 'chart' ? 0.17 : 0.15);
+    const dA = pal.dark * (bm === 'chart' ? 0.52 : 0.56);
+    if (gA > 0.003) {
+      ctx.fillStyle = `rgba(246, 162, 76, ${gA.toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (dA > 0.003) {
+      ctx.fillStyle = `rgba(6, 18, 32, ${dA.toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
   const isNight = pal.dark > 0.45 && !cultureTone;
   const sun = sunAt(t), s = cam.s;
   ctx.save();
@@ -1003,6 +1047,38 @@ function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
     ctx.restore();
   }
 
+  // 2c. Live GPS / Simulated On-Site Beacon
+  if (state.userLoc && state.userLoc.lng != null && state.userLoc.lat != null) {
+    const [ux, uy] = project(state.userLoc.lng, state.userLoc.lat);
+    const pulse = (now % 1800) / 1800;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ux, uy, (9 + 26 * pulse) / s, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(37, 99, 235, ${(0.55 * (1 - pulse)).toFixed(3)})`;
+    ctx.lineWidth = 2.2 / s;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(ux, uy, 14 / s, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(ux, uy, 6.2 / s, 0, Math.PI * 2);
+    ctx.fillStyle = '#2563EB';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.2 / s;
+    ctx.fill();
+    ctx.stroke();
+    const lbl = state.userLoc.simulated ? tx(['模拟现场', 'Demo Pos']) : tx(['我在现场', 'You']);
+    ctx.font = `600 ${(11 / s).toFixed(2)}px "SC Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3 / s;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.strokeText(lbl, ux, uy - 12 / s);
+    ctx.fillStyle = '#1D4ED8';
+    ctx.fillText(lbl, ux, uy - 12 / s);
+    ctx.restore();
+  }
+
   // 3. Delicate Water-Drop Ripples on Click (pearl-white on dark/sat, subtle sea-teal on chart)
   if (_cvState.ripples.length) {
     const lightSea = (state.basemap === 'chart' || state.basemap === 'topo') && !isNight;
@@ -1062,7 +1138,7 @@ function renderMapCanvas(now) {
   const anim = !_reduceMotion && !document.hidden;
   if (anim) _cvState.wavePhase += dt * (state.branch === 'alt' || state.preset === 'windy' ? 3.2 : 1.15);
 
-  const active = _cvState.dirty || _cvState.moving || (typeof CRUISE !== 'undefined' && CRUISE.on) || state.lens || _cvState.ripples.length;
+  const active = _cvState.dirty || _cvState.moving || (typeof CRUISE !== 'undefined' && CRUISE.on) || state.lens || _cvState.ripples.length || state.userLoc;
   if (!_cvState.dirty && now - _cvState.lastDraw < 8) return;
   if (!active && (!anim || now - _cvState.lastDraw < 40)) return;
   _cvState.lastDraw = now;

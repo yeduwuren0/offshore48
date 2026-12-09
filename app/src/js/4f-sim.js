@@ -191,9 +191,10 @@ function renderMapbar() {
   const tmObj = typeof TRANSPORT_MODES !== 'undefined' ? (TRANSPORT_MODES[state.transport] || TRANSPORT_MODES.taxi) : { shortZh: '打车', shortEn: 'Cab' };
   const depBtnTxt = `${DATES[0]} ${state.depTime} · ${tx([tmObj.shortZh, tmObj.shortEn])}${state.party !== 2 ? ' ' + state.party + tx(['人', 'p']) : ''}`;
   if (typeof document !== 'undefined' && document.body) document.body.dataset.bm = bm;
+  if (typeof updateBasemapAttrib === 'function') updateBasemapAttrib();
   if (bar) {
     bar.innerHTML =
-      `<div class="mb-seg" role="group" aria-label="${tx(['选择路线', 'Select route'])}">` +
+      `<div class="mb-seg route-seg" role="group" aria-label="${tx(['选择路线', 'Select route'])}">` +
         `<button id="prClassic" class="mb${p === 'classic' ? ' on' : ''}" data-set-preset="classic">${tx(UI.routeClassic)}</button>` +
         `<button id="prLight" class="mb${p === 'lighthouse' ? ' on' : ''}" data-set-preset="lighthouse">${tx(UI.routeLight)}</button>` +
         `<button id="mbBranch" class="mb${p === 'windy' || state.branch === 'alt' ? ' on alt' : ''}" data-set-preset="windy">${tx(UI.routeWindy)}</button>` +
@@ -201,27 +202,28 @@ function renderMapbar() {
       `</div>` +
       `<div class="mb-seg bm-seg" id="mbBasemap" role="group" aria-label="${tx(['底图切换', 'Basemap'])}">` +
         `<button class="mb${bm === 'sat' ? ' on' : ''}" data-bm="sat">${tx(['卫星', 'Sat'])}</button>` +
-        `<button class="mb${bm === 'chart' ? ' on' : ''}" data-bm="chart">${tx(['海图', 'Chart'])}</button>` +
+        `<button class="mb${bm === 'chart' ? ' on' : ''}" data-bm="chart" title="${tx(['手绘航海风格地图（突出海岸、岛屿与航线）', 'Hand-drawn nautical chart (coast, islands & sea routes)'])}">${tx(['海图', 'Chart'])}</button>` +
         `<button class="mb${bm === 'topo' ? ' on' : ''}" data-bm="topo">${tx(['地形', 'Topo'])}</button>` +
       `</div>` +
       `<button id="navPlay" class="mb navcta${typeof CRUISE !== 'undefined' && CRUISE.on ? ' on' : ''}">${typeof CRUISE !== 'undefined' && CRUISE.on ? '⏸ ' + tx(UI.pause) : '▶ ' + tx(UI.navPlay)}</button>` +
       `<button id="mbDep" class="mb${(typeof _depOpen !== 'undefined' && _depOpen) || customDep ? ' on' : ''}" aria-expanded="${typeof _depOpen !== 'undefined' && _depOpen}">${gCal}${esc(depBtnTxt)}</button>` +
       `<button id="mbFerry" class="mb${typeof _ferryOpen !== 'undefined' && _ferryOpen ? ' on' : ''}" aria-pressed="${typeof _ferryOpen !== 'undefined' && _ferryOpen}">${gFerry}${tx(UI.ferryBtn)}</button>` +
-      `<button id="mbLens" class="mb${state.lens ? ' on' : ''}" aria-pressed="${state.lens}">${gSplit}${tx(UI.lensBtn)}</button>` +
       `<button id="mbExplore" class="mb${_exploreOpen || state.poiFilter !== 'off' ? ' on' : ''}" aria-expanded="${_exploreOpen}">${gPin}${tx(UI.poiAll)} ▾</button>`;
   }
   if (rail) {
     rail.innerHTML =
       `<div class="lab-tray"${_labOpen ? '' : ' hidden'}>` +
+        `<button id="mbLens" class="mb${state.lens ? ' on' : ''}" aria-pressed="${state.lens}">${gSplit}${tx(UI.lensBtn)}</button>` +
         `<button id="mbTilt" class="mb${state.tilt ? ' on' : ''}" aria-pressed="${state.tilt}">${tx(UI.tilt25d)}</button>` +
         `<button id="mbDelay" class="mb${state.delay || _delayOpen ? ' on' : ''}${misses ? ' warn' : ''}" aria-expanded="${_delayOpen}">${esc(delayLbl)}</button>` +
         `<button id="mbNotes" class="mb${state.notes ? ' on' : ''}" aria-pressed="${state.notes}">${tx(UI.notesBtn)}</button>` +
         `<button id="mbRuler" class="mb${state.ruler ? ' on' : ''}" aria-pressed="${state.ruler}">${tx(UI.rulerBtn)}</button>` +
         `<button id="mbSound" class="mb${state.sound ? ' on' : ''}" aria-pressed="${state.sound}">${tx(UI.soundBtn)}</button>` +
       `</div>` +
+      `<button id="mbLoc" class="mb${state.userLoc ? ' on' : ''}" aria-pressed="${!!state.userLoc}" title="${tx(['定位我在哪（不在陵水时自动切换新村码头演示）', 'Locate me (falls back to Xincun Pier demo outside Lingshui)'])}">📍 ${tx(['我在现场', 'Locate'])}</button>` +
       `<button id="mbTide" class="mb${state.sheet === 'tide' ? ' on' : ''}">${tx(UI.tideBtn)}</button>` +
       `<button id="mbSnap" class="mb">${gCard}${tx(UI.snapBtn)}</button>` +
-      `<button id="labToggle" class="mb${_labOpen ? ' on' : ''}" aria-expanded="${_labOpen}">⚙ ${tx(['实验室', 'Lab'])}</button>`;
+      `<button id="labToggle" class="mb${_labOpen ? ' on' : ''}" aria-expanded="${_labOpen}">⚙ ${tx(['地图工具', 'Map Tools'])}</button>`;
   }
   renderExplorePop();
   if (typeof syncFloatingTops === 'function') syncFloatingTops();
@@ -248,6 +250,7 @@ function bindSim() {
     } else if (b.dataset.bm) {
       state.basemap = b.dataset.bm;
       if (document.body) document.body.dataset.bm = state.basemap;
+      if (typeof updateBasemapAttrib === 'function') updateBasemapAttrib();
       if (typeof markCvDirty === 'function') markCvDirty(true);
       renderMapbar();
       if (typeof sndTick === 'function') sndTick();
@@ -266,6 +269,9 @@ function bindSim() {
       renderMapbar();
     } else if (b.id === 'mbFerry') {
       if (typeof toggleFerryDock === 'function') toggleFerryDock();
+      if (typeof sndTick === 'function') sndTick();
+    } else if (b.id === 'mbLoc') {
+      if (typeof toggleLocateMe === 'function') toggleLocateMe();
       if (typeof sndTick === 'function') sndTick();
     } else if (b.id === 'mbTide') {
       openSheet('tide');

@@ -5,15 +5,15 @@ function clientToSvgXY(e) {
   const r = wrap.getBoundingClientRect();
   const sx0 = e.clientX - r.left, sy0 = e.clientY - r.top;
   if (!state.tilt) return [sx0, sy0];
-  const d = 1200, ox = W * 0.5, oy = H * 0.62;
-  const rx = (36 * Math.PI) / 180, yaw = ((state.tiltYaw != null ? state.tiltYaw : -4) * Math.PI) / 180;
+  const d = 1200, ox = W * 0.5, oy = H * 0.52;
+  const rx = (25 * Math.PI) / 180, yaw = 0;
   const sx = sx0 - ox, sy = sy0 - oy;
   const denom = Math.cos(rx) * d + sy * Math.sin(rx);
   if (Math.abs(denom) < 1) return [sx0, sy0];
   const v1 = (sy * d) / denom;
   const z2 = v1 * Math.sin(rx);
   const u1 = (sx * (d - z2)) / d;
-  const u2 = u1 / 1.22, v2 = v1 / 1.22;
+  const u2 = u1 / 1.44, v2 = v1 / 1.44;
   const cy = Math.cos(yaw), syaw = Math.sin(yaw);
   return [ox + u2 * cy + v2 * syaw, oy - u2 * syaw + v2 * cy];
 }

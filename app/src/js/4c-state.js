@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- app state: time, steps, docking, sheets, hash, init
-let lastFocus = null, lastDrawerKey = '', _lastUiKey = '';
+let lastFocus = null, lastDrawerTab = '', lastDrawerKey = '', _lastUiKey = '';
 function setT(t) {
   state.t = clamp(t, START, END);
   applyPalette(state.t);
@@ -51,6 +51,7 @@ function setBranch(b) {
 // the branch follows the stop being jumped to; alternate-only stops switch to the alternate plan
 function goStop(id, camToo) {
   touch();
+  state.scrollDay = null;
   if (typeof stopVoice === 'function') stopVoice();
   const s = byId[id];
   if (!s) return;
@@ -87,9 +88,10 @@ function renderDrawer() {
   const open = [...dr.querySelectorAll('details[open]')].map((d) => d.querySelector('summary').textContent.trim().slice(0, 30));
   const tags = [...dr.querySelectorAll('[data-tag][aria-expanded=true]')].length;
   const keep = lastFocus === f.id && state.tab !== 'log' ? dr.scrollTop : state.tab === 'log' ? dr.scrollTop : 0;
+  const anim = lastFocus !== null && (lastFocus !== f.id || lastDrawerTab !== state.tab);
   const tabs = `<div class="tabs" role="tablist"><button role="tab" data-tab="stop" class="${state.tab === 'stop' ? 'on' : ''}">${tx(UI.tabStop)}</button><button role="tab" data-tab="log" class="${state.tab === 'log' ? 'on' : ''}">${tx(UI.tabLog)}</button></div>`;
   const body = state.tab === 'log' ? logView() : (state.selectedPoi && typeof poiDetailView === 'function') ? poiDetailView(state.selectedPoi) : f.id[0] === 'N' ? nightView(f) : stopView(f);
-  dr.innerHTML = (mobile() ? '<div id="grab" aria-hidden="true"></div>' : '') + tabs + `<div class="dw">${body}</div>`;
+  dr.innerHTML = (mobile() ? '<div id="grab" aria-hidden="true"></div>' : '') + tabs + `<div class="dw${anim ? ' dw-in' : ''}">${body}</div>`;
   if (typeof refreshScenicCanvas === 'function') refreshScenicCanvas();
   if (lastFocus === f.id || state.tab === 'log') {
     dr.querySelectorAll('details').forEach((d) => { if (open.includes(d.querySelector('summary').textContent.trim().slice(0, 30))) d.open = true; });
@@ -97,11 +99,39 @@ function renderDrawer() {
   }
   dr.scrollTop = keep;
   lastFocus = f.id;
+  lastDrawerTab = state.tab;
 }
+function focusDayOnMap(d) {
+  state.scrollDay = d;
+  const ids = new Set();
+  for (const it of chain()) {
+    if (it.type === 'leg') {
+      if (dayOf(it.x.depart) === d) {
+        if (P[it.x.from]) ids.add(it.x.from);
+        if (P[it.x.to]) ids.add(it.x.to);
+      }
+    } else if (dayOf(it.a) === d && P[it.x.id]) {
+      ids.add(it.x.id);
+    }
+  }
+  const arr = [...ids];
+  if (arr.length && typeof camFor === 'function' && typeof boundsOf === 'function') {
+    const pad = mobile() ? { l: 36, r: 36, t: 80, b: 100 } : { l: 90, r: 80, t: 90, b: 110 };
+    tweenCam(camFor(boundsOf(arr), pad, 24), 550);
+  }
+  document.querySelectorAll('#drawer .day[data-day]').forEach((elD) => {
+    elD.classList.toggle('active-day', +elD.dataset.day === d);
+  });
+  if (typeof requestOverlay === 'function') requestOverlay();
+}
+
 function bindDrawer() {
-  $('#drawer').addEventListener('click', (e) => {
+  const dr = $('#drawer');
+  dr.addEventListener('click', (e) => {
+    const fd = e.target.closest('[data-focus-day]');
+    if (fd) { touch(); focusDayOnMap(+fd.dataset.focusDay); return; }
     const tb = e.target.closest('[data-tab]');
-    if (tb) { state.tab = tb.dataset.tab; lastDrawerKey = ''; setT(state.t); return; }
+    if (tb) { state.tab = tb.dataset.tab; if (state.tab !== 'log') state.scrollDay = null; lastDrawerKey = ''; setT(state.t); return; }
     const cs = e.target.closest('[data-cs]');
     if (cs) { state.coord = cs.dataset.cs; lastDrawerKey = ''; setT(state.t); return; }
     const tg = e.target.closest('[data-tag]');
@@ -150,13 +180,70 @@ function bindDrawer() {
     const go = e.target.closest('[data-go]');
     if (go) { state.selectedPoi = null; const id = go.dataset.go; if (id[0] === 'N') goNight(id); else if (id[0] === 'L') goLeg(id); else goStop(id); }
   });
+  let scrollRaf = 0;
+  dr.addEventListener('scroll', () => {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      if (state.tab !== 'log' || state.sheet || (typeof CRUISE !== 'undefined' && CRUISE.on) || mobile()) return;
+      if (dr.scrollTop < 36) {
+        if (state.scrollDay !== null) {
+          state.scrollDay = null;
+          dr.querySelectorAll('.day[data-day]').forEach((elD) => elD.classList.remove('active-day'));
+          if (typeof requestOverlay === 'function') requestOverlay();
+          if (typeof fitAll === 'function') tweenCam(fitAll(), 500);
+        }
+        return;
+      }
+      const triggerY = dr.getBoundingClientRect().top + dr.clientHeight * 0.30;
+      const secs = [...dr.querySelectorAll('.day[data-day]')];
+      if (!secs.length) return;
+      let bestDay = +secs[0].dataset.day;
+      for (const secEl of secs) {
+        if (secEl.getBoundingClientRect().top <= triggerY) bestDay = +secEl.dataset.day;
+      }
+      if (bestDay !== state.scrollDay) focusDayOnMap(bestDay);
+    });
+  }, { passive: true });
 }
 // ---------------------------------------------------------------- sheets (cost / checklist / pass), focus management (M7)
 let sheetOpener = null;
+function saveOrShowPng(dataUrl, filename, hintZh, hintEn) {
+  const isWxOrMob = /MicroMessenger|iPhone|iPad|Android|Mobile/i.test(navigator.userAgent || '') || mobile();
+  if (!isWxOrMob) {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  let pop = document.getElementById('imgSavePop');
+  if (pop) pop.remove();
+  pop = document.createElement('div');
+  pop.id = 'imgSavePop';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-modal', 'true');
+  const tip = tx([hintZh || '长按上方图片即可保存到手机相册', hintEn || 'Long-press image above to save to Photos']);
+  pop.innerHTML = `<div class="isp-card">` +
+    `<button type="button" class="isp-x" aria-label="close">×</button>` +
+    `<img src="${dataUrl}" alt="${esc(filename)}">` +
+    `<p class="isp-tip">${esc(tip)}</p>` +
+    `<a class="btn isp-dl" href="${dataUrl}" download="${esc(filename)}">${tx(['尝试直接下载 PNG', 'Try Direct Download'])}</a>` +
+  `</div>`;
+  pop.addEventListener('click', (ev) => {
+    if (ev.target === pop || ev.target.closest('.isp-x')) pop.remove();
+  });
+  document.body.appendChild(pop);
+}
+window.saveOrShowPng = saveOrShowPng;
+
 function openSheet(which) {
   const sh = $('#sheet');
   if (state.sheet === which) which = null;
   state.sheet = which;
+  if (!which || which !== 'card') sh.classList.remove('dcard-big');
   if (!which) {
     if (typeof stopVoice === 'function') stopVoice();
     sh.hidden = true; sh.innerHTML = ''; document.body.classList.remove('sheet-open');
@@ -203,10 +290,7 @@ function bindSheet() {
     if (e.target.closest('[data-pc-dl]')) {
       const pc = document.getElementById('pcCanvas');
       if (pc) {
-        const a = document.createElement('a');
-        a.download = `offshore48-${fmtT(state.t).replace(/[^A-Za-z0-9]/g, '_')}.png`;
-        a.href = pc.toDataURL('image/png');
-        a.click();
+        saveOrShowPng(pc.toDataURL('image/png'), `offshore48-${fmtT(state.t).replace(/[^A-Za-z0-9]/g, '_')}.png`, '长按上方明信片即可保存到手机相册', 'Long-press postcard above to save');
       }
       return;
     }
@@ -230,6 +314,13 @@ function bindSheet() {
       state.studentFlip = state.studentTries % 2 === 1 ? 'refused' : 'win';
       const sc = $('#sheet').scrollTop; openSheetRefresh(); $('#sheet').scrollTop = sc;
       if (typeof sndBell === 'function') sndBell();
+      return;
+    }
+    if (e.target.closest('[data-dcard-big]')) {
+      const sh = $('#sheet');
+      sh.classList.toggle('dcard-big');
+      const btn = sh.querySelector('[data-dcard-big]');
+      if (btn) btn.textContent = sh.classList.contains('dcard-big') ? tx(['标准字号', 'Normal']) : tx(['放大递卡', 'Large Text']);
       return;
     }
     const csb = e.target.closest('[data-card-stop]');
@@ -280,8 +371,12 @@ function renderLaunch() {
   }).join('');
   const paxBtns = paxList.map((n) => `<button type="button" class="${state.party === n ? 'on' : ''}" data-bp-pax="${n}">${n}${tx(['人', 'p'])}</button>`).join('');
   $('#launch').innerHTML =
-    `<div class="bp-band mono"><span>FLIGHT LA-01 · LI'AN → OFFSHORE · 48H</span><b>DATA VERIFIED</b></div>` +
+    `<div class="bp-band mono"><span>LI'AN → LINGSHUI · 48H</span><b>${L === 'en' ? `${M.verify.firm} SOURCED · ${M.verify.open} TBC` : `${M.verify.firm} 项有据 · ${M.verify.open} 项待核`}</b></div>` +
     `<div class="bp-route"><b>LI'AN <small>${L === 'en' ? 'Campus' : '黎安试验区'}</small></b><span class="bp-arr">→</span><b>OFFSHORE <small>${L === 'en' ? 'Lingshui 48h' : '陵水离岸'}</small></b></div>` +
+    `<div class="bp-hook">` +
+      `<div class="bp-hook-t">${tx(['从黎安半岛出发，带国际室友离岸过一个真实的周末', "From Li'an campus: a real 48h coastal weekend with an international roommate"])}</div>` +
+      `<div class="bp-hook-s mono">${DAYS[0]} ${state.depTime} ${tx(['离校', 'out'])} → ${DAYS[2]} ${hhmm(END)} ${tx(['返校', 'back'])} ｜ ${stops.filter((s) => s.kind === 'stop').length}${tx(['站·2晚', ' stops·2n'])} ｜ ${state.party}${tx(['人同行，人均', 'p, from'])} ¥${money(B.lean.total)}${tx(['起', '/pp'])}</div>` +
+    `</div>` +
     `<div class="bp-dep">` +
       `<div class="bp-dep-row">` +
         `<label><span>${tx(['出发日期', 'Date'])}</span><input type="date" id="bpDepDate" value="${state.depDate}"></label>` +
@@ -294,6 +389,11 @@ function renderLaunch() {
       `<div class="bp-tr-row"><div class="bp-tr-g">${trBtns}</div><div class="bp-pax-g">${paxBtns}</div></div>` +
     `</div>` +
     `<div class="nums"><div><b>${stops.filter((s) => s.kind === 'stop').length}</b><small>${L === 'en' ? 'stops' : '站'}</small></div><div><b>¥${money(B.lean.total)}+</b><small>${L === 'en' ? 'lean / pp' : '轻装/人'}</small></div><div><b>${M.verify.open}</b><small>${L === 'en' ? 'to confirm' : '项待核'}</small></div></div>` +
+    `<div class="bp-teasers">` +
+      `<button type="button" data-bp-go="ota">⚡ ${tx(['旧攻略22点避坑', 'OTA 22:00 Trap'])}</button>` +
+      `<button type="button" data-bp-go="night">✨ ${tx(['18:02渔排点灯', '18:02 Raft Lights'])}</button>` +
+      `<button type="button" data-bp-go="tide">🌊 ${tx(['12月赶海潮汐', 'Dec Tides'])}</button>` +
+    `</div>` +
     `<div class="bp-perf" id="bpStub" role="button" tabindex="0" aria-label="${tx(['向下撕下登机牌存根即可启航', 'Drag down or press Enter to tear boarding stub'])}">` +
       `<span class="mono">✂ ${tx(['撕下存根启航 · TEAR STUB TO SAIL', 'TEAR STUB TO DEPART · LA-01'])}</span>` +
     `</div>` +
@@ -313,6 +413,16 @@ function renderLaunch() {
   });
   $('#sail').onclick = () => { touch(); cruiseStart(); };
   $('#browse').onclick = () => { touch(); state.tab = 'log'; lastDrawerKey = ''; setT(state.t); tweenCam(fitAll()); };
+  $('#launch').querySelectorAll('[data-bp-go]').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      touch();
+      const g = b.dataset.bpGo;
+      if (g === 'ota' && typeof runOtaReplay === 'function') runOtaReplay();
+      else if (g === 'night' && typeof runNightfallTheater === 'function') runNightfallTheater();
+      else if (g === 'tide') openSheet('tide');
+    };
+  });
   if (typeof wireBoardingStub === 'function') wireBoardingStub();
 }
 function renderLaunchDock() {}
@@ -322,6 +432,7 @@ function setLang(l) {
   const sc = $('#drawer').scrollTop, sh = state.sheet && $('#sheet').scrollTop;
   state.lang = l;
   renderTop(); renderLaunch(); drawTimeline();
+  if (typeof updateBasemapAttrib === 'function') updateBasemapAttrib();
   if (typeof renderMapbar === 'function') renderMapbar();
   if (typeof renderDelayPop === 'function') renderDelayPop();
   if (typeof renderFerryDock === 'function') renderFerryDock();

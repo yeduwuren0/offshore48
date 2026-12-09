@@ -160,7 +160,7 @@ function depSummaryLine() {
   const tideTxt = td ? ` · ${td.range.toFixed(2)}m${td.ok === true ? ' ✦' : ''}` : '';
   const warnTxt = alerts.length
     ? ` · ⚠ ${alerts.length}${tx(['项提醒', ' alerts'])}`
-    : ` · ${tx(['✓ 营业全匹配', '✓ Hours fit'])}`;
+    : ` · ${tx(['按当前资料预计营业中', 'Est. within hours'])}`;
   return { warn: alerts.length, text: `${DAYS[0]} ${DATES[0]} ${state.depTime}${tideTxt}${warnTxt}` };
 }
 
@@ -189,7 +189,7 @@ function renderDepPop() {
   const custom = state.depDate !== '2026-12-18' || state.depTime !== '14:00' || state.transport !== 'taxi' || state.party !== 2 || state.preset !== 'classic';
   const alertHtml = alerts.length
     ? alerts.slice(0, 3).map((a) => `<div class="dp-al">⚠ ${esc(state.lang === 'en' ? a.en : a.zh)}</div>`).join('')
-    : `<div class="dp-ok">✓ ${tx(['所选日程、交通与站点营业及末班窗口全部吻合', 'Hours, sunset windows & transport cutoffs fit cleanly'])}</div>`;
+    : `<div class="dp-ok">✓ ${tx(['按当前资料，预计各站均在营业时段内（出发前仍需核对关键船班与门票）', 'Estimated within hours on current data (still verify ferry & entry rules)'])}</div>`;
   const trBtns = ['taxi', 'car', 'bus', 'ebike'].map((k) => {
     const m = typeof TRANSPORT_MODES !== 'undefined' ? TRANSPORT_MODES[k] : { shortZh: k, shortEn: k };
     return `<button type="button" class="${state.transport === k ? 'on' : ''}" data-pop-tr="${k}">${tx([m.shortZh, m.shortEn])}</button>`;
@@ -255,8 +255,8 @@ function renderDepPop() {
 }
 
 function speakPhraseZh(txt, btn) {
-  if (!('speechSynthesis' in window)) {
-    if (typeof showMapToast === 'function') showMapToast(txt);
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    if (typeof showMapToast === 'function') showMapToast(tx(['当前浏览器暂不支持语音朗读，可直接点击「放大递卡」给司机/老板看', 'Voice unavailable in this browser — tap Large Text to show directly']));
     return;
   }
   try {
@@ -270,7 +270,8 @@ function speakPhraseZh(txt, btn) {
     }
     window.speechSynthesis.speak(u);
   } catch (err) {
-    if (typeof showMapToast === 'function') showMapToast(txt);
+    if (btn) btn.classList.remove('speaking');
+    if (typeof showMapToast === 'function') showMapToast(tx(['当前浏览器暂不支持语音朗读，可直接点击「放大递卡」给司机/老板看', 'Voice unavailable in this browser — tap Large Text to show directly']));
   }
 }
 
@@ -334,7 +335,7 @@ function driverCardSheet(stopId) {
 
   return `<button class="x" data-close aria-label="close">×</button>` +
     `<div class="dcard-top mono"><span>DRIVER & COUNTER FLASHCARD · 司乘与点单大字递卡</span>` +
-      `<div class="dcard-nav">${prevS ? `<button type="button" data-card-stop="${prevS.id}">← ${esc(prevS.no || '▸')}</button>` : ''}${nextS ? `<button type="button" data-card-stop="${nextS.id}">${esc(nextS.no || '▸')} →</button>` : ''}</div>` +
+      `<div class="dcard-nav"><button type="button" class="dcard-big-btn" data-dcard-big>${tx(['放大递卡', 'Large Text'])}</button>${prevS ? `<button type="button" data-card-stop="${prevS.id}">← ${esc(prevS.no || '▸')}</button>` : ''}${nextS ? `<button type="button" data-card-stop="${nextS.id}">${esc(nextS.no || '▸')} →</button>` : ''}</div>` +
     `</div>` +
     `<h3 id="sheetTitle" class="dcard-title">${esc(nameZh)}</h3>` +
     `<div class="dcard-en">${esc(s.name_en || s.card_title_en || '')}</div>` +
@@ -415,7 +416,7 @@ function renderFerryDock() {
   }).join('');
 
   const advice = m >= hm('18:30')
-    ? tx(['分界洲 18:30 已收船（OTA 仍写 22:00）；此刻岸上只剩夜市、冷水滩与灯塔夜风。', 'Fenjiezhou ferry left at 18:30 (despite 22:00 on OTAs); stay on shore for night markets.'])
+    ? tx(['分界洲 18:30 已收船（OTA 订票平台/旧攻略仍写 22:00）；此刻岸上只剩夜市、冷水滩与灯塔夜风。', 'Fenjiezhou ferry left at 18:30 (despite 22:00 on OTAs); stay on shore for night markets.'])
     : m >= hm('17:00')
       ? tx(['呆呆岛 17:00 末班已走，别按旧攻略登岛等日落；改去清水湾自由灯塔看 18:02 日落。', 'Daidai boat left at 17:00; head to Clearwater Bay for the 18:02 sunset instead.'])
       : tx(['三班红线均在窗口内，拖动时间轴或点击下方实景对比。', 'All ferries running; scrub timeline or run counterfactual replay below.']);
@@ -427,7 +428,7 @@ function renderFerryDock() {
       <div><small>${tx(['额外车费', 'EXTRA CAB'])}</small><b>+¥60–90</b></div>
       <div><small>${tx(['错过点位', 'MISSED'])}</small><b>2 ${tx(['站', 'STOPS'])}</b></div>
     </div>
-    <p class="fdr-note">${tx(['情景对照演示 · 20:50 抵牛岭码头闸门已锁（18:30 末班已走）、88 路 19:10 已停运；非真实 OTA 截图。', 'Simulation based on verified Nov 2026 ferry & Bus 88 cutoffs (20:50 pier locked; not an OTA screenshot).'])}</p>
+    <p class="fdr-note">${tx(['情景对照演示 · 20:50 抵牛岭码头闸门已锁（OTA 订票平台/旧攻略写 22:00，冬季实测 18:30 已收船）、88 路 19:10 已停运。', 'Simulation based on verified Nov 2026 ferry & Bus 88 cutoffs (20:50 pier locked; not an OTA screenshot).'])}</p>
     <button class="fd-fix" data-ota-reset>${tx(['✓ 切回「照我们走」17:50 登渔排看日落', '✓ Switch to Our Plan (17:50 Sunset Rafts)'])}</button>
   </div>` : '';
 
@@ -436,7 +437,7 @@ function renderFerryDock() {
     `<div class="fd-board">${flapRows}</div>` +
     `<p class="fd-adv${anyGone ? ' warn' : ''}">${esc(advice)}</p>` +
     `<div class="fd-acts">` +
-      `<button id="otaReplayBtn" class="fd-btn ota${state.otaMode ? ' on' : ''}" data-ota-replay>${tx(['▶ 按 OTA 22:00 走一遍', '▶ Replay OTA 22:00'])}</button>` +
+      `<button id="otaReplayBtn" class="fd-btn ota${state.otaMode ? ' on' : ''}" data-ota-replay>${tx(['▶ 按旧攻略 22:00 走一遍', '▶ Replay OTA 22:00'])}</button>` +
       `<button id="nightfallBtn" class="fd-btn night" data-nightfall>${tx(['🌆 18:02 渔排入夜剧场', '🌆 18:02 Raft Lights'])}</button>` +
     `</div>` +
     receipt;
@@ -548,6 +549,60 @@ function tideSheet() {
       <div class="td-cap">${tx(['示意剖面 · 依据爱潮汐表 2026-12 天文潮模型，非精确淹没预报。', 'Schematic section derived from astronomical tide table; indicative only.'])}</div>
     </div>
     ${studentIdWidget()}`;
+}
+
+function toggleLocateMe() {
+  if (state.userLoc) {
+    state.userLoc = null;
+    if (typeof renderMapbar === 'function') renderMapbar();
+    if (typeof markCvDirty === 'function') markCvDirty(true);
+    if (typeof showMapToast === 'function') showMapToast(tx(['已关闭现场定位', 'Location pin hidden']));
+    return;
+  }
+  const applyLoc = (lat, lng, simulated) => {
+    state.userLoc = { lat, lng, simulated };
+    let near = null, bestKm = Infinity;
+    for (const s of stops) {
+      if (!s.coord || !s.coord.wgs84 || s.kind === 'end') continue;
+      const d = typeof haversineKm === 'function' ? haversineKm(lng, lat, s.coord.wgs84.lng, s.coord.wgs84.lat) : 0;
+      if (d < bestKm) { bestKm = d; near = s; }
+    }
+    const [mx, my] = project(lng, lat);
+    if (typeof tweenCam === 'function' && typeof clampCam === 'function') {
+      tweenCam(clampCam({ cx: mx, cy: my, s: Math.max(cam.s, 7.5) }), 650);
+    }
+    if (typeof renderMapbar === 'function') renderMapbar();
+    if (typeof markCvDirty === 'function') markCvDirty(true);
+    const nearTxt = near ? `${esc(nameOf(near))} (${bestKm.toFixed(1)} km)` : '新村码头';
+    const prefix = simulated ? tx(['📍 模拟现场·新村码头', '📍 Demo pos · Xincun Pier']) : tx(['📍 现场实时定位', '📍 Live GPS']);
+    const cutHint = tx(['末班：呆呆岛 17:00 / 分界洲 18:30', 'Cutoffs: Daidai 17:00 / Fenjiezhou 18:30']);
+    if (typeof showMapToast === 'function') showMapToast(`${prefix} · ${tx(['距', 'Nearest'])} ${nearTxt} · ${cutHint}`);
+  };
+  if (typeof navigator !== 'undefined' && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function') {
+    let settled = false;
+    const fallbackTimer = setTimeout(() => {
+      if (!settled) { settled = true; applyLoc(18.41227, 109.97588, true); }
+    }, 4600);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallbackTimer);
+        const la = pos.coords.latitude, ln = pos.coords.longitude;
+        if (la >= 18.2 && la <= 18.75 && ln >= 109.75 && ln <= 110.35) applyLoc(la, ln, false);
+        else applyLoc(18.41227, 109.97588, true);
+      },
+      () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallbackTimer);
+        applyLoc(18.41227, 109.97588, true);
+      },
+      { enableHighAccuracy: false, timeout: 4500, maximumAge: 60000 }
+    );
+  } else {
+    applyLoc(18.41227, 109.97588, true);
+  }
 }
 
 function wireBoardingStub() {
