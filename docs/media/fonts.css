@@ -1,0 +1,4 @@
+@font-face{font-family:"OffshoreNR";src:url("./fonts/newsreader-normal.woff2") format("woff2");font-style:normal;font-weight:300 700;font-display:swap}
+@font-face{font-family:"OffshoreMono";src:url("./fonts/ibm-plex-mono-400.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"OffshoreMono";src:url("./fonts/ibm-plex-mono-500.woff2") format("woff2");font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:"OffshoreSC";src:url("./fonts/noto-sans-sc-sub.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap}

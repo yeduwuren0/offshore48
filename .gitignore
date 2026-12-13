@@ -28,7 +28,8 @@ app/shots/out/
 *.err
 
 # v2 Vite + TypeScript build artifacts & generated data
+node_modules/
 v2/node_modules/
-v2/dist-pwa/
-v2/dist-offline/
+v2/dist/
+v2/public/media/
 v2/src/generated/

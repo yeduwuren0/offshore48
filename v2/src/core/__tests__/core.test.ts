@@ -9,6 +9,7 @@ import { computeBudget } from '../budget';
 import { FOOD_DAY_STOPS, LIGHTHOUSE_DAY_STOPS, OFFSHORE_ONLY, RoutePlanner, getDayLists } from '../planner';
 import { beijingNowParts, buildTripCalendar, nextEdge, openAt } from '../time';
 import { parseUrlState } from '../serialization';
+import { TIDE_DEC_2026, buildShareSummary, getFerryStatuses, getStampInfo, rulerEstimate } from '../studio';
 
 const route = routeRaw as unknown as RouteData;
 const pois = poisRaw as unknown as Poi[];
@@ -207,5 +208,26 @@ describe('Offshore 48h v2 Core Domain', () => {
     const bj = beijingNowParts(dt);
     expect(bj.iso).toBe('2026-12-18');
     expect(bj.minutes).toBe(15 * 60 + 30);
+  });
+
+  it('computes ferry cutoffs, Dec tide calendar, ruler estimates, stamps, and share summaries', () => {
+    expect(Object.keys(TIDE_DEC_2026)).toHaveLength(31);
+    const fBefore = getFerryStatuses(16 * 60);
+    expect(fBefore.every((f) => !f.passed)).toBe(true);
+    const fAfter = getFerryStatuses(18 * 60 + 10);
+    expect(fAfter.every((f) => f.passed)).toBe(true);
+    expect(rulerEstimate(5.0, 'zh')).toContain('5.00 km');
+    expect(getStampInfo(planner.getStop('S06')!)[1]).toBe('北纬18°');
+    const ch = planner.buildBaseChain('main', DEFAULT_SETTINGS);
+    const sum = buildShareSummary({
+      chain: ch,
+      budget: computeBudget(ch),
+      settings: DEFAULT_SETTINGS,
+      dates: ['12/18', '12/19', '12/20'],
+      lang: 'zh',
+      studentPreview: false,
+      url: 'https://example.test/#demo',
+    });
+    expect(sum).toContain('¥803–1705');
   });
 });

@@ -167,6 +167,7 @@ export async function renderPostcard(opts: {
   stopTitle: string;
   photo?: PhotoItem;
   lang: Lang;
+  stamps?: readonly [string, string][];
 }): Promise<HTMLCanvasElement> {
   const cv = document.createElement('canvas');
   cv.width = 1200;
@@ -227,6 +228,35 @@ export async function renderPostcard(opts: {
     }
   }
   if (line) ctx.fillText(line, 704, y);
+
+  // Draw up to 4 collected crimson port ink seals on postcard
+  const seals = (opts.stamps || []).slice(0, 4);
+  seals.forEach(([enCode, zhLabel], idx) => {
+    const cx = 758 + idx * 108;
+    const cy = 620 + (idx % 2 === 0 ? -10 : 12);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((idx % 2 === 0 ? -1 : 1) * 0.14);
+    ctx.strokeStyle = '#b9381c';
+    ctx.fillStyle = '#b9381c';
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 36, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = '700 10px "OffshoreMono", monospace';
+    ctx.fillText(enCode.slice(0, 12), 0, -14);
+    ctx.font = '700 16px "OffshoreSC", sans-serif';
+    ctx.fillText(zhLabel.slice(0, 4), 0, 8);
+    ctx.font = '600 9px "OffshoreMono", monospace';
+    ctx.fillText('★ 48H ★', 0, 24);
+    ctx.restore();
+  });
 
   ctx.fillStyle = '#73828d';
   ctx.font = '400 16px "OffshoreMono", monospace';

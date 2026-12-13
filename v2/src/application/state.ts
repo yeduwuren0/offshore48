@@ -33,7 +33,27 @@ export const PLANNER = new RoutePlanner(ROUTE_DATA, POIS_DATA, ROAD_ROUTER);
 export const DEFAULT_DEP_DATE = ROUTE_DATA.meta.reference_weekend.fri;
 export const DEFAULT_DEP_TIME = '14:00';
 
-export type SheetName = 'cost' | 'check' | 'pass' | 'postcard' | 'photos' | 'card' | null;
+export type SheetName = 'cost' | 'check' | 'pass' | 'postcard' | 'photos' | 'card' | 'tide' | 'settings' | null;
+
+const STAMP_STORAGE_KEY = 'offshore48_v2_stamps';
+function loadStoredStamps(): Set<string> {
+  try {
+    const raw = localStorage.getItem(STAMP_STORAGE_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.filter((x): x is string => typeof x === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveStoredStamps(set: ReadonlySet<string>): void {
+  try {
+    localStorage.setItem(STAMP_STORAGE_KEY, JSON.stringify([...set]));
+  } catch {
+    // ignore private mode storage errors
+  }
+}
 
 export interface UndoSnapshot {
   preset: PresetName;
@@ -44,8 +64,9 @@ export interface UndoSnapshot {
 
 export const lang = signal<Lang>('bi');
 export const basemap = signal<BasemapMode>('chart');
+export const onlineHdTiles = signal<boolean>(true);
 export const tier = signal<BudgetTier>('lean');
-export const tab = signal<'log' | 'stop'>('log');
+export const tab = signal<'log' | 'stop' | 'explore'>('log');
 export const sheet = signal<SheetName>(null);
 export const cardStopId = signal<string | null>(null);
 export const editorOpen = signal<boolean>(false);
@@ -70,6 +91,20 @@ export const userLoc = signal<UserLocation | null>(null);
 export const offlineReady = signal<boolean>(false);
 export const undoStack = signal<UndoSnapshot[]>([]);
 export const lightboxState = signal<{ stopId: string; index: number } | null>(null);
+
+// Travel utility, POI explorer, stamps & interactive overlays
+export const studentDiscountPreview = signal<boolean>(false);
+export const showPois = signal<boolean>(true);
+export const showNotes = signal<boolean>(true);
+export const poiCategory = signal<string>('all');
+export const poiQuery = signal<string>('');
+export const selectedPoiId = signal<string | null>(null);
+export const rulerOn = signal<boolean>(false);
+export const rulerPoints = signal<Array<{ coord: [number, number]; label?: string }>>([]);
+export const stampedStops = signal<Set<string>>(loadStoredStamps());
+export const ferryExpanded = signal<boolean>(false);
+export const storyForkDismissed = signal<boolean>(false);
+export const filmMode = signal<boolean>(false);
 
 // Cruise HUD state (updated at <= 6 Hz during playback so Preact stays light)
 export const cruiseOn = signal<boolean>(false);
@@ -137,8 +172,8 @@ export function syncUrlHash(): void {
     transport: settings.value.transport,
     party: settings.value.party,
     tier: tier.value,
-    tab: tab.value,
-    sheet: sheet.value,
+    tab: tab.value === 'explore' ? 'log' : tab.value,
+    sheet: sheet.value === 'tide' || sheet.value === 'settings' ? null : sheet.value,
   });
   try {
     history.replaceState(null, '', location.pathname + location.search + h);
@@ -237,6 +272,78 @@ export function updateSettings(patch: Partial<TripSettings>): void {
     currentTime.value = clamp(currentTime.value, calendar.value.start, calendar.value.end);
   });
   syncUrlHash();
+}
+
+export function switchSeaBranch(next: 'main' | 'alt'): void {
+  pushUndo();
+  batch(() => {
+    if (next === 'alt') {
+      preset.value = 'windy';
+      branch.value = 'alt';
+      customDays.value = null;
+    } else {
+      preset.value = 'classic';
+      branch.value = 'main';
+      customDays.value = null;
+    }
+    launched.value = true;
+  });
+  syncUrlHash();
+  showToast(
+    next === 'alt'
+      ? lang.value === 'en'
+        ? 'Switched to windy-day shoreline plan'
+        : '已切至风浪日岸上备选线'
+      : lang.value === 'en'
+        ? 'Switched to calm-sea offshore plan'
+        : '已切回风平浪静出海主线'
+  );
+}
+
+export function toggleStampAction(stopId: string, label?: string): boolean {
+  const next = new Set(stampedStops.value);
+  let added = false;
+  if (next.has(stopId)) {
+    next.delete(stopId);
+  } else {
+    next.add(stopId);
+    added = true;
+  }
+  stampedStops.value = next;
+  saveStoredStamps(next);
+  if (label) {
+    showToast(
+      added
+        ? lang.value === 'en'
+          ? `⚓ Stamped: ${label}`
+          : `⚓ 已盖航海印章：${label}`
+        : lang.value === 'en'
+          ? `Removed stamp: ${label}`
+          : `已取消印章：${label}`
+    );
+  }
+  return added;
+}
+
+export function clearStampsAction(): void {
+  stampedStops.value = new Set();
+  saveStoredStamps(stampedStops.value);
+  showToast(lang.value === 'en' ? 'Cleared all port stamps' : '已清空航海集章');
+}
+
+export function addPoiToItinerary(poiId: string, dayIdx: 0 | 1 | 2): boolean {
+  const poi = POIS_DATA.find((p) => p.id === poiId);
+  const res = PLANNER.insertStop(editableDays.value, poiId, settings.value, { day: dayIdx, lang: lang.value });
+  if (!res.ok) {
+    showToast(res.error);
+    return false;
+  }
+  const title = poi ? (lang.value === 'en' ? poi.name_en : poi.name_zh) : poiId;
+  return applyCustomDays(
+    res.days,
+    undefined,
+    lang.value === 'en' ? `Added ${title} to Day ${dayIdx + 1}` : `已将「${title}」加入 D${dayIdx + 1}`
+  );
 }
 
 export function setTimeClamped(t: number, openStopTab = false): void {

@@ -1,6 +1,8 @@
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import type { ChainItem, Lang, UnpackedGeo } from '../core/types';
+import type { ChainItem, Lang, Poi, UnpackedGeo } from '../core/types';
 import { dayOf } from '../core/time';
+import { haversineKm } from '../core/geo';
+import { POI_CATEGORIES, ROOMMATE_NOTES, rulerEstimate } from '../core/studio';
 
 export const PLACE_LABELS: { zh: string; en: string; at: [number, number]; kind: 'water' | 'sea' | 'town' | 'pen' | 'peak'; minZ: number }[] = [
   { zh: '新村潟湖', en: 'Xincun Lagoon', at: [109.997, 18.414], kind: 'water', minZ: 10 },
@@ -217,4 +219,81 @@ export function buildRouteGeoJson(
     }
   }
   return { legs: fc(legFeatures), stops: fc(stopFeatures) };
+}
+
+export function buildPoisGeoJson(
+  pois: readonly Poi[],
+  activeStopIds: ReadonlySet<string>,
+  categoryFilter: string,
+  query: string,
+  lang: Lang
+): FeatureCollection<Point> {
+  const q = query.trim().toLowerCase();
+  const feats: Feature<Point>[] = [];
+  for (const p of pois) {
+    if (categoryFilter !== 'all' && p.category !== categoryFilter) continue;
+    if (q) {
+      const hay = `${p.name_zh} ${p.name_en} ${p.one_liner_zh} ${p.one_liner_en} ${p.category}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    const cat = POI_CATEGORIES[p.category] || { color: '#475569', icon: '•' };
+    const inPlan = activeStopIds.has(p.id);
+    feats.push({
+      type: 'Feature',
+      properties: {
+        id: p.id,
+        category: p.category,
+        color: cat.color,
+        inPlan: inPlan ? 1 : 0,
+        name: lang === 'en' ? p.name_en : p.name_zh,
+      },
+      geometry: { type: 'Point', coordinates: [p.wgs84.lng, p.wgs84.lat] },
+    });
+  }
+  return fc(feats);
+}
+
+export function buildRoommateNotesGeoJson(lang: Lang): FeatureCollection<Point> {
+  return fc(
+    ROOMMATE_NOTES.map((n): Feature<Point> => ({
+      type: 'Feature',
+      properties: {
+        id: n.id,
+        text: lang === 'en' ? n.en : n.zh,
+        minZ: n.minZ,
+      },
+      geometry: { type: 'Point', coordinates: n.coord },
+    }))
+  );
+}
+
+export function buildRulerGeoJson(
+  pts: readonly { coord: [number, number]; label?: string }[],
+  lang: Lang
+): { lines: FeatureCollection<LineString>; points: FeatureCollection<Point> } {
+  const lineFeats: Feature<LineString>[] = [];
+  const ptFeats: Feature<Point>[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    ptFeats.push({
+      type: 'Feature',
+      properties: { kind: 'end', label: pts[i].label || (i === 0 ? 'A' : 'B') },
+      geometry: { type: 'Point', coordinates: pts[i].coord },
+    });
+  }
+  if (pts.length >= 2) {
+    const a = pts[0].coord;
+    const b = pts[1].coord;
+    const km = haversineKm(a[0], a[1], b[0], b[1]);
+    lineFeats.push({
+      type: 'Feature',
+      properties: { km },
+      geometry: { type: 'LineString', coordinates: [a, b] },
+    });
+    ptFeats.push({
+      type: 'Feature',
+      properties: { kind: 'mid', label: rulerEstimate(km, lang) },
+      geometry: { type: 'Point', coordinates: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] },
+    });
+  }
+  return { lines: fc(lineFeats), points: fc(ptFeats) };
 }

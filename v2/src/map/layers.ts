@@ -19,13 +19,16 @@ function boundsToQuad(b: [number, number, number, number]): [[number, number], [
   ];
 }
 
-export const SAT_LAYER_IDS = ['bm-sat', 'bm-satCore', 'bm-satHub', 'bm-satTown'] as const;
+export const SAT_LAYER_IDS = ['bm-sat', 'bm-satCore', 'bm-satHub', 'bm-satTown', 'bm-satFjz', 'bm-satQingshui'] as const;
 export const TOPO_LAYER_IDS = ['bm-topo', 'bm-topoCore'] as const;
-export const CHART_VECTOR_IDS = [
+export const CHART_ONLY_IDS = [
   'chart-bathy-outer',
   'chart-bathy-inner',
   'chart-land',
   'chart-relief',
+] as const;
+// Crisp vector skeleton rendered in BOTH Chart and Topo modes so Topo never relies on blurry raster labels!
+export const VECTOR_OVERLAY_IDS = [
   'chart-landcover',
   'chart-water',
   'chart-water-rim',
@@ -36,12 +39,26 @@ export const CHART_VECTOR_IDS = [
   'chart-roads',
   'chart-coast',
 ] as const;
+export const CHART_VECTOR_IDS = [...CHART_ONLY_IDS, ...VECTOR_OVERLAY_IDS] as const;
+
+export interface UnifiedStyleOptions {
+  allowOnlineHd?: boolean;
+  onlineHdEnabled?: boolean;
+}
 
 /**
  * Single unified MapLibre GL Style (no `glyphs` -> native local WOFF2 CJK rendering via MapLibre 5.11+!).
  * Switching basemaps only flips layer visibility (<1 ms), never rebuilding the WebGL style.
  */
-export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: BasemapBundle, initialMode: BasemapMode): StyleSpecification {
+export function buildUnifiedStyle(
+  staticGeo: StaticGeoJsonBundle,
+  basemaps: BasemapBundle,
+  initialMode: BasemapMode,
+  opts: UnifiedStyleOptions = {}
+): StyleSpecification {
+  const allowOnlineHd = Boolean(opts.allowOnlineHd);
+  const onlineHdEnabled = allowOnlineHd && Boolean(opts.onlineHdEnabled);
+
   const sources: StyleSpecification['sources'] = {
     'geo-land': { type: 'geojson', data: staticGeo.land },
     'geo-water': { type: 'geojson', data: staticGeo.water },
@@ -56,6 +73,10 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
     'geo-place-labels': { type: 'geojson', data: staticGeo.placeLabels },
     'route-legs': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     'route-stops': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'extra-pois': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'roommate-notes': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'ruler-lines': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'ruler-points': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   };
 
   for (const [k, v] of Object.entries(basemaps)) {
@@ -66,10 +87,26 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
     };
   }
 
+  if (allowOnlineHd) {
+    sources['src-online-sat'] = {
+      type: 'raster',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256,
+      maxzoom: 18,
+    };
+    sources['src-online-topo'] = {
+      type: 'raster',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256,
+      maxzoom: 16,
+    };
+  }
+
   const vis = (on: boolean) => (on ? 'visible' : 'none') as 'visible' | 'none';
   const isChart = initialMode === 'chart';
   const isSat = initialMode === 'sat';
   const isTopo = initialMode === 'topo';
+  const showVec = isChart || isTopo;
 
   const layers: StyleSpecification['layers'] = [
     {
@@ -78,28 +115,52 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
       paint: { 'background-color': isSat ? '#0a2534' : '#cfe3ee' },
     },
     // ---- Raster Basemaps (Native Web Mercator) ----
-    ...(['sat', 'satCore', 'satHub', 'satTown'] as const)
+    ...(['sat', 'satCore', 'satHub', 'satTown', 'satQingshui', 'satFjz'] as const)
       .filter((k) => basemaps[k])
       .map((k) => ({
         id: `bm-${k}`,
         type: 'raster' as const,
         source: `src-${k}`,
-        minzoom: k === 'sat' ? 0 : k === 'satCore' ? 10.6 : 12.2,
+        minzoom: k === 'sat' ? 0 : k === 'satCore' ? 10.3 : k === 'satFjz' ? 12.0 : 11.6,
         layout: { visibility: vis(isSat) },
         paint: { 'raster-fade-duration': 0 },
       })),
+    ...(allowOnlineHd
+      ? [
+          {
+            id: 'bm-online-sat',
+            type: 'raster' as const,
+            source: 'src-online-sat',
+            minzoom: 12.0,
+            layout: { visibility: vis(isSat && onlineHdEnabled) },
+            paint: { 'raster-fade-duration': 120 },
+          },
+        ]
+      : []),
     ...(['topo', 'topoCore'] as const)
       .filter((k) => basemaps[k])
       .map((k) => ({
         id: `bm-${k}`,
         type: 'raster' as const,
         source: `src-${k}`,
-        minzoom: k === 'topo' ? 0 : 10.8,
+        minzoom: k === 'topo' ? 0 : 10.3,
         layout: { visibility: vis(isTopo) },
-        paint: { 'raster-fade-duration': 0 },
+        paint: { 'raster-fade-duration': 0, 'raster-contrast': 0.12 },
       })),
+    ...(allowOnlineHd
+      ? [
+          {
+            id: 'bm-online-topo',
+            type: 'raster' as const,
+            source: 'src-online-topo',
+            minzoom: 12.0,
+            layout: { visibility: vis(isTopo && onlineHdEnabled) },
+            paint: { 'raster-fade-duration': 120, 'raster-contrast': 0.12 },
+          },
+        ]
+      : []),
 
-    // ---- Editorial Vector Nautical Chart Layers ----
+    // ---- Editorial Vector Nautical Chart + Topo Relief Vector Overlay ----
     {
       id: 'chart-bathy-outer',
       type: 'line',
@@ -128,7 +189,7 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
             type: 'raster' as const,
             source: 'src-topo',
             layout: { visibility: vis(isChart) },
-            paint: { 'raster-opacity': 0.22, 'raster-fade-duration': 0 },
+            paint: { 'raster-opacity': 0.26, 'raster-fade-duration': 0 },
           },
         ]
       : []),
@@ -136,48 +197,41 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
       id: 'chart-landcover',
       type: 'fill',
       source: 'geo-landcover',
-      layout: { visibility: vis(isChart) },
+      layout: { visibility: vis(showVec) },
       paint: {
         'fill-color': [
           'match',
           ['get', 'kind'],
-          'green', '#cce2bb',
-          'urban', '#e8e0d0',
-          'aqua', '#9bd4de',
-          'beach', '#f5ddaa',
-          '#e8e1d3',
+          'green', '#8ec47f',
+          'urban', '#dfd5c3',
+          'aqua', '#89ccd9',
+          'beach', '#f4d99f',
+          '#e3dacb',
         ],
-        'fill-opacity': [
-          'match',
-          ['get', 'kind'],
-          'green', 0.55,
-          'aqua', 0.58,
-          'beach', 0.85,
-          0.65,
-        ],
+        'fill-opacity': isTopo ? 0.36 : 0.56,
       },
     },
     {
       id: 'chart-water',
       type: 'fill',
       source: 'geo-water',
-      layout: { visibility: vis(isChart) },
-      paint: { 'fill-color': '#b6dce9' },
+      layout: { visibility: vis(showVec) },
+      paint: { 'fill-color': isTopo ? '#a5d4e6' : '#b6dce9', 'fill-opacity': isTopo ? 0.84 : 1 },
     },
     {
       id: 'chart-water-rim',
       type: 'line',
       source: 'geo-water',
-      layout: { visibility: vis(isChart) },
-      paint: { 'line-color': '#6ba5be', 'line-width': 1 },
+      layout: { visibility: vis(showVec) },
+      paint: { 'line-color': '#5c99b4', 'line-width': 1 },
     },
     {
       id: 'chart-rivers',
       type: 'line',
       source: 'geo-rivers',
-      layout: { visibility: vis(isChart), 'line-cap': 'round', 'line-join': 'round' },
+      layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': '#7bb7cd',
+        'line-color': '#5fa7c4',
         'line-width': ['match', ['get', 'kind'], 'river', 2.2, 'canal', 1.8, 1.1],
       },
     },
@@ -186,15 +240,15 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
       type: 'fill',
       source: 'geo-buildings',
       minzoom: 12.2,
-      layout: { visibility: vis(isChart) },
-      paint: { 'fill-color': '#dcd2be', 'fill-outline-color': '#bfb5a1', 'fill-opacity': 0.85 },
+      layout: { visibility: vis(showVec) },
+      paint: { 'fill-color': '#dcd2be', 'fill-outline-color': '#b7ac97', 'fill-opacity': isTopo ? 0.72 : 0.85 },
     },
     {
       id: 'chart-streets',
       type: 'line',
       source: 'geo-streets',
       minzoom: 11.4,
-      layout: { visibility: vis(isChart), 'line-cap': 'round', 'line-join': 'round' },
+      layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': '#ffffff',
         'line-width': ['interpolate', ['linear'], ['zoom'], 11.4, 0.9, 14, 2.6],
@@ -205,9 +259,9 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
       id: 'chart-roads-casing',
       type: 'line',
       source: 'geo-roads',
-      layout: { visibility: vis(isChart), 'line-cap': 'round', 'line-join': 'round' },
+      layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': ['match', ['get', 'kind'], 'motorway', '#b56c20', 'primary', '#bd9650', '#b5ac9c'],
+        'line-color': ['match', ['get', 'kind'], 'motorway', '#b56c20', 'primary', '#bd9650', '#a9a090'],
         'line-width': [
           'interpolate',
           ['linear'],
@@ -221,7 +275,7 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
       id: 'chart-roads',
       type: 'line',
       source: 'geo-roads',
-      layout: { visibility: vis(isChart), 'line-cap': 'round', 'line-join': 'round' },
+      layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': ['match', ['get', 'kind'], 'motorway', '#f3a747', 'primary', '#f8d882', '#ffffff'],
         'line-width': [
@@ -237,8 +291,8 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
       id: 'chart-coast',
       type: 'line',
       source: 'geo-land',
-      layout: { visibility: vis(isChart), 'line-join': 'round' },
-      paint: { 'line-color': '#6f9cb0', 'line-width': 1.0, 'line-opacity': 0.8 },
+      layout: { visibility: vis(showVec), 'line-join': 'round' },
+      paint: { 'line-color': isTopo ? '#4c7f96' : '#6f9cb0', 'line-width': isTopo ? 1.3 : 1.0, 'line-opacity': 0.86 },
     },
 
     // ---- Shared Overlay Skeleton (Rail + Piers + Sat Arterial Overlay) ----
@@ -435,6 +489,104 @@ export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: Base
         'text-halo-color': isSat ? 'rgba(9,22,32,0.92)' : 'rgba(255,253,248,0.94)',
         'text-halo-width': 1.8,
         'text-opacity': ['case', ['==', ['get', 'sameDay'], 1], 1, 0.55],
+      },
+    },
+
+    // ---- Curated Extra POIs (Dining / Pier / Beach / Utility / Hospital) ----
+    {
+      id: 'pois-circle',
+      type: 'circle',
+      source: 'extra-pois',
+      minzoom: 10.2,
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.2, 4.5, 13.5, 7],
+        'circle-color': ['get', 'color'],
+        'circle-stroke-color': '#fffdf8',
+        'circle-stroke-width': 1.6,
+        'circle-opacity': ['case', ['==', ['get', 'inPlan'], 1], 0.35, 0.92],
+      },
+    },
+    {
+      id: 'pois-label',
+      type: 'symbol',
+      source: 'extra-pois',
+      minzoom: 11.4,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-size': 10.5,
+        'text-offset': [0, 1.1],
+        'text-anchor': 'top',
+        'text-allow-overlap': false,
+        'text-optional': true,
+      },
+      paint: {
+        'text-color': isSat ? '#f2ede0' : '#2a3d49',
+        'text-halo-color': isSat ? 'rgba(9,22,32,0.88)' : 'rgba(255,253,248,0.92)',
+        'text-halo-width': 1.5,
+      },
+    },
+
+    // ---- Roommate Map Tips ----
+    {
+      id: 'roommate-notes-label',
+      type: 'symbol',
+      source: 'roommate-notes',
+      filter: ['<=', ['get', 'minZ'], ['zoom']],
+      layout: {
+        'text-field': ['get', 'text'],
+        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-size': 10.5,
+        'text-max-width': 14,
+        'text-allow-overlap': false,
+        'text-padding': 6,
+      },
+      paint: {
+        'text-color': isSat ? '#ffe9a8' : '#7c3214',
+        'text-halo-color': isSat ? 'rgba(12,24,34,0.92)' : 'rgba(255,248,225,0.96)',
+        'text-halo-width': 2.2,
+      },
+    },
+
+    // ---- Interactive Distance Ruler ----
+    {
+      id: 'ruler-line',
+      type: 'line',
+      source: 'ruler-lines',
+      paint: {
+        'line-color': '#d94d2b',
+        'line-width': 2.6,
+        'line-dasharray': [3, 2],
+      },
+    },
+    {
+      id: 'ruler-points',
+      type: 'circle',
+      source: 'ruler-points',
+      filter: ['==', ['get', 'kind'], 'end'],
+      paint: {
+        'circle-radius': 6,
+        'circle-color': '#d94d2b',
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 2,
+      },
+    },
+    {
+      id: 'ruler-label',
+      type: 'symbol',
+      source: 'ruler-points',
+      filter: ['==', ['get', 'kind'], 'mid'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-size': 12,
+        'text-offset': [0, -1.1],
+        'text-allow-overlap': true,
+      },
+      paint: {
+        'text-color': '#ffffff',
+        'text-halo-color': '#0b2634',
+        'text-halo-width': 2.4,
       },
     },
   ];

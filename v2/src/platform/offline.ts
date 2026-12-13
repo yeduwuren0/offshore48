@@ -1,14 +1,4 @@
-declare const __OFFLINE_SINGLEFILE__: boolean;
-
-export function isSingleFileBuild(): boolean {
-  return typeof __OFFLINE_SINGLEFILE__ !== 'undefined' && __OFFLINE_SINGLEFILE__;
-}
-
 export function registerOfflineServiceWorker(onReady: () => void): void {
-  if (isSingleFileBuild()) {
-    onReady();
-    return;
-  }
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
 

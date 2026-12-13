@@ -1,5 +1,4 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import './generated/fonts.css';
 import './styles/app.css';
 import { render } from 'preact';
 import { App } from './ui/App';

@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import photosRaw from '../generated/photos.json';
 import { COPY, money, range, tx } from '../i18n/dict';
 import {
+  STUDENT_SAVINGS,
+  TIDE_DEC_2026,
+  getStampInfo,
+  sunForDec,
+} from '../core/studio';
+import { hhmm, hm } from '../core/time';
+import {
   PLANNER,
   ROUTE_DATA,
   activeChain,
@@ -12,11 +19,16 @@ import {
   goToStop,
   lang,
   lightboxState,
+  preset,
+  selectPresetAction,
   settings,
   sheet,
   showToast,
+  stampedStops,
+  studentDiscountPreview,
   tickedChecks,
   tier,
+  updateSettings,
 } from '../application/state';
 import { speakText } from '../platform/speech';
 import {
@@ -26,7 +38,7 @@ import {
   renderBoardingPassFront,
   renderPostcard,
 } from '../platform/exporter';
-import type { PhotoSet } from '../core/types';
+import type { PhotoSet, TransportMode } from '../core/types';
 
 const PHOTOS = photosRaw as unknown as PhotoSet;
 
@@ -87,6 +99,10 @@ function PassAndPostcardContent() {
   const s = settings.value;
   const cal = calendar.value;
   const firstPhoto = Object.values(PHOTOS.items)[0];
+  const stampSeals = [...stampedStops.value]
+    .map((id) => PLANNER.getStop(id))
+    .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    .map((x) => getStampInfo(x));
 
   useEffect(() => {
     const cf = renderBoardingPassFront({ names, lang: L, chain: ch, budget: b, settings: s, dates: cal.dates });
@@ -110,6 +126,7 @@ function PassAndPostcardContent() {
       stopTitle: L === 'en' ? focusStop.value.card_title_en : focusStop.value.card_title_zh,
       photo: firstPhoto,
       lang: L,
+      stamps: stampSeals,
     }).then((pc) => {
       if (!alive || !pcRef.current) return;
       const g = pcRef.current.getContext('2d')!;
@@ -119,7 +136,7 @@ function PassAndPostcardContent() {
     return () => {
       alive = false;
     };
-  }, [msg, L, focusStop.value]);
+  }, [msg, L, focusStop.value, stampedStops.value]);
 
   const dlFront = () =>
     downloadCanvasPng(
@@ -133,6 +150,7 @@ function PassAndPostcardContent() {
       stopTitle: L === 'en' ? focusStop.value.card_title_en : focusStop.value.card_title_zh,
       photo: firstPhoto,
       lang: L,
+      stamps: stampSeals,
     });
     await downloadCanvasPng(pc, 'offshore48-postcard.png');
   };
@@ -145,6 +163,11 @@ function PassAndPostcardContent() {
   return (
     <div class="pass-sheet">
       <h3 id="sheetTitle">{tx(L, ['离岸 48H 登船证与明信片 · 离线导出', 'Boarding Pass & Postcard · Offline Export'])}</h3>
+      {stampSeals.length > 0 && (
+        <p class="lead">
+          ⚓ {tx(L, [`已收集 ${stampSeals.length} 枚航海印章，将自动印入明信片右下角。`, `${stampSeals.length} port seal(s) collected — stamped onto your postcard.`])}
+        </p>
+      )}
       <div class="pass-grid">
         <div class="pass-previews">
           <canvas ref={frontRef} width={225} height={400} />
@@ -176,6 +199,207 @@ function PassAndPostcardContent() {
             ✉ {tx(L, ['导出明信片 PNG', 'Export Postcard PNG'])}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function TideSheetContent() {
+  const L = lang.value;
+  const [dayKey, setDayKey] = useState('12-18');
+  const info = TIDE_DEC_2026[dayKey] || TIDE_DEC_2026['12-18'];
+  const [meters, setMeters] = useState<number>(info.range);
+  const sun = sunForDec(dayKey);
+  const lowM = hm(info.low);
+  const winStr = `${hhmm(lowM - 120)}–${hhmm(lowM + 60)}`;
+  const waterY = Math.round(92 - ((meters - 0.65) / 0.9) * 52);
+  const exposed = meters <= 1.05;
+
+  return (
+    <div class="tide-sheet">
+      <h3 id="sheetTitle">{tx(L, ['2026年12月 陵水潮汐与赶海水尺', 'Dec 2026 Lingshui Tide Calendar & Gauge'])}</h3>
+      <p class="lead">
+        {tx(L, [
+          '黎安港/新村港半日潮平均潮差仅 0.36 m，仅大潮日（12/7–11、12/20–25）露出岭仔村海草礁石。',
+          'Only spring-tide days (Dec 7–11, 20–25) fully expose Lingzai seagrass & coral reefs.',
+        ])}
+      </p>
+      <div class="td-hero">
+        <div>
+          <small class="mono">
+            {dayKey} · {L === 'en' ? info.typeEn : info.type}
+            {info.noteZh ? ` · ${L === 'en' ? info.noteEn : info.noteZh}` : ''}
+          </small>
+          <b class="td-big mono">{info.range.toFixed(2)} m</b>
+        </div>
+        <div class="td-meta mono">
+          <span>
+            {tx(L, ['赶海窗口', 'Tidepool'])}: <b>{info.ok ? winStr : tx(L, ['小潮无窗口', 'None (Neap)'])}</b>
+          </span>
+          <span>
+            {tx(L, ['日出 / 日落', 'Sunrise / Sunset'])}: <b>{sun.sunrise} / {sun.sunset}</b>
+          </span>
+        </div>
+        <span class={`st-chip ${info.ok === true ? 'ok' : 'closed'}`}>
+          {info.ok === true
+            ? tx(L, ['✦ 大潮赶海成立', '✦ Spring Tide OK'])
+            : info.ok === 'marginal'
+              ? tx(L, ['临界过渡日', 'Marginal'])
+              : tx(L, ['不建议赶海', 'Not Ideal'])}
+        </span>
+      </div>
+
+      <div class="td-cal" role="grid" aria-label="2026-12">
+        {Object.entries(TIDE_DEC_2026).map(([k, td]) => (
+          <button
+            key={k}
+            type="button"
+            class={`td-day ${td.ok === true ? 'spring' : td.ok === 'marginal' ? 'marg' : ''} ${k === dayKey ? 'on' : ''}`}
+            onClick={() => {
+              setDayKey(k);
+              setMeters(td.range);
+            }}
+          >
+            <b>{Number(k.slice(3))}</b>
+            <small class="mono">{td.range.toFixed(2)}</small>
+          </button>
+        ))}
+      </div>
+
+      <div class="td-gauge">
+        <div class="tdg-top">
+          <b>{tx(L, ['拖动水尺 · 观察礁石露面与渔排水位', 'Drag Tide Gauge (0.65m – 1.55m)'])}</b>
+          <span class="mono">{meters.toFixed(2)} m</span>
+        </div>
+        <svg class="td-svg" viewBox="0 0 320 112" aria-hidden="true">
+          <rect width="320" height="112" fill="#d9eef5" />
+          <path d="M0 96 L95 76 L158 84 L218 68 L320 96 V112 H0 Z" fill="#c9a875" />
+          <circle cx="118" cy="79" r="3" fill="#b9381c" />
+          <circle cx="136" cy="83" r="2.5" fill="#0e7c7b" />
+          <rect x="228" y="34" width="66" height="8" rx="1" fill="#8a5a3c" />
+          <line x1="240" y1="42" x2="240" y2="96" stroke="#5a4230" stroke-width="2" />
+          <line x1="282" y1="42" x2="282" y2="96" stroke="#5a4230" stroke-width="2" />
+          <rect x="0" y={waterY} width="320" height={112 - waterY} fill="#0e7c7b" opacity="0.52" />
+          <line x1="0" y1={waterY} x2="320" y2={waterY} stroke="#0b2634" stroke-width="1.4" stroke-dasharray="4 3" />
+          <text x="10" y={Math.max(16, waterY - 5)} font-size="10" font-family="monospace" fill="#0b2634">
+            {meters.toFixed(2)}m · {exposed ? tx(L, ['滩涂礁石露出 · 赶海开放', 'Reefs exposed · Tidepool OK']) : tx(L, ['高潮水位 · 宜坐船登渔排', 'High water · Rafts & ferries'])}
+          </text>
+        </svg>
+        <input
+          type="range"
+          min="0.65"
+          max="1.55"
+          step="0.05"
+          value={meters.toFixed(2)}
+          onInput={(e) => setMeters(Number((e.currentTarget as HTMLInputElement).value))}
+        />
+      </div>
+
+      <div class="stu-box">
+        <label class="stu-toggle">
+          <input
+            type="checkbox"
+            checked={studentDiscountPreview.value}
+            onChange={(e) => (studentDiscountPreview.value = (e.currentTarget as HTMLInputElement).checked)}
+          />
+          <span>
+            🎓 {tx(L, ['学生证半价试算（估省 ¥90–115）· 带护照+校园卡+英文在读证明', 'Student-ID savings preview (est. -¥90–115) · Bring passport + campus ID + enrolment letter'])}
+          </span>
+        </label>
+        <small>{L === 'en' ? STUDENT_SAVINGS.detailEn : STUDENT_SAVINGS.detailZh}</small>
+      </div>
+    </div>
+  );
+}
+
+function TripSettingsContent() {
+  const L = lang.value;
+  const s = settings.value;
+  const p = preset.value;
+  return (
+    <div class="settings-sheet">
+      <h3 id="sheetTitle">{tx(L, ['出发设置与室友偏好匹配', 'Trip Setup & Roommate Matcher'])}</h3>
+      <p class="lead">
+        {tx(L, [
+          '修改出发日期、时间、人数或交通方式后，全行程时间轴、日落窗口与人均预算将实时重算。',
+          'Adjust departure date, time, party size, or transport — schedule, sunsets, and budget recalculate live.',
+        ])}
+      </p>
+
+      <div class="opt-grid">
+        <label>
+          <span>{tx(L, ['出发日期', 'Start date'])}</span>
+          <input
+            type="date"
+            value={s.depDate}
+            onChange={(e) => updateSettings({ depDate: (e.currentTarget as HTMLInputElement).value })}
+          />
+        </label>
+        <label>
+          <span>{tx(L, ['出发时间', 'Depart time'])}</span>
+          <input
+            type="time"
+            value={s.depTime}
+            onChange={(e) => updateSettings({ depTime: (e.currentTarget as HTMLInputElement).value })}
+          />
+        </label>
+        <div class="opt-chips">
+          <span>{tx(L, ['同行人数', 'Party'])}:</span>
+          {[1, 2, 3, 4, 6].map((n) => (
+            <button key={n} type="button" class={s.party === n ? 'on' : ''} onClick={() => updateSettings({ party: n })}>
+              {n}p
+            </button>
+          ))}
+        </div>
+        <div class="opt-chips">
+          <span>{tx(L, ['交通方式', 'Transport'])}:</span>
+          {([
+            ['taxi', ['打车', 'Taxi']],
+            ['ebike', ['小电驴', 'E-bike']],
+            ['car', ['自驾', 'Car']],
+          ] as [TransportMode, [string, string]][]).map(([mode, lbl]) => (
+            <button
+              key={mode}
+              type="button"
+              class={s.transport === mode ? 'on' : ''}
+              onClick={() => updateSettings({ transport: mode })}
+            >
+              {tx(L, lbl)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="matcher-box">
+        <h4>🧭 {tx(L, ['室友偏好一键匹配路线', 'Roommate Style Matcher'])}</h4>
+        <div class="matcher-grid">
+          <button type="button" class={p === 'classic' ? 'on' : ''} onClick={() => selectPresetAction('classic')}>
+            <b>{tx(L, ['山海全景摄影派', 'Classic Island & Cableway'])}</b>
+            <small>{tx(L, ['分界洲岛 + 疍家渔排 + 猴岛跨海索道', 'Fenjiezhou + Tanka Rafts + Sea Cableway'])}</small>
+          </button>
+          <button type="button" class={p === 'lighthouse' ? 'on' : ''} onClick={() => selectPresetAction('lighthouse')}>
+            <b>{tx(L, ['慢节奏灯塔日落派', 'Slow Coast & Lighthouse'])}</b>
+            <small>{tx(L, ['清水湾自由灯塔 + 海岸咖啡 + 不赶早', 'Freedom Lighthouse + seaside cafes + easy pace'])}</small>
+          </button>
+          <button type="button" class={p === 'windy' ? 'on' : ''} onClick={() => selectPresetAction('windy')}>
+            <b>{tx(L, ['岸上吃货 / 防晕船派', 'Shoreline Foodie / No Boats'])}</b>
+            <small>{tx(L, ['全陆路夜市酸粉 + 椰林美食，无离岛船风险', '100% overland markets & eats, zero ferry risk'])}</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="stu-box">
+        <label class="stu-toggle">
+          <input
+            type="checkbox"
+            checked={studentDiscountPreview.value}
+            onChange={(e) => (studentDiscountPreview.value = (e.currentTarget as HTMLInputElement).checked)}
+          />
+          <span>
+            🎓 {tx(L, ['顶栏预算试算学生证优惠（估省 ¥90–115）', 'Preview student-ID discount in header budget (est. -¥90–115)'])}
+          </span>
+        </label>
+        <small>{L === 'en' ? STUDENT_SAVINGS.detailEn : STUDENT_SAVINGS.detailZh}</small>
       </div>
     </div>
   );
@@ -267,8 +491,24 @@ export function Sheets({ onJumpStop }: { onJumpStop: (id: string) => void }) {
                 </div>
               );
             })}
+            <div class="stu-box">
+              <label class="stu-toggle">
+                <input
+                  type="checkbox"
+                  checked={studentDiscountPreview.value}
+                  onChange={(e) => (studentDiscountPreview.value = (e.currentTarget as HTMLInputElement).checked)}
+                />
+                <span>
+                  🎓 {tx(L, ['试算学生证窗口优惠（估算省 ¥90–115）', 'Preview student-ID discount (est. -¥90–115)'])}
+                </span>
+              </label>
+              <small>{L === 'en' ? STUDENT_SAVINGS.detailEn : STUDENT_SAVINGS.detailZh}</small>
+            </div>
           </div>
         )}
+
+        {active === 'tide' && <TideSheetContent />}
+        {active === 'settings' && <TripSettingsContent />}
 
         {active === 'check' && (
           <div>

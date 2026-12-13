@@ -1,11 +1,13 @@
 import maplibregl, { type GeoJSONSource, type LngLatBoundsLike, type Map as MlMap, type Marker } from 'maplibre-gl';
+import type { FeatureCollection, LineString, Point } from 'geojson';
 import basemapsRaw from '../generated/basemaps.json';
 import type { BasemapMode, ChainItem, Lang, UnpackedGeo } from '../core/types';
-import { buildPlaceLabelsGeoJson, buildRouteGeoJson, buildStaticGeoJson } from './sources';
+import { buildPlaceLabelsGeoJson, buildRoommateNotesGeoJson, buildRouteGeoJson, buildStaticGeoJson } from './sources';
 import {
-  CHART_VECTOR_IDS,
+  CHART_ONLY_IDS,
   SAT_LAYER_IDS,
   TOPO_LAYER_IDS,
+  VECTOR_OVERLAY_IDS,
   buildUnifiedStyle,
   type BasemapBundle,
 } from './layers';
@@ -15,6 +17,8 @@ const BASEMAPS = basemapsRaw as unknown as BasemapBundle;
 
 export interface MapEngineCallbacks {
   onStopClick: (stopId: string) => void;
+  onPoiClick?: (poiId: string) => void;
+  onMapClick?: (coord: [number, number]) => void;
   onUserInteract: () => void;
 }
 
@@ -25,8 +29,15 @@ export class OffshoreMapEngine {
   private userLocMarker: Marker | null = null;
   private readonly geo: UnpackedGeo;
   private pendingChain: { chain: readonly ChainItem[]; t: number; lang: Lang } | null = null;
+  private pendingPois: FeatureCollection<Point> | null = null;
+  private pendingRuler: { lines: FeatureCollection<LineString>; points: FeatureCollection<Point> } | null = null;
   private currentMode: BasemapMode = 'chart';
+  private onlineHd: boolean;
+  private readonly allowOnlineHd: boolean;
+  private poisVisible = true;
+  private notesVisible = true;
   readonly webglFailed: boolean = false;
+  readonly errors: string[] = [];
 
   constructor(
     container: HTMLElement,
@@ -37,10 +48,15 @@ export class OffshoreMapEngine {
   ) {
     this.geo = geo;
     this.currentMode = initialMode;
+    this.allowOnlineHd = true;
+    this.onlineHd = typeof navigator === 'undefined' || navigator.onLine !== false;
 
     // Ensure embedded CJK font is loaded before MapLibre rasterizes local symbol glyphs
     const staticGeo = buildStaticGeoJson(geo, initialLang);
-    const style = buildUnifiedStyle(staticGeo, BASEMAPS, initialMode);
+    const style = buildUnifiedStyle(staticGeo, BASEMAPS, initialMode, {
+      allowOnlineHd: this.allowOnlineHd,
+      onlineHdEnabled: this.onlineHd,
+    });
 
     try {
       const map = new maplibregl.Map({
@@ -49,7 +65,7 @@ export class OffshoreMapEngine {
         center: [110.02, 18.47],
         zoom: 10.7,
         minZoom: 9.6,
-        maxZoom: 16.5,
+        maxZoom: 17.5,
         maxBounds: [
           [109.64, 18.24],
           [110.42, 18.78],
@@ -59,11 +75,25 @@ export class OffshoreMapEngine {
         attributionControl: false,
       });
 
+      map.on('error', (ev) => {
+        const srcId = (ev as { sourceId?: string })?.sourceId || '';
+        // Ignore expected network errors from optional online HD tiles when PWA is offline
+        if (srcId.startsWith('src-online-')) return;
+        const msg = String((ev as { error?: { message?: string } })?.error?.message || (ev as { error?: unknown })?.error || 'MapLibre error');
+        this.errors.push(msg);
+      });
+
       map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-left');
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
 
       map.on('load', () => {
         this.ready = true;
+        this.setBasemap(this.currentMode);
+        (this.map?.getSource('roommate-notes') as GeoJSONSource | undefined)?.setData(buildRoommateNotesGeoJson(initialLang));
+        this.setPoisVisible(this.poisVisible);
+        this.setNotesVisible(this.notesVisible);
+        if (this.pendingPois) this.updatePois(this.pendingPois);
+        if (this.pendingRuler) this.updateRuler(this.pendingRuler);
         if (this.pendingChain) {
           this.updateRoute(this.pendingChain.chain, this.pendingChain.t, this.pendingChain.lang);
         }
@@ -75,12 +105,22 @@ export class OffshoreMapEngine {
         const id = feat?.properties?.id;
         if (typeof id === 'string') callbacks.onStopClick(id);
       });
-      map.on('mouseenter', 'stops-circle', () => {
-        map.getCanvas().style.cursor = 'pointer';
+      map.on('click', 'pois-circle', (e) => {
+        const feat = e.features?.[0];
+        const id = feat?.properties?.id;
+        if (typeof id === 'string') callbacks.onPoiClick?.(id);
       });
-      map.on('mouseleave', 'stops-circle', () => {
-        map.getCanvas().style.cursor = '';
+      map.on('click', (e) => {
+        callbacks.onMapClick?.([e.lngLat.lng, e.lngLat.lat]);
       });
+      for (const layerId of ['stops-circle', 'pois-circle']) {
+        map.on('mouseenter', layerId, () => {
+          map.getCanvas().style.cursor = 'pointer';
+        });
+        map.on('mouseleave', layerId, () => {
+          map.getCanvas().style.cursor = '';
+        });
+      }
       map.on('dragstart', callbacks.onUserInteract);
       map.on('wheel', callbacks.onUserInteract);
 
@@ -91,19 +131,41 @@ export class OffshoreMapEngine {
     }
   }
 
+  setOnlineHd(enabled: boolean): void {
+    this.onlineHd = this.allowOnlineHd && enabled;
+    this.setBasemap(this.currentMode);
+  }
+
   setBasemap(mode: BasemapMode): void {
     this.currentMode = mode;
     if (!this.map || !this.ready) return;
     const isSat = mode === 'sat';
     const isTopo = mode === 'topo';
     const isChart = mode === 'chart';
+    const showVec = isChart || isTopo;
+    const useOnline = this.onlineHd && (typeof navigator === 'undefined' || navigator.onLine !== false);
     const setVis = (id: string, on: boolean) => {
       if (this.map?.getLayer(id)) this.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     };
     for (const id of SAT_LAYER_IDS) setVis(id, isSat);
     for (const id of TOPO_LAYER_IDS) setVis(id, isTopo);
-    for (const id of CHART_VECTOR_IDS) setVis(id, isChart);
+    setVis('bm-online-sat', isSat && useOnline);
+    setVis('bm-online-topo', isTopo && useOnline);
+    for (const id of CHART_ONLY_IDS) setVis(id, isChart);
+    for (const id of VECTOR_OVERLAY_IDS) setVis(id, showVec);
     setVis('sat-roads', isSat);
+
+    if (this.map.getLayer('chart-landcover')) {
+      this.map.setPaintProperty('chart-landcover', 'fill-opacity', isTopo ? 0.36 : 0.56);
+    }
+    if (this.map.getLayer('chart-water')) {
+      this.map.setPaintProperty('chart-water', 'fill-color', isTopo ? '#a5d4e6' : '#b6dce9');
+      this.map.setPaintProperty('chart-water', 'fill-opacity', isTopo ? 0.84 : 1);
+    }
+    if (this.map.getLayer('chart-coast')) {
+      this.map.setPaintProperty('chart-coast', 'line-color', isTopo ? '#4c7f96' : '#6f9cb0');
+      this.map.setPaintProperty('chart-coast', 'line-width', isTopo ? 1.3 : 1.0);
+    }
 
     this.map.setPaintProperty('bg-sea', 'background-color', isSat ? '#0a2534' : '#cfe3ee');
     this.map.setPaintProperty('shared-rail', 'line-color', isSat ? 'rgba(235,244,248,0.72)' : '#7b7466');
@@ -119,12 +181,47 @@ export class OffshoreMapEngine {
     this.map.setPaintProperty('legs-wet', 'line-color', isSat ? '#5ff0f0' : '#0e7c7b');
     this.map.setPaintProperty('stops-label', 'text-color', isSat ? '#fff9ee' : '#182b36');
     this.map.setPaintProperty('stops-label', 'text-halo-color', isSat ? 'rgba(9,22,32,0.92)' : 'rgba(255,253,248,0.94)');
+    this.map.setPaintProperty('pois-label', 'text-color', isSat ? '#f2ede0' : '#2a3d49');
+    this.map.setPaintProperty('pois-label', 'text-halo-color', isSat ? 'rgba(9,22,32,0.88)' : 'rgba(255,253,248,0.92)');
+    this.map.setPaintProperty('roommate-notes-label', 'text-color', isSat ? '#ffe9a8' : '#7c3214');
+    this.map.setPaintProperty('roommate-notes-label', 'text-halo-color', isSat ? 'rgba(12,24,34,0.92)' : 'rgba(255,248,225,0.96)');
   }
 
   setLanguage(lang: Lang): void {
     if (!this.map || !this.ready) return;
     const src = this.map.getSource('geo-place-labels') as GeoJSONSource | undefined;
     if (src) src.setData(buildPlaceLabelsGeoJson(this.geo, lang));
+    const nsrc = this.map.getSource('roommate-notes') as GeoJSONSource | undefined;
+    if (nsrc) nsrc.setData(buildRoommateNotesGeoJson(lang));
+  }
+
+  updatePois(poisFc: FeatureCollection<Point>): void {
+    this.pendingPois = poisFc;
+    if (!this.map || !this.ready) return;
+    (this.map.getSource('extra-pois') as GeoJSONSource | undefined)?.setData(poisFc);
+  }
+
+  setPoisVisible(on: boolean): void {
+    this.poisVisible = on;
+    if (!this.map || !this.ready) return;
+    const v = on ? 'visible' : 'none';
+    if (this.map.getLayer('pois-circle')) this.map.setLayoutProperty('pois-circle', 'visibility', v);
+    if (this.map.getLayer('pois-label')) this.map.setLayoutProperty('pois-label', 'visibility', v);
+  }
+
+  setNotesVisible(on: boolean): void {
+    this.notesVisible = on;
+    if (!this.map || !this.ready) return;
+    if (this.map.getLayer('roommate-notes-label')) {
+      this.map.setLayoutProperty('roommate-notes-label', 'visibility', on ? 'visible' : 'none');
+    }
+  }
+
+  updateRuler(data: { lines: FeatureCollection<LineString>; points: FeatureCollection<Point> }): void {
+    this.pendingRuler = data;
+    if (!this.map || !this.ready) return;
+    (this.map.getSource('ruler-lines') as GeoJSONSource | undefined)?.setData(data.lines);
+    (this.map.getSource('ruler-points') as GeoJSONSource | undefined)?.setData(data.points);
   }
 
   updateRoute(chain: readonly ChainItem[], t: number, lang: Lang): void {

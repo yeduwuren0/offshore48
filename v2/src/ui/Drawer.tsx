@@ -1,10 +1,13 @@
 import photosRaw from '../generated/photos.json';
 import { COPY, range, tx } from '../i18n/dict';
 import { dayOf, hhmm, stopStatus } from '../core/time';
+import { POI_CATEGORIES, getStampInfo } from '../core/studio';
 import { speakText } from '../platform/speech';
 import {
   PLANNER,
+  POIS_DATA,
   activeChain,
+  addPoiToItinerary,
   applyCustomDays,
   calendar,
   cardStopId,
@@ -17,12 +20,18 @@ import {
   goToStop,
   lang,
   lightboxState,
+  poiCategory,
+  poiQuery,
   preset,
   selectPresetAction,
+  selectedPoiId,
   settings,
   sheet,
+  showPois,
   showToast,
+  stampedStops,
   tab,
+  toggleStampAction,
   undoRouteAction,
   undoStack,
 } from '../application/state';
@@ -39,6 +48,17 @@ export function Drawer({ onFocusStop }: { onFocusStop: (coord: [number, number])
   const st = stopStatus(s, currentTime.value, cal.weekdays);
   const stopPhotoIds = PHOTOS.stops[s.id] || [];
   const heroPhoto = stopPhotoIds.length ? PHOTOS.items[stopPhotoIds[0]] : null;
+  const isStamped = stampedStops.value.has(s.id);
+  const stampInfo = getStampInfo(s);
+  const activeStopIds = new Set(editableDays.value.flat());
+
+  const q = poiQuery.value.trim().toLowerCase();
+  const catFilter = poiCategory.value;
+  const filteredPois = POIS_DATA.filter((p) => {
+    if (catFilter !== 'all' && p.category !== catFilter) return false;
+    if (!q) return true;
+    return `${p.name_zh} ${p.name_en} ${p.one_liner_zh} ${p.one_liner_en} ${p.address_zh}`.toLowerCase().includes(q);
+  });
 
   const removeStop = (id: string) => {
     const res = PLANNER.editStop(editableDays.value, id, 'del', settings.value, L);
@@ -58,13 +78,109 @@ export function Drawer({ onFocusStop }: { onFocusStop: (coord: [number, number])
         <button type="button" role="tab" class={activeTab === 'stop' ? 'on' : ''} onClick={() => (tab.value = 'stop')}>
           {tx(L, COPY.tabStop)}
         </button>
+        <button
+          type="button"
+          role="tab"
+          data-tab-explore
+          class={activeTab === 'explore' ? 'on' : ''}
+          onClick={() => (tab.value = 'explore')}
+        >
+          {tx(L, ['探索', 'Explore'])} ({POIS_DATA.length})
+        </button>
         <button type="button" class="edit-cta" onClick={() => (editorOpen.value = true)}>
           {tx(L, COPY.editBtn)}
         </button>
       </div>
 
       <div class="drawer-body">
-        {activeTab === 'stop' ? (
+        {activeTab === 'explore' ? (
+          <div class="poi-explorer">
+            <div class="poi-search-row">
+              <input
+                type="search"
+                data-poi-search
+                placeholder={tx(L, ['搜索餐厅、码头、海滩、医院…', 'Search food, piers, beaches, ER…'])}
+                value={poiQuery.value}
+                onInput={(e) => (poiQuery.value = (e.currentTarget as HTMLInputElement).value)}
+              />
+              <button
+                type="button"
+                class={showPois.value ? 'on' : ''}
+                onClick={() => (showPois.value = !showPois.value)}
+              >
+                {showPois.value ? tx(L, ['地图显示中', 'On map']) : tx(L, ['已隐藏', 'Hidden'])}
+              </button>
+            </div>
+            <div class="poi-cats">
+              <button type="button" class={catFilter === 'all' ? 'on' : ''} onClick={() => (poiCategory.value = 'all')}>
+                {tx(L, ['全部', 'All'])} ({POIS_DATA.length})
+              </button>
+              {Object.entries(POI_CATEGORIES).map(([k, meta]) => (
+                <button
+                  key={k}
+                  type="button"
+                  class={catFilter === k ? 'on' : ''}
+                  onClick={() => (poiCategory.value = k)}
+                >
+                  {meta.icon} {L === 'en' ? meta.en : meta.zh}
+                </button>
+              ))}
+            </div>
+            <div class="poi-list">
+              {filteredPois.map((p) => {
+                const meta = POI_CATEGORIES[p.category] || { zh: p.category, en: p.category, color: '#475569', icon: '•' };
+                const inPlan = activeStopIds.has(p.id);
+                const selected = selectedPoiId.value === p.id;
+                return (
+                  <article key={p.id} class={`poi-item ${selected ? 'sel' : ''}`} data-poi-card={p.id}>
+                    <div class="poi-item-head">
+                      <span class="poi-badge" style={{ background: meta.color }}>
+                        {meta.icon} {L === 'en' ? meta.en : meta.zh}
+                      </span>
+                      <button
+                        type="button"
+                        class="poi-title-btn"
+                        onClick={() => {
+                          selectedPoiId.value = p.id;
+                          onFocusStop([p.wgs84.lng, p.wgs84.lat]);
+                        }}
+                      >
+                        <strong>{L === 'en' ? p.name_en : p.name_zh}</strong>
+                      </button>
+                      <span class="mono poi-cost">
+                        {p.cost_cny_pp.max === 0 ? tx(L, ['免费', 'Free']) : range(p.cost_cny_pp.min, p.cost_cny_pp.max)}
+                      </span>
+                    </div>
+                    <p class="poi-desc">{L === 'en' ? p.one_liner_en : p.one_liner_zh}</p>
+                    {p.intl_student_tip && <p class="poi-tip">💡 {p.intl_student_tip}</p>}
+                    <div class="poi-foot">
+                      <span class="mono">{p.opening_hours || tx(L, ['以现场为准', 'Check locally'])}</span>
+                      {inPlan ? (
+                        <span class="badge-in">✓ {tx(L, ['已在行程中', 'In plan'])}</span>
+                      ) : (
+                        <div class="poi-add-btns">
+                          {([0, 1, 2] as const).map((d) => (
+                            <button
+                              key={d}
+                              type="button"
+                              data-poi-add={`${p.id}:${d}`}
+                              onClick={() => addPoiToItinerary(p.id, d)}
+                            >
+                              +D{d + 1}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+              {filteredPois.length === 0 && (
+                <p class="poi-empty">{tx(L, ['没有匹配的地点，换个关键词试试。', 'No matching places found.'])}</p>
+              )}
+            </div>
+          </div>
+        ) : activeTab === 'stop' ? (
           <div class="stop-card">
             <div class="stop-meta mono">
               <span>{s.no || (s.kind === 'origin' ? '起' : '▸')}</span>
@@ -74,6 +190,7 @@ export function Drawer({ onFocusStop }: { onFocusStop: (coord: [number, number])
               <span class={`st-chip ${st.open ? 'ok' : 'closed'}`}>
                 {st.open ? tx(L, ['开放中', 'Open']) : tx(L, ['闭馆/未开', 'Closed'])}
               </span>
+              {isStamped && <span class="stamp-pill">★ {stampInfo[1]}</span>}
             </div>
 
             <h2>{L === 'en' ? s.name_en : s.name_zh}</h2>
@@ -115,6 +232,14 @@ export function Drawer({ onFocusStop }: { onFocusStop: (coord: [number, number])
             <div class="stop-actions">
               <button
                 type="button"
+                data-stamp-btn
+                class={isStamped ? 'stamped' : ''}
+                onClick={() => toggleStampAction(s.id, L === 'en' ? s.card_title_en : s.card_title_zh)}
+              >
+                ⚓ {isStamped ? tx(L, ['已盖印章', 'Stamped']) : tx(L, ['打卡盖章', 'Stamp Stop'])}
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   cardStopId.value = s.id;
                   sheet.value = 'card';
@@ -128,15 +253,15 @@ export function Drawer({ onFocusStop }: { onFocusStop: (coord: [number, number])
                   speakText(
                     `${s.id}:${L}`,
                     L === 'en'
-                      ? `${s.name_en}. ${s.one_liner_en || ''}`
-                      : `${s.name_zh}。${s.one_liner_zh || ''}`,
+                      ? `${s.name_en}. ${s.one_liner_en || ''} ${s.guide_en || s.roommate_en || ''}`
+                      : `${s.name_zh}。${s.one_liner_zh || ''}${s.guide_zh || ''}`,
                     L === 'en' ? 'en-US' : 'zh-CN',
                     L,
                     showToast
                   )
                 }
               >
-                🔊 {tx(L, ['朗读介绍', 'Read aloud'])}
+                🔊 {tx(L, ['语音导览', 'Voice Guide'])}
               </button>
               {s.kind === 'stop' && (
                 <>

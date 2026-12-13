@@ -178,10 +178,10 @@ function main() {
     },
   };
 
-  // 5. Photos metadata + data URIs (960px WebP Q76)
+  // 5. Photos metadata pointing to static public/media/photos/*.webp (zero Base64 JS heap bloat!)
   const phManifest = JSON.parse(rd(path.join(ROOT, 'research/photos/manifest.json')));
   const phPlan = JSON.parse(rd(path.join(ROOT, 'app/photo-captions.json')));
-  const phSizes = JSON.parse(rd(path.join(GEN, 'photos/meta.json')));
+  const phSizes = JSON.parse(rd(path.join(GEN, 'photos-meta.json')));
   const photos = { total: phManifest.length, stops: {}, items: {} };
   for (const [sid, list] of Object.entries(phPlan.stops)) {
     photos.stops[sid] = [];
@@ -189,12 +189,11 @@ function main() {
       const m = phManifest.find((x) => x.id === c.id);
       if (!m || PH_BANNED.has(c.id) || photos.items[c.id]) throw new Error(`Invalid photo entry: ${c.id}`);
       const nasaPhoto = m.id === 'nasa-lagoons' && m.license === 'NASA public domain';
-      const fp = path.join(GEN, 'photos', `${c.id}.webp`);
       const dim = phSizes[c.id];
       photos.stops[sid].push(c.id);
       photos.items[c.id] = {
         id: c.id,
-        u: 'data:image/webp;base64,' + fs.readFileSync(fp).toString('base64'),
+        u: `./media/photos/${c.id}.webp`,
         w: dim.w,
         h: dim.h,
         st: sid,
@@ -214,30 +213,33 @@ function main() {
     }
   }
 
-  // 6. Web Mercator basemaps as data URIs
-  const bmMeta = JSON.parse(rd(path.join(GEN, 'basemaps/meta.json')));
+  // 6. Web Mercator HD basemaps pointing to static public/media/basemaps/*.webp
+  const bmMeta = JSON.parse(rd(path.join(GEN, 'basemaps-meta.json')));
   const basemaps = {};
   for (const [k, v] of Object.entries(bmMeta)) {
-    const fp = path.join(GEN, 'basemaps', v.file);
     basemaps[k] = {
       bounds: v.bounds,
-      url: 'data:image/webp;base64,' + fs.readFileSync(fp).toString('base64'),
+      url: `./media/basemaps/${v.file}`,
     };
   }
 
-  // 7. Fonts CSS (Sans CJK subset + Newsreader normal + IBM Plex Mono 400/500 — drops italic & full serif CJK for 6 MiB headroom)
-  const b64 = (p) => fs.readFileSync(p).toString('base64');
+  // 7. Copy static WOFF2 fonts to public/media/fonts/ and emit lightweight @font-face CSS
   const NM = path.join(ROOT, 'app/node_modules');
+  const FONT_OUT = path.join(V2, 'public/media/fonts');
+  fs.mkdirSync(FONT_OUT, { recursive: true });
   const fonts = [
-    ['OffshoreNR', path.join(NM, '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2'), 'normal', '300 700'],
-    ['OffshoreMono', path.join(NM, '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2'), 'normal', '400'],
-    ['OffshoreMono', path.join(NM, '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2'), 'normal', '500'],
-    ['OffshoreSC', path.join(ROOT, 'app/fonts/noto-sans-sc-sub.woff2'), 'normal', '400 700'],
+    ['OffshoreNR', path.join(NM, '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2'), 'newsreader-normal.woff2', 'normal', '300 700'],
+    ['OffshoreMono', path.join(NM, '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2'), 'ibm-plex-mono-400.woff2', 'normal', '400'],
+    ['OffshoreMono', path.join(NM, '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2'), 'ibm-plex-mono-500.woff2', 'normal', '500'],
+    ['OffshoreSC', path.join(ROOT, 'app/fonts/noto-sans-sc-sub.woff2'), 'noto-sans-sc-sub.woff2', 'normal', '400 700'],
   ];
+  for (const [, srcFile, outName] of fonts) {
+    fs.copyFileSync(srcFile, path.join(FONT_OUT, outName));
+  }
   const fontCss = fonts
     .map(
-      ([fam, file, style, weight]) =>
-        `@font-face{font-family:"${fam}";src:url(data:font/woff2;base64,${b64(file)}) format("woff2");font-style:${style};font-weight:${weight};font-display:swap}`
+      ([fam, , outName, style, weight]) =>
+        `@font-face{font-family:"${fam}";src:url("./fonts/${outName}") format("woff2");font-style:${style};font-weight:${weight};font-display:swap}`
     )
     .join('\n');
 
@@ -249,7 +251,7 @@ function main() {
   fs.writeFileSync(path.join(GEN, 'photos.json'), JSON.stringify(photos));
   fs.writeFileSync(path.join(GEN, 'basemaps.json'), JSON.stringify(basemaps));
   fs.writeFileSync(path.join(GEN, 'qr.json'), JSON.stringify(passQr));
-  fs.writeFileSync(path.join(GEN, 'fonts.css'), fontCss);
+  fs.writeFileSync(path.join(V2, 'public/media/fonts.css'), fontCss);
 
   const kb = (f) => Math.round(fs.statSync(path.join(GEN, f)).size / 1024) + ' KiB';
   console.log(
@@ -257,9 +259,8 @@ function main() {
     'route', kb('route.json'),
     '| pois', kb('pois.json'),
     '| geo', kb('geo.json'),
-    '| basemaps', kb('basemaps.json'),
-    '| photos', kb('photos.json'),
-    '| fonts', kb('fonts.css')
+    '| basemaps-meta', kb('basemaps.json'),
+    '| photos-meta', kb('photos.json')
   );
 }
 
