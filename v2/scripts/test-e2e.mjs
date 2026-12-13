@@ -441,9 +441,11 @@ async function runSuite(browser) {
     await page.waitForSelector('#photoDialog', { state: 'hidden' });
     await page.click('.sheet-close');
 
-    // 9. Boarding Pass & Postcard PNG download
+    // 9. Boarding Pass & Postcard PNG download + primary button contrast guard
     await page.locator('.tbtn.cta').click();
     await page.waitForSelector('#pcCanvas');
+    const passBtnBg = await page.locator('.pass-btns .btn-primary').evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(passBtnBg, 'rgb(217, 77, 43)', `Expected coral-accent background on primary pass button, got ${passBtnBg}`);
     const dlPromise = page.waitForEvent('download');
     await page.click('[data-pc-dl]');
     const dl = await dlPromise;
