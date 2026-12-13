@@ -291,8 +291,8 @@ a { color: var(--teal); }
 .ticket-thumb:hover { transform: translateY(-2px); }
 .ticket-thumb canvas { width: 152px; height: auto; border-radius: 10px; box-shadow: 0 10px 24px rgba(11, 38, 52, .18); border: 1px solid rgba(11, 38, 52, .14); }
 .ticket-thumb span { font-size: 11px; color: var(--ink2); font-weight: 500; }
-.pass-controls { display: flex; flex-direction: column; gap: 12px; }
-.ps-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink2); font-weight: 500; }
+.pass-controls { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ps-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--ink2); font-weight: 500; min-width: 0; }
 .ps-field input { padding: 8px 11px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; font-size: 13.5px; color: var(--ink); }
 .ps-meta-strip { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--teal); background: #e8f4f3; padding: 6px 10px; border-radius: 7px; font-weight: 600; }
 .pass-btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -302,8 +302,8 @@ a { color: var(--teal); }
 .postcard-row { display: grid; grid-template-columns: minmax(280px, 1.15fr) 1fr; gap: 18px; align-items: start; }
 .pc-stage { display: flex; justify-content: center; }
 .pc-preview { width: 100%; max-width: 440px; height: auto; border-radius: 10px; box-shadow: 0 12px 28px rgba(11, 38, 52, .18); border: 1px solid var(--rule); }
-.pc-controls { display: flex; flex-direction: column; gap: 10px; }
-.pc-photo-strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: thin; }
+.pc-controls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pc-photo-strip { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding: 4px 2px 6px; scrollbar-width: thin; }
 .pc-thumb { flex: 0 0 auto; width: 54px; height: 38px; padding: 0; border: 2px solid transparent; border-radius: 6px; overflow: hidden; background: #102530; opacity: .78; transition: all .14s; }
 .pc-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pc-thumb.on, .pc-thumb:hover { opacity: 1; border-color: var(--accent); transform: translateY(-1px); }
