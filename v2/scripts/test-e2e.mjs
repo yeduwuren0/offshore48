@@ -279,7 +279,8 @@ async function runSuite(browser) {
       shots[bm] = await samplePngPixels(page, png);
     }
 
-    // Visit every high-zoom inset so MapLibre decodes & uploads all 8 WebGL textures
+    // Visit every high-zoom inset so MapLibre decodes & uploads all 8 WebGL textures,
+    // and check open-sea satellite rendering has zero gray camera-icon placeholders!
     await page.click('[data-bm-btn="sat"]');
     for (const [lng, lat, z] of [
       [110.025, 18.508, 13.4],
@@ -295,6 +296,40 @@ async function runSuite(browser) {
       );
       await waitMapIdle(page);
     }
+    // Check open South China Sea south of Fenjiezhou & Li'an: must have uniform deep sea and 0 gray placeholder blocks
+    await page.evaluate(() => {
+      window.__OFFSHORE_V2?.engine?.map?.jumpTo({ center: [110.18, 18.45], zoom: 13.5 });
+    });
+    await waitMapIdle(page);
+    await page.waitForTimeout(200);
+    const seaPng = await page.locator('#map canvas').screenshot();
+    const seaCheck = await page.evaluate(async (b64) => {
+      const im = new Image();
+      im.src = 'data:image/png;base64,' + b64;
+      await im.decode();
+      const cv = document.createElement('canvas');
+      cv.width = 120;
+      cv.height = 80;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(im, 0, 0, 120, 80);
+      const d = ctx.getImageData(30, 20, 60, 40).data;
+      let grayPlaceholderPx = 0;
+      let deepSeaPx = 0;
+      const total = 60 * 40;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+        if (r > 165 && g > 165 && b > 165 && chroma < 12) grayPlaceholderPx++;
+        if (Math.abs(r - 8) + Math.abs(g - 38) + Math.abs(b - 49) < 42) deepSeaPx++;
+      }
+      return {
+        grayPlaceholderPct: +((grayPlaceholderPx / total) * 100).toFixed(2),
+        deepSeaUniformPct: +((deepSeaPx / total) * 100).toFixed(1),
+      };
+    }, seaPng.toString('base64'));
+    console.log('[E2E] Open-sea satellite uniformity & placeholder check:', seaCheck);
+    assert.ok(seaCheck.grayPlaceholderPct < 1.0, `Detected gray camera/no-data placeholder on open sea: ${JSON.stringify(seaCheck)}`);
+    assert.ok(seaCheck.deepSeaUniformPct > 85.0, `Open-sea color not uniform (#082631): ${JSON.stringify(seaCheck)}`);
     await page.click('[data-bm-btn="topo"]');
     await waitMapIdle(page);
     await page.click('[data-bm-btn="chart"]');

@@ -66,7 +66,7 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html', { ignoreSearch: true }).then((hit) => hit || fetch(req))
+      fetch(req).catch(() => caches.match('./index.html', { ignoreSearch: true }))
     );
     return;
   }

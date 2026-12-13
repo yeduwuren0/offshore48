@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v2-arch]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            v2/package-lock.json
+            app/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python Pillow for asset preparation
+        run: python3 -m pip install --quiet pillow
+
+      - name: Install dependencies (v2 + Playwright runner)
+        run: |
+          npm ci --prefix v2
+          npm ci --prefix app
+
+      - name: Validate route data (507 rules)
+        run: python3 -B -X utf8 data/validate_route.py
+
+      - name: Prepare v2 data & typecheck
+        run: |
+          npm run --prefix v2 prepare:data
+          npm run --prefix v2 typecheck
+
+      - name: Run v2 Vitest unit & fuzz tests
+        run: npx --prefix v2 vitest run
+
+      - name: Build v2 Pure PWA (dist/ + sw.js)
+        run: npm run --prefix v2 build
+
+      - name: Install Playwright Chromium
+        run: npx --prefix app playwright-core install chromium --with-deps
+
+      - name: Run v2 Playwright full offline PWA E2E suite
+        run: node v2/scripts/test-e2e.mjs

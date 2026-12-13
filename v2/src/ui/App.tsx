@@ -563,8 +563,8 @@ export function App() {
           <div class="attrib mono">
             {basemap.value === 'sat'
               ? onlineHdTiles.value
-                ? 'HD World Imagery © Esri + Local Bing Mercator · Vector © OpenStreetMap'
-                : 'Native Web Mercator Imagery © Bing Aerial · Vector © OpenStreetMap (ODbL)'
+                ? 'HD World Imagery © Esri (Online + Offline Mercator) · Vector © OpenStreetMap'
+                : 'Native Web Mercator Imagery © Esri World Imagery · Vector © OpenStreetMap (ODbL)'
               : basemap.value === 'topo'
                 ? 'Terrain Relief © Esri Hillshade + Crisp Vector © OpenStreetMap (ODbL)'
                 : 'Editorial Vector Chart © OpenStreetMap contributors (ODbL)'}

@@ -112,7 +112,7 @@ export function buildUnifiedStyle(
     {
       id: 'bg-sea',
       type: 'background',
-      paint: { 'background-color': isSat ? '#0a2534' : '#cfe3ee' },
+      paint: { 'background-color': isSat ? '#082631' : '#cfe3ee' },
     },
     // ---- Raster Basemaps (Native Web Mercator) ----
     ...(['sat', 'satCore', 'satHub', 'satTown', 'satQingshui', 'satFjz'] as const)

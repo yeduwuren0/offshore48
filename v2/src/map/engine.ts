@@ -167,7 +167,7 @@ export class OffshoreMapEngine {
       this.map.setPaintProperty('chart-coast', 'line-width', isTopo ? 1.3 : 1.0);
     }
 
-    this.map.setPaintProperty('bg-sea', 'background-color', isSat ? '#0a2534' : '#cfe3ee');
+    this.map.setPaintProperty('bg-sea', 'background-color', isSat ? '#082631' : '#cfe3ee');
     this.map.setPaintProperty('shared-rail', 'line-color', isSat ? 'rgba(235,244,248,0.72)' : '#7b7466');
     this.map.setPaintProperty('shared-piers', 'line-color', isSat ? 'rgba(248,238,214,0.82)' : '#8a7e6e');
     this.map.setPaintProperty('road-labels', 'text-color', isSat ? '#f7e7b8' : '#2f404c');
