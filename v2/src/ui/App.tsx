@@ -6,7 +6,8 @@ import { buildPoisGeoJson, buildRulerGeoJson } from '../map/sources';
 import { CruiseController } from '../application/cruise';
 import { requestUserLocation } from '../platform/geolocation';
 import { registerOfflineServiceWorker } from '../platform/offline';
-import { dayOf, fmtT } from '../core/time';
+import { disposeSound, playShipBell, toggleOceanSound } from '../platform/sound';
+import { dayOf, fmtT, hm } from '../core/time';
 import { haversineKm } from '../core/geo';
 import { itemAt, legDistanceKm, legProgress } from '../core/planner';
 import {
@@ -39,8 +40,10 @@ import {
   lang,
   launched,
   lightboxState,
+  nightfallVerse,
   offlineReady,
   onlineHdTiles,
+  otaReceiptOpen,
   poiCategory,
   poiQuery,
   preset,
@@ -48,11 +51,14 @@ import {
   rulerPoints,
   selectPresetAction,
   selectedPoiId,
+  setTimeClamped,
   settings,
   sheet,
   showNotes,
   showPois,
   showToast,
+  soundOn,
+  stampFlash,
   stampedStops,
   stepStop,
   storyForkDismissed,
@@ -242,9 +248,74 @@ export function App() {
       ro.disconnect();
       window.removeEventListener('keydown', onKey);
       cruise.stop();
+      disposeSound();
       engine.destroy();
     };
   }, []);
+
+  const theaterRafRef = useRef<number>(0);
+  const verseTimerRef = useRef<number>(0);
+
+  const animateTimelineRange = (fromT: number, toT: number, durationMs: number) => {
+    if (theaterRafRef.current) cancelAnimationFrame(theaterRafRef.current);
+    setTimeClamped(fromT, false);
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / Math.max(1, durationMs));
+      const eased = 1 - Math.pow(1 - p, 3);
+      setTimeClamped(Math.round(fromT + (toT - fromT) * eased), false);
+      if (p < 1) theaterRafRef.current = requestAnimationFrame(tick);
+      else theaterRafRef.current = 0;
+    };
+    theaterRafRef.current = requestAnimationFrame(tick);
+  };
+
+  const handleOtaReplay = () => {
+    cruiseRef.current?.stop();
+    filmMode.value = false;
+    nightfallVerse.value = false;
+    otaReceiptOpen.value = true;
+    ferryExpanded.value = true;
+    playShipBell();
+    const fjz = PLANNER.getStop('S06') || PLANNER.getStop('G1');
+    if (fjz) engineRef.current?.flyToCoord([fjz.coord.wgs84.lng, fjz.coord.wgs84.lat], 13.6);
+    animateTimelineRange(1440 + hm('17:45'), 1440 + hm('21:55'), 2200);
+  };
+
+  const handleOtaReset = () => {
+    otaReceiptOpen.value = false;
+    ferryExpanded.value = false;
+    const raft = PLANNER.getStop('S08');
+    setTimeClamped(1440 + hm('17:50'), true);
+    if (raft) engineRef.current?.flyToCoord([raft.coord.wgs84.lng, raft.coord.wgs84.lat], 14.0);
+    showToast(tx(lang.value, ['已切回「照我们走」：17:50 准时登渔排看日落 ✓', 'Back to Our Plan: 17:50 sunset on Tanka rafts ✓']));
+  };
+
+  const handleNightfallTheater = () => {
+    cruiseRef.current?.stop();
+    filmMode.value = false;
+    otaReceiptOpen.value = false;
+    ferryExpanded.value = false;
+    nightfallVerse.value = true;
+    playShipBell();
+    const raft = PLANNER.getStop('S08');
+    if (raft) engineRef.current?.flyToCoord([raft.coord.wgs84.lng, raft.coord.wgs84.lat], 14.6);
+    animateTimelineRange(1440 + hm('17:44'), 1440 + hm('18:36'), 2600);
+    if (verseTimerRef.current) window.clearTimeout(verseTimerRef.current);
+    verseTimerRef.current = window.setTimeout(() => {
+      nightfallVerse.value = false;
+    }, 6800);
+  };
+
+  const handleToggleSound = () => {
+    const on = toggleOceanSound();
+    soundOn.value = on;
+    showToast(
+      on
+        ? tx(lang.value, ['🌊 已开启南海轻浪与港口船铃音效', '🌊 Coastal surf & ship-bell sound on'])
+        : tx(lang.value, ['🔇 已关闭环境音效', '🔇 Sound muted'])
+    );
+  };
 
   const handleBasemap = (mode: BasemapMode) => {
     basemap.value = mode;
@@ -331,7 +402,7 @@ export function App() {
   }
 
   return (
-    <div id="app" data-lang={L}>
+    <div id="app" data-lang={L} class={nightfallVerse.value ? 'harbour-evening' : ''}>
       <TopBar onBasemap={handleBasemap} onToggleOnlineHd={handleToggleOnlineHd} />
 
       <main class="stage">
@@ -358,9 +429,12 @@ export function App() {
             <button type="button" data-film-btn class={filmMode.value && playing ? 'on' : ''} onClick={handleToggleFilm}>
               🎬 {filmMode.value && playing ? tx(L, ['退微电影', 'Exit Film']) : tx(L, ['微电影', 'Film'])}
             </button>
+            <button type="button" data-sound-btn class={soundOn.value ? 'on' : ''} onClick={handleToggleSound}>
+              {soundOn.value ? `🔊 ${tx(L, ['潮声开', 'Surf On'])}` : `🌊 ${tx(L, ['潮声', 'Surf'])}`}
+            </button>
           </div>
 
-          {/* Top-right live Ferry Cutoff & Tide Countdown Pill */}
+          {/* Top-right live Ferry Cutoff, OTA 22:00 Counterfactual & 18:08 Nightfall Theater */}
           {launched.value && !sheet.value && (
             <div class={`ferry-dock ${ferryExpanded.value ? 'open' : ''}`} data-ferry-dock>
               {!ferryExpanded.value ? (
@@ -372,6 +446,12 @@ export function App() {
                   <span class={`fd-st ${fjzFerry.passed ? 'bad' : ''}`}>
                     {tx(L, ['分界洲', 'FJZ'])} 18:00 {fjzFerry.passed ? '✕' : '✓'}
                   </span>
+                  <button type="button" class="fd-ota-btn" data-ota-replay onClick={handleOtaReplay}>
+                    ▶ {tx(L, ['OTA 22:00对照', 'OTA Replay'])}
+                  </button>
+                  <button type="button" class="fd-night-btn" data-nightfall onClick={handleNightfallTheater}>
+                    🌆 {tx(L, ['渔排点灯', 'Nightfall'])}
+                  </button>
                   <button type="button" onClick={() => (ferryExpanded.value = true)}>
                     {tx(L, ['详情 ▾', 'More ▾'])}
                   </button>
@@ -380,7 +460,14 @@ export function App() {
                 <div class="fd-panel">
                   <div class="fd-head">
                     <span class="mono">{tx(L, ['离岛末班船实时参照', 'Live Island Ferry Cutoffs'])} · {fmtT(activeT, cal.dayLabels)}</span>
-                    <button type="button" onClick={() => (ferryExpanded.value = false)} aria-label="close">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        ferryExpanded.value = false;
+                        otaReceiptOpen.value = false;
+                      }}
+                      aria-label="close"
+                    >
                       ×
                     </button>
                   </div>
@@ -393,6 +480,45 @@ export function App() {
                       </div>
                     ))}
                   </div>
+                  <div class="fd-acts">
+                    <button type="button" class="fd-ota-act" data-ota-replay onClick={handleOtaReplay}>
+                      ▶ {tx(L, ['按旧攻略 22:00 走一遍', 'Replay OTA 22:00'])}
+                    </button>
+                    <button type="button" class="fd-night-act" data-nightfall onClick={handleNightfallTheater}>
+                      🌆 {tx(L, ['18:08 渔排点灯剧场', '18:08 Raft Lights'])}
+                    </button>
+                  </div>
+                  {otaReceiptOpen.value && (
+                    <div class="fd-receipt" data-ota-receipt>
+                      <div class="fdr-h">
+                        <span class="fdr-bad mono">{tx(L, ['旧攻略损失回执', 'OTA 22:00 LOSS RECEIPT'])}</span>
+                        <span class="fdr-ok mono">{tx(L, ['VS 照我们走 · 18:08 ✓', 'VS OUR ROUTE ✓'])}</span>
+                      </div>
+                      <div class="fdr-grid mono">
+                        <div>
+                          <small>{tx(L, ['滞留耗时', 'STRANDED'])}</small>
+                          <b>+4h 00m</b>
+                        </div>
+                        <div>
+                          <small>{tx(L, ['额外车费', 'EXTRA CAB'])}</small>
+                          <b>+¥60–90</b>
+                        </div>
+                        <div>
+                          <small>{tx(L, ['错过点位', 'MISSED'])}</small>
+                          <b>2 {tx(L, ['站', 'STOPS'])}</b>
+                        </div>
+                      </div>
+                      <p class="fdr-note">
+                        {tx(L, [
+                          '按旧攻略 22:00 末班出发，20:50 抵达牛岭码头时闸门已锁且已错过 19:10 的 88 路末班（情景估算）。',
+                          'Following old 22:00 guides leaves you locked out at Niuling Pier by 20:50 after missing the 19:10 last Bus 88.',
+                        ])}
+                      </p>
+                      <button type="button" class="fd-fix" onClick={handleOtaReset}>
+                        ✓ {tx(L, ['切回「照我们走」17:50 登渔排看日落', 'Switch back to 17:50 Sunset Rafts'])}
+                      </button>
+                    </div>
+                  )}
                   <div class="fd-foot">
                     <button type="button" onClick={() => (sheet.value = 'tide')}>
                       🌊 {tx(L, ['打开12月潮汐与赶海水尺', 'Open Dec Tide Calendar'])}
@@ -400,6 +526,31 @@ export function App() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* 18:08 Harbour Evening Verse Overlay */}
+          {nightfallVerse.value && (
+            <div class="harbour-verse" data-harbour-verse onClick={() => (nightfallVerse.value = false)}>
+              <small class="mono">{tx(L, ['新村港 · 18:08 渔排点灯模拟', 'XINCUN HARBOUR · 18:08 RAFT LIGHTS'])}</small>
+              <p>
+                {tx(L, [
+                  '“明早从缆车上，还能认出这片屋顶吗？”',
+                  '“Will we still recognize these floating roofs from the cable car tomorrow?”',
+                ])}
+              </p>
+              <i>— Amara</i>
+            </div>
+          )}
+
+          {/* Centered Vintage Crimson Stamp Slam Overlay */}
+          {stampFlash.value && (
+            <div key={stampFlash.value.seq} class="stamp-fx" aria-hidden="true">
+              <div class="st-ring">
+                <small class="mono">{stampFlash.value.code}</small>
+                <b>{stampFlash.value.zh}</b>
+                <span class="mono">★ OFFSHORE 48 ★</span>
+              </div>
             </div>
           )}
 
@@ -515,6 +666,7 @@ export function App() {
                       type="button"
                       class={curStop.id === c.stopId ? 'on' : ''}
                       onClick={() => {
+                        playShipBell();
                         goToStop(c.stopId);
                         const stp = PLANNER.getStop(c.stopId);
                         if (stp) engineRef.current?.flyToCoord([stp.coord.wgs84.lng, stp.coord.wgs84.lat], c.zoom);

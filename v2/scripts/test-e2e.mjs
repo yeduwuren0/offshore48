@@ -441,11 +441,25 @@ async function runSuite(browser) {
     await page.waitForSelector('#photoDialog', { state: 'hidden' });
     await page.click('.sheet-close');
 
-    // 9. Boarding Pass & Postcard PNG download + primary button contrast guard
+    // 9. Boarding Pass & Postcard Studio: working QR code, 17-photo picker, high-contrast buttons & PNG download
     await page.locator('.tbtn.cta').click();
     await page.waitForSelector('#pcCanvas');
     const passBtnBg = await page.locator('.pass-btns .btn-primary').evaluate((el) => getComputedStyle(el).backgroundColor);
     assert.equal(passBtnBg, 'rgb(217, 77, 43)', `Expected coral-accent background on primary pass button, got ${passBtnBg}`);
+    assert.equal(await page.locator('.pc-thumb').count(), 17, 'Postcard studio must list all 17 scenic photos');
+    // Verify the Boarding Pass front QR region actually renders dark QR modules (not an empty white square!)
+    const qrDarkPct = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => {
+      const ctx = cv.getContext('2d');
+      const d = ctx.getImageData(Math.floor(cv.width * 0.68), Math.floor(cv.height * 0.8), Math.floor(cv.width * 0.22), Math.floor(cv.height * 0.12)).data;
+      let dark = 0;
+      const tot = d.length / 4;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] < 80 && d[i + 1] < 80 && d[i + 2] < 80) dark++;
+      }
+      return +((dark / tot) * 100).toFixed(1);
+    });
+    assert.ok(qrDarkPct > 15, `Boarding Pass QR code appears blank! darkPct=${qrDarkPct}%`);
+    await page.locator('.pc-thumb').nth(3).click();
     const dlPromise = page.waitForEvent('download');
     await page.click('[data-pc-dl]');
     const dl = await dlPromise;
@@ -453,7 +467,7 @@ async function runSuite(browser) {
     await dl.delete();
     await page.click('.sheet-close');
 
-    // 10. All 4 Feature Suites (POI search, Tide 31-day calendar, Settings/Matcher, Ruler, Film Mode, Stamps)
+    // 10. All Feature Suites + Restored Signature Interactions (POI search, Tide + 3D Student Flip, Settings, Ruler, Film, Stamps, OTA Replay, Nightfall)
     await page.click('[data-tab-explore]');
     await page.fill('[data-poi-search]', '灯塔');
     assert.ok((await page.locator('[data-poi-card]').count()) >= 1);
@@ -461,6 +475,8 @@ async function runSuite(browser) {
     await page.click('[data-open-tide]');
     await page.waitForSelector('.td-cal');
     assert.equal(await page.locator('.td-day').count(), 31);
+    await page.click('[data-stu-flip]');
+    await page.waitForSelector('[data-stu-flip].flipped');
     await page.click('.sheet-close');
     await page.click('[data-open-settings]');
     await page.waitForSelector('.matcher-grid');
@@ -475,6 +491,12 @@ async function runSuite(browser) {
     await page.click('[data-stamp-btn]');
     await page.waitForSelector('[data-stamp-bar]');
     await page.click('[data-stamp-btn]');
+    await page.click('[data-ota-replay]');
+    await page.waitForSelector('[data-ota-receipt]');
+    await page.click('.fd-fix');
+    await page.click('[data-nightfall]');
+    await page.waitForSelector('[data-harbour-verse]');
+    await page.click('[data-harbour-verse]');
 
     assert.deepEqual(offlineExternalReqs, [], `Unexpected external requests while offline: ${offlineExternalReqs.join(', ')}`);
     assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join('; ')}`);

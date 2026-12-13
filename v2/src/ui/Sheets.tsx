@@ -86,23 +86,111 @@ function collectOpenFields() {
 
 const OPEN_FIELDS = collectOpenFields();
 
+const ALL_PHOTOS = Object.values(PHOTOS.items);
+
+function defaultPhotoIdForStop(stopId: string): string {
+  const list = PHOTOS.stops[stopId];
+  if (list && list.length > 0 && PHOTOS.items[list[0]]) return list[0];
+  if (PHOTOS.items['fjz-1']) return 'fjz-1';
+  if (PHOTOS.items['daidai-sunrise']) return 'daidai-sunrise';
+  return ALL_PHOTOS[0]?.id || '';
+}
+
+function StudentIdFlipCard() {
+  const L = lang.value;
+  const [flipState, setFlipState] = useState<'front' | 'win' | 'refused'>('front');
+  const [tries, setTries] = useState(0);
+  const flipped = flipState !== 'front';
+
+  const handleFlip = () => {
+    const nextTries = tries + 1;
+    setTries(nextTries);
+    if (flipState === 'front') setFlipState(nextTries % 2 === 1 ? 'win' : 'refused');
+    else setFlipState(flipState === 'win' ? 'refused' : 'win');
+  };
+
+  return (
+    <div class="stu-wrap">
+      <div class="stu-head">
+        <b>🎓 {tx(L, ['国际学生证 · 窗口翻盖验票模拟', 'Intl Student ID · Ticket Counter Flip'])}</b>
+        <span class="mono">{tx(L, ['不计入保底预算', 'Excluded from base'])}</span>
+      </div>
+      <button
+        type="button"
+        data-stu-flip
+        class={`stu-card ${flipped ? 'flipped' : ''} ${flipState === 'win' ? 'win' : flipState === 'refused' ? 'ref' : ''}`}
+        onClick={handleFlip}
+        aria-pressed={flipped}
+      >
+        <div class="stu-face front">
+          <div class="stu-top mono">
+            <span>LI&apos;AN PILOT ZONE · STUDENT PASS</span>
+            <span>PASSPORT + ENROLMENT</span>
+          </div>
+          <div class="stu-nm">{tx(L, ['Amara · 点击翻卡模拟景区窗口验票 ↗', 'Amara · Tap to simulate ticket-office check ↗'])}</div>
+          <div class="stu-sub mono">{L === 'en' ? STUDENT_SAVINGS.detailEn : STUDENT_SAVINGS.detailZh}</div>
+        </div>
+        <div class="stu-face back">
+          <div class={`stu-stamp mono ${flipState === 'win' ? 'ok' : 'no'}`}>
+            {flipState === 'win' ? 'STUDENT ✓  -¥90–115' : 'UNVERIFIED / REFUSED'}
+          </div>
+          <div class="stu-res">
+            {flipState === 'win'
+              ? tx(L, [
+                  '模拟通过：若分界洲与猴岛均适用学生价，估算可省 ¥90–115；请现场携带四件套向窗口确认。再次点击可切换结果。',
+                  'Simulated pass: if eligible at both parks, est. ¥90–115 saved; confirm at the ticket window. Tap again to toggle.',
+                ])
+              : tx(L, [
+                  '模拟未通过：两景区均未公开说明外国学生证与护照替代细则，出发前请致电或现场核验。再次点击可切换结果。',
+                  'Simulated decline: neither park publishes foreign student-card rules; verify before purchase. Tap again to toggle.',
+                ])}
+          </div>
+        </div>
+      </button>
+      <div class="stu-foot">
+        <span class="mono">
+          {tx(L, ['四件套：护照原件 + 校园卡 + 英文在读证明 + 公章 · 已试 ', 'Bring 4 items: Passport + Campus ID + Enrolment + Seal · flips '])}
+          {tries}
+        </span>
+        <label class="stu-chk">
+          <input
+            type="checkbox"
+            checked={studentDiscountPreview.value}
+            onChange={(e) => (studentDiscountPreview.value = (e.currentTarget as HTMLInputElement).checked)}
+          />
+          <span>{tx(L, ['顶栏预算试算减免', 'Preview in header budget'])}</span>
+        </label>
+      </div>
+    </div>
+  );
+}
+
 function PassAndPostcardContent() {
   const L = lang.value;
   const [names, setNames] = useState('Lin & Amara');
   const [msg, setMsg] = useState(L === 'en' ? 'Next time, show me your hometown.' : '下次，换你带我去你的家乡。');
+  const [photoId, setPhotoId] = useState<string>(() => defaultPhotoIdForStop(focusStop.value.id));
+  const [zoomSide, setZoomSide] = useState<'front' | 'back' | null>(null);
   const frontRef = useRef<HTMLCanvasElement>(null);
   const backRef = useRef<HTMLCanvasElement>(null);
   const pcRef = useRef<HTMLCanvasElement>(null);
+  const zoomRef = useRef<HTMLCanvasElement>(null);
 
   const ch = activeChain.value;
   const b = budget.value;
   const s = settings.value;
   const cal = calendar.value;
-  const firstPhoto = Object.values(PHOTOS.items)[0];
+  const selectedPhoto = PHOTOS.items[photoId] || ALL_PHOTOS[0];
+  const stopCount = ch.filter((c) => c.type === 'stop' && c.x.kind === 'stop').length;
   const stampSeals = [...stampedStops.value]
     .map((id) => PLANNER.getStop(id))
     .filter((x): x is NonNullable<typeof x> => Boolean(x))
     .map((x) => getStampInfo(x));
+
+  const wishPresets =
+    L === 'en'
+      ? ['Next time, show me your hometown.', 'North 18° · Lagoon sunset & sea cableway.', '48 hours offshore in Lingshui, Hainan.']
+      : ['下次，换你带我去你的家乡。', '北纬18°的玻璃海、双潟湖日落与跨海索道。', '从黎安出发，离岸48小时的南海记忆。'];
 
   useEffect(() => {
     const cf = renderBoardingPassFront({ names, lang: L, chain: ch, budget: b, settings: s, dates: cal.dates });
@@ -117,14 +205,20 @@ function PassAndPostcardContent() {
       g.clearRect(0, 0, backRef.current.width, backRef.current.height);
       g.drawImage(cb, 0, 0, backRef.current.width, backRef.current.height);
     }
-  }, [names, L, ch, b, s, cal.dates]);
+    if (zoomSide && zoomRef.current) {
+      const src = zoomSide === 'front' ? cf : cb;
+      const g = zoomRef.current.getContext('2d')!;
+      g.clearRect(0, 0, zoomRef.current.width, zoomRef.current.height);
+      g.drawImage(src, 0, 0, zoomRef.current.width, zoomRef.current.height);
+    }
+  }, [names, L, ch, b, s, cal.dates, zoomSide]);
 
   useEffect(() => {
     let alive = true;
     renderPostcard({
       message: msg,
       stopTitle: L === 'en' ? focusStop.value.card_title_en : focusStop.value.card_title_zh,
-      photo: firstPhoto,
+      photo: selectedPhoto,
       lang: L,
       stamps: stampSeals,
     }).then((pc) => {
@@ -136,7 +230,7 @@ function PassAndPostcardContent() {
     return () => {
       alive = false;
     };
-  }, [msg, L, focusStop.value, stampedStops.value]);
+  }, [msg, L, focusStop.value, stampedStops.value, photoId]);
 
   const dlFront = () =>
     downloadCanvasPng(
@@ -148,7 +242,7 @@ function PassAndPostcardContent() {
     const pc = await renderPostcard({
       message: msg,
       stopTitle: L === 'en' ? focusStop.value.card_title_en : focusStop.value.card_title_zh,
-      photo: firstPhoto,
+      photo: selectedPhoto,
       lang: L,
       stamps: stampSeals,
     });
@@ -161,45 +255,131 @@ function PassAndPostcardContent() {
     );
 
   return (
-    <div class="pass-sheet">
-      <h3 id="sheetTitle">{tx(L, ['离岸 48H 登船证与明信片 · 离线导出', 'Boarding Pass & Postcard · Offline Export'])}</h3>
-      {stampSeals.length > 0 && (
-        <p class="lead">
-          ⚓ {tx(L, [`已收集 ${stampSeals.length} 枚航海印章，将自动印入明信片右下角。`, `${stampSeals.length} port seal(s) collected — stamped onto your postcard.`])}
-        </p>
-      )}
-      <div class="pass-grid">
-        <div class="pass-previews">
-          <canvas ref={frontRef} width={225} height={400} />
-          <canvas ref={backRef} width={225} height={400} />
+    <div class="pass-studio">
+      <div class="ps-top">
+        <div>
+          <span class="ps-eyebrow mono">OFFSHORE 48H · PRINT &amp; EXPORT STUDIO</span>
+          <h3 id="sheetTitle">{tx(L, ['登船证与航海明信片工作室', 'Boarding Pass & Postcard Studio'])}</h3>
         </div>
-        <div class="pass-form">
-          <label>
-            <span>{tx(L, ['同行者署名', 'Traveller names'])}</span>
-            <input type="text" maxLength={28} value={names} onInput={(e) => setNames((e.currentTarget as HTMLInputElement).value)} />
-          </label>
-          <div class="pass-btns">
-            <button type="button" class="btn-primary" onClick={dlFront}>
-              {tx(L, ['下载正面船票 PNG', 'Download Front PNG'])}
-            </button>
-            <button type="button" onClick={dlBack}>
-              {tx(L, ['下载背面清单 PNG', 'Download Back PNG'])}
-            </button>
-            <button type="button" onClick={doPrint}>
-              🖨 {tx(L, ['打印 A4 正反版', 'Print A4 Double-Sided'])}
-            </button>
-          </div>
-          <hr />
-          <label>
-            <span>{tx(L, ['航海明信片留言', 'Postcard message'])}</span>
-            <input id="pcText" type="text" maxLength={58} value={msg} onInput={(e) => setMsg((e.currentTarget as HTMLInputElement).value)} />
-          </label>
-          <canvas ref={pcRef} id="pcCanvas" width={360} height={240} class="pc-preview" />
-          <button type="button" data-pc-dl onClick={dlPostcard}>
-            ✉ {tx(L, ['导出明信片 PNG', 'Export Postcard PNG'])}
-          </button>
+        <div class="ps-pills mono">
+          <span>{stopCount} {tx(L, COPY.stopsUnit)}</span>
+          <span>{range(b.lean.total, b.comfort.total)}</span>
+          <span>⚓ {stampSeals.length} {tx(L, ['枚印章', 'stamps'])}</span>
         </div>
       </div>
+
+      {/* Section 1: Double-Sided Boarding Pass */}
+      <section class="studio-card">
+        <div class="sc-head">
+          <h4>🎫 {tx(L, ['双面登船证（含可扫二维码与15项清单）', 'Double-Sided Boarding Pass (QR + 15-Item Back)'])}</h4>
+          <small>{tx(L, ['点击票面可放大预览 · 720×1280 高清导出', 'Click preview to enlarge · 720×1280 PNG'])}</small>
+        </div>
+        <div class="pass-row">
+          <div class="pass-previews">
+            <button type="button" class="ticket-thumb" onClick={() => setZoomSide('front')}>
+              <canvas ref={frontRef} width={270} height={480} />
+              <span>{tx(L, ['正面 · 行程与二维码', 'Front · Route & QR'])}</span>
+            </button>
+            <button type="button" class="ticket-thumb" onClick={() => setZoomSide('back')}>
+              <canvas ref={backRef} width={270} height={480} />
+              <span>{tx(L, ['背面 · 核实清单', 'Back · Checklist'])}</span>
+            </button>
+          </div>
+          <div class="pass-controls">
+            <label class="ps-field">
+              <span>{tx(L, ['同行者署名（实时印上票面）', 'Traveller names (printed live on pass)'])}</span>
+              <input
+                type="text"
+                maxLength={28}
+                value={names}
+                onInput={(e) => setNames((e.currentTarget as HTMLInputElement).value)}
+              />
+            </label>
+            <div class="ps-meta-strip mono">
+              <span>{cal.dates[0]} – {cal.dates[2]}</span>
+              <span>DEP {s.depTime}</span>
+              <span>{s.party} PAX</span>
+            </div>
+            <div class="pass-btns">
+              <button type="button" class="btn-primary" onClick={dlFront}>
+                ↓ {tx(L, ['下载正面船票 PNG', 'Download Front PNG'])}
+              </button>
+              <button type="button" onClick={dlBack}>
+                ↓ {tx(L, ['下载背面清单 PNG', 'Download Back PNG'])}
+              </button>
+              <button type="button" onClick={doPrint}>
+                🖨 {tx(L, ['打印 A4 正反版', 'Print A4 Double-Sided'])}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Collectible Postcard Studio with 17-Photo Picker */}
+      <section class="studio-card">
+        <div class="sc-head">
+          <h4>✉ {tx(L, ['航海纪念明信片（17张实景任选 + 集章盖印）', 'Coastal Postcard Studio (17 Real Photos + Seals)'])}</h4>
+          <small>
+            {stampSeals.length > 0
+              ? tx(L, [`已自动盖入 ${stampSeals.length} 枚朱红港口印章`, `${stampSeals.length} crimson port seal(s) stamped`])
+              : tx(L, ['在景点详情点击「打卡盖章」可盖入专属港口印章', 'Stamp stops in the drawer to add crimson port seals'])}
+          </small>
+        </div>
+        <div class="postcard-row">
+          <div class="pc-stage">
+            <canvas ref={pcRef} id="pcCanvas" width={450} height={300} class="pc-preview" />
+          </div>
+          <div class="pc-controls">
+            <div class="ps-field">
+              <span>{tx(L, ['选择明信片实景配图（17 张）', 'Pick postcard photo (17 real places)'])}</span>
+              <div class="pc-photo-strip" role="listbox" aria-label="Postcard photos">
+                {ALL_PHOTOS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    class={`pc-thumb ${p.id === selectedPhoto?.id ? 'on' : ''}`}
+                    title={L === 'en' ? p.ce : p.cz}
+                    onClick={() => setPhotoId(p.id)}
+                  >
+                    <img src={p.u} alt={L === 'en' ? p.ce : p.cz} loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label class="ps-field">
+              <span>{tx(L, ['手写体留言', 'Postcard message'])}</span>
+              <input
+                id="pcText"
+                type="text"
+                maxLength={58}
+                value={msg}
+                onInput={(e) => setMsg((e.currentTarget as HTMLInputElement).value)}
+              />
+            </label>
+            <div class="pc-wishes">
+              {wishPresets.map((w, i) => (
+                <button key={i} type="button" onClick={() => setMsg(w)}>
+                  {w.slice(0, 14)}…
+                </button>
+              ))}
+            </div>
+            <button type="button" class="pc-dl-btn" data-pc-dl onClick={dlPostcard}>
+              ✉ {tx(L, ['导出高清明信片 PNG (1200×800)', 'Export HD Postcard PNG (1200×800)'])}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {zoomSide && (
+        <div class="ticket-zoom-backdrop" onClick={() => setZoomSide(null)}>
+          <div class="ticket-zoom-box" onClick={(e) => e.stopPropagation()}>
+            <canvas ref={zoomRef} width={420} height={746} />
+            <button type="button" class="btn-primary" onClick={() => setZoomSide(null)}>
+              {tx(L, ['关闭放大预览', 'Close Preview'])}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -295,19 +475,7 @@ function TideSheetContent() {
         />
       </div>
 
-      <div class="stu-box">
-        <label class="stu-toggle">
-          <input
-            type="checkbox"
-            checked={studentDiscountPreview.value}
-            onChange={(e) => (studentDiscountPreview.value = (e.currentTarget as HTMLInputElement).checked)}
-          />
-          <span>
-            🎓 {tx(L, ['学生证半价试算（估省 ¥90–115）· 带护照+校园卡+英文在读证明', 'Student-ID savings preview (est. -¥90–115) · Bring passport + campus ID + enrolment letter'])}
-          </span>
-        </label>
-        <small>{L === 'en' ? STUDENT_SAVINGS.detailEn : STUDENT_SAVINGS.detailZh}</small>
-      </div>
+      <StudentIdFlipCard />
     </div>
   );
 }
@@ -454,7 +622,13 @@ export function Sheets({ onJumpStop }: { onJumpStop: (id: string) => void }) {
 
   return (
     <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div id="sheet" class={`sheet ${bigCard && active === 'card' ? 'dcard-big' : ''}`} role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div
+        id="sheet"
+        class={`sheet ${bigCard && active === 'card' ? 'dcard-big' : ''} ${active === 'pass' || active === 'postcard' ? 'sheet-wide' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sheetTitle"
+      >
         <button type="button" class="sheet-close" onClick={close} aria-label={tx(L, COPY.close)}>
           ×
         </button>
@@ -492,19 +666,7 @@ export function Sheets({ onJumpStop }: { onJumpStop: (id: string) => void }) {
                 </div>
               );
             })}
-            <div class="stu-box">
-              <label class="stu-toggle">
-                <input
-                  type="checkbox"
-                  checked={studentDiscountPreview.value}
-                  onChange={(e) => (studentDiscountPreview.value = (e.currentTarget as HTMLInputElement).checked)}
-                />
-                <span>
-                  🎓 {tx(L, ['试算学生证窗口优惠（估算省 ¥90–115）', 'Preview student-ID discount (est. -¥90–115)'])}
-                </span>
-              </label>
-              <small>{L === 'en' ? STUDENT_SAVINGS.detailEn : STUDENT_SAVINGS.detailZh}</small>
-            </div>
+            <StudentIdFlipCard />
           </div>
         )}
 

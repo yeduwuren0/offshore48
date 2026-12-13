@@ -21,6 +21,8 @@ import { RoutePlanner, getDayLists, itemAt } from '../core/planner';
 import { computeBudget } from '../core/budget';
 import { beijingNowParts, buildTripCalendar, clamp, fmtT, parseT } from '../core/time';
 import { parseUrlState, serializeUrlHash } from '../core/serialization';
+import { getStampInfo } from '../core/studio';
+import { playShipBell, playSoftTick } from '../platform/sound';
 import type { UserLocation } from '../platform/geolocation';
 
 export const ROUTE_DATA = routeRaw as unknown as RouteData;
@@ -105,6 +107,10 @@ export const stampedStops = signal<Set<string>>(loadStoredStamps());
 export const ferryExpanded = signal<boolean>(false);
 export const storyForkDismissed = signal<boolean>(false);
 export const filmMode = signal<boolean>(false);
+export const soundOn = signal<boolean>(false);
+export const stampFlash = signal<{ code: string; zh: string; seq: number } | null>(null);
+export const otaReceiptOpen = signal<boolean>(false);
+export const nightfallVerse = signal<boolean>(false);
 
 // Cruise HUD state (updated at <= 6 Hz during playback so Preact stays light)
 export const cruiseOn = signal<boolean>(false);
@@ -300,14 +306,25 @@ export function switchSeaBranch(next: 'main' | 'alt'): void {
   );
 }
 
+let stampFlashTimer: number | null = null;
 export function toggleStampAction(stopId: string, label?: string): boolean {
   const next = new Set(stampedStops.value);
   let added = false;
   if (next.has(stopId)) {
     next.delete(stopId);
+    playSoftTick();
   } else {
     next.add(stopId);
     added = true;
+    playShipBell();
+    const stp = PLANNER.getStop(stopId);
+    const info = stp ? getStampInfo(stp) : [stopId, label || stopId];
+    stampFlash.value = { code: info[0], zh: info[1], seq: Date.now() };
+    if (stampFlashTimer != null) window.clearTimeout(stampFlashTimer);
+    stampFlashTimer = window.setTimeout(() => {
+      stampFlash.value = null;
+      stampFlashTimer = null;
+    }, 1500);
   }
   stampedStops.value = next;
   saveStoredStamps(next);
