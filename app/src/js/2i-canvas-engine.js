@@ -399,7 +399,7 @@ function _seaLayer() {
   if (_offshore) return _offshore;
   const cv = document.createElement('canvas');
   const x = Math.floor(MAP_B0[0])-150, y = Math.floor(MAP_B0[1])-150;
-  const res = 2;
+  const res = 1;
   const w = cv.width = (Math.ceil(MAP_B1[0]-x)+150)*res;
   const h = cv.height = (Math.ceil(MAP_B1[1]-y)+150)*res;
   const ctx = cv.getContext('2d');
@@ -423,36 +423,43 @@ function _seaLayer() {
   ctx.lineCap = 'round';
   // Keep surf and beaches visible, progressively neutralise glint over the water.
   ctx.strokeStyle = '#0d5159';
-  ctx.globalAlpha = 0.055;
-  for (let r=13; r>1; r--) {
+  ctx.globalAlpha = 0.09;
+  for (const r of [13, 10.5, 8, 6, 4, 2.5]) {
     ctx.lineWidth = 2*r;
     ctx.stroke(coast);
   }
   ctx.globalCompositeOperation = 'destination-out';
   ctx.globalAlpha = 1;
   ctx.fill(coast);
-  for (const [r,a] of [[8,0.01],[6,0.02],[4.5,0.03],[3.5,0.06],[3,0.10],[2.5,0.16],[2,0.30],[1.5,0.55],[1,1]]) {
+  for (const [r,a] of [[8,0.03],[5.5,0.08],[3.5,0.22],[2,0.52],[1,1]]) {
     ctx.globalAlpha = a;
     ctx.lineWidth = 2*r;
     ctx.stroke(coast);
   }
-  // Summed area table for constant-time exclusion of fully covered tile boxes.
-  const data = ctx.getImageData(0,0,w,h).data, stride = w+1;
-  const sum = new Uint32Array(stride*(h+1));
-  for (let j=0; j<h; j++) {
-    let count=0;
-    for (let i=0; i<w; i++) {
-      if (data[(j*w+i)*4+3] < 255) count++;
-      sum[(j+1)*stride+i+1] = count + sum[j*stride+i+1];
+  // Downsampled summed-area table (~16x fewer pixels vs res=2) with conservative 1-cell margin for O(1) open-sea tile exclusion.
+  const maskScale = 0.25;
+  const mw = Math.max(1, Math.ceil(w * maskScale)), mh = Math.max(1, Math.ceil(h * maskScale));
+  const mcv = document.createElement('canvas');
+  mcv.width = mw; mcv.height = mh;
+  const mctx = mcv.getContext('2d', { willReadFrequently: true });
+  mctx.drawImage(cv, 0, 0, mw, mh);
+  const data = mctx.getImageData(0, 0, mw, mh).data, stride = mw + 1;
+  const sum = new Uint32Array(stride * (mh + 1));
+  for (let j = 0; j < mh; j++) {
+    let count = 0;
+    for (let i = 0; i < mw; i++) {
+      if (data[(j * mw + i) * 4 + 3] < 252) count++;
+      sum[(j + 1) * stride + i + 1] = count + sum[j * stride + i + 1];
     }
   }
-  function covers(p,q) {
-    const l=Math.floor((p[0]-x)*res)-1, t=Math.floor((p[1]-y)*res)-1;
-    const r=Math.ceil((q[0]-x)*res)+1, b=Math.ceil((q[1]-y)*res)+1;
-    return l>=0 && t>=0 && r<=w && b<=h &&
-      sum[b*stride+r]-sum[b*stride+l] === sum[t*stride+r]-sum[t*stride+l];
+  const sFactor = res * maskScale;
+  function covers(p, q) {
+    const l = Math.floor((p[0] - x) * sFactor) - 1, t = Math.floor((p[1] - y) * sFactor) - 1;
+    const r = Math.ceil((q[0] - x) * sFactor) + 1, b = Math.ceil((q[1] - y) * sFactor) + 1;
+    return l >= 0 && t >= 0 && r <= mw && b <= mh &&
+      sum[b * stride + r] - sum[b * stride + l] === sum[t * stride + r] - sum[t * stride + l];
   }
-  return _offshore = {cv,x,y,w:w/res,h:h/res,covers};
+  return _offshore = { cv, x, y, w: w / res, h: h / res, covers };
 }
 function _drawOnlineTiles(ctx, bm, c, w, h, opts) {
   if (FORCE_OFFLINE || (opts && opts.offlineOnly) || !_TILE_URLS[bm]) return;

@@ -196,9 +196,9 @@ function paintMarkers(pos, relayout) {
     } else if (E.tL) {
       E.tL.style.display = 'none'; E.tC.style.display = 'none';
     }
-    const ap = s.coord.precision !== 'exact' && s.kind === 'stop' ? `<tspan class="yue"> ${state.lang === 'en' ? '≈' : '约'}</tspan>` : '';
+    const ap = s.coord.precision !== 'exact' && s.kind === 'stop' ? (state.lang === 'en' ? ' ≈' : ' 约') : '';
     const zh = s.kind === 'origin' ? '黎安试验区 · 起终点' : s.card_title_zh, en = s.kind === 'origin' ? "Li'an campus · start/finish" : s.card_title_en;
-    E.lblHtml = [state.lang === 'en' ? esc(en) : esc(zh), ap, state.lang === 'bi' && cam.s >= 2.2 ? esc(en) : ''];
+    E.lblHtml = [state.lang === 'en' ? en : zh, ap, state.lang === 'bi' && cam.s >= 2.2 ? en : ''];
     const pri = m.isCur ? 0 : s.kind === 'origin' ? 1 : s.kind === 'gate' ? (cam.s > 6 ? 5 : 99) : 2 + chain().findIndex((c) => c.x.id === id) * 0.01;
     tasks.push({ E, x, y, pri });
   }
@@ -248,26 +248,49 @@ function placeLabels(tasks, pos) {
   for (const tk of tasks) {
     const E = tk.E, [first, ap, en] = E.lblHtml;
     if (tk.pri >= 99) { E.lbl.textContent = ''; continue; }
-    const content = first + ap + (en ? '<tspan class="l2" x="0" dy="1.25em">' + en + '</tspan>' : '');
-    if (content !== E.labelContent || !E.lbl.firstChild) {
-      E.labelContent = content;
-      E.lbl.innerHTML = content;
-      E.secondLine = E.lbl.querySelector('.l2');
+    const contentKey = first + '\x00' + ap + '\x00' + en;
+    if (contentKey !== E.labelContent || !E.lbl.firstChild) {
+      E.labelContent = contentKey;
+      E.lbl.textContent = '';
+      E.lbl.appendChild(document.createTextNode(first));
+      if (ap) {
+        const yue = document.createElementNS(NS, 'tspan');
+        yue.setAttribute('class', 'yue');
+        yue.textContent = ap;
+        E.lbl.appendChild(yue);
+      }
+      if (en) {
+        const l2 = document.createElementNS(NS, 'tspan');
+        l2.setAttribute('class', 'l2');
+        l2.setAttribute('x', '0');
+        l2.setAttribute('dy', '1.25em');
+        l2.textContent = en;
+        E.lbl.appendChild(l2);
+        E.secondLine = l2;
+      } else {
+        E.secondLine = null;
+      }
     }
     E.lbl.setAttribute('text-anchor', 'start');
     E.lbl.setAttribute('x', 0); E.lbl.setAttribute('y', 0);
     if (E.secondLine) E.secondLine.setAttribute('x', 0);
   }
-  // geographic names are furniture: they must be measurable again after a previous pass hid them, so show all first
+  // Cache unscaled SVG geo-label boxes per language so panning avoids redundant getBBox reflows.
+  const lblLangKey = state.lang + ':' + (document.fonts ? document.fonts.status : '1');
+  const needMeasureGeo = [];
   GEOLBL.forEach((L) => {
     if (L.hiddenByLod) { L.g.style.display = 'none'; L.box = null; return; }
-    L.g.style.display = '';
+    if (L._mKey !== lblLangKey) { L.g.style.display = ''; needMeasureGeo.push(L); }
   });
+  for (const L of needMeasureGeo) {
+    L._rawBox = L.g.getBBox();
+    L._mKey = lblLangKey;
+  }
   GEOLBL.forEach((L) => {
     if (L.hiddenByLod) return;
-    const b = L.g.getBBox(), m = /translate\(([-\d.]+) ([-\d.]+)\)(?:\s*scale\(([-\d.]+)\))?/.exec(L.g.getAttribute('transform'));
+    const b = L._rawBox, m = /translate\(([-\d.]+) ([-\d.]+)\)(?:\s*scale\(([-\d.]+)\))?/.exec(L.g.getAttribute('transform'));
     const gs = m && m[3] ? +m[3] : 1;
-    L.box = m && b.width ? [b.x * gs + +m[1] - 2, b.y * gs + +m[2] - 2, (b.x + b.width) * gs + +m[1] + 2, (b.y + b.height) * gs + +m[2] + 2] : null;
+    L.box = m && b && b.width ? [b.x * gs + +m[1] - 2, b.y * gs + +m[2] - 2, (b.x + b.width) * gs + +m[1] + 2, (b.y + b.height) * gs + +m[2] + 2] : null;
   });
   for (const tk of tasks) if (tk.pri < 99) tk.metrics = tk.E.lbl.getBBox();
   // two geographic names may not sit on each other; the earlier one in GEOLBL wins
@@ -303,7 +326,7 @@ function placeLabels(tasks, pos) {
       if (!best || score < best.score) best = { score, side, r };
       if (score === 0) break;
     }
-    if (best.score >= 1e6 || (best.score > 0 && tk.pri > 0)) { E.lbl.innerHTML = ''; continue; }
+    if (best.score >= 1e6 || (best.score > 0 && tk.pri > 0)) { E.lbl.textContent = ''; continue; }
     const [ax, ay, anchor] = sidePad(best.side);
     E.lbl.setAttribute('text-anchor', anchor); E.lbl.setAttribute('x', ax); E.lbl.setAttribute('y', ay);
     if (E.secondLine) E.secondLine.setAttribute('x', ax);

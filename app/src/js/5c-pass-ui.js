@@ -39,13 +39,13 @@ async function doDownload(kind) {
       : kind === 'story' && typeof renderShareCard916 === 'function'
         ? await renderShareCard916(passOpts)
         : await renderPassBack(passOpts);
-    const dataUrl = c.toDataURL('image/png');
+    const { url: imgUrl } = typeof canvasToBlobUrl === 'function' ? await canvasToBlobUrl(c) : { url: c.toDataURL('image/png') };
     const filename = kind === 'story' ? 'offshore48-story-9x16.png' : `offshore48-pass-${kind}.png`;
     if (typeof saveOrShowPng === 'function') {
-      saveOrShowPng(dataUrl, filename, kind === 'story' ? '长按上方 9:16 分享卡即可保存发布' : '长按上方船票图即可保存到手机相册', 'Long-press image above to save');
+      saveOrShowPng(imgUrl, filename, kind === 'story' ? '长按上方 9:16 分享卡即可保存发布' : '长按上方船票图即可保存到手机相册', 'Long-press image above to save');
     } else {
       const a = document.createElement('a');
-      a.href = dataUrl; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      a.href = imgUrl; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
     }
     toast.textContent = kind === 'front'
       ? tx(['船票已备好。断网也能看，揣好出发。', 'Boarding pass ready. Works offline, ready to go.'])
@@ -55,11 +55,18 @@ async function doDownload(kind) {
   } catch (err) { toast.textContent = String(err); }
 }
 // A4: both faces as images in a print-only container, one per page (browsers print canvases, not the live map)
+let _printBlobUrls = [];
 async function printPass() {
   const [cf, cb] = [await renderPassFront(passOpts), await renderPassBack(passOpts)];
   let box = $('#printbox');
   if (!box) { box = document.createElement('div'); box.id = 'printbox'; document.body.appendChild(box); }
+  for (const u of _printBlobUrls) if (typeof _revokeIfBlob === 'function') _revokeIfBlob(u);
+  _printBlobUrls = [];
   box.innerHTML = '';
-  for (const c of [cf, cb]) { const im = new Image(); im.src = c.toDataURL('image/png'); await im.decode(); box.appendChild(im); }
+  for (const c of [cf, cb]) {
+    const { url } = typeof canvasToBlobUrl === 'function' ? await canvasToBlobUrl(c) : { url: c.toDataURL('image/png') };
+    _printBlobUrls.push(url);
+    const im = new Image(); im.src = url; await im.decode(); box.appendChild(im);
+  }
   window.print();
 }

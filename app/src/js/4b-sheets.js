@@ -52,64 +52,6 @@ function costSheet() {
   }
   out += '</tbody></table></div></div>';
   if (typeof studentIdWidget === 'function') out += studentIdWidget();
-  out += `<div class="chk-raw-wrap">`;
-  const openFields = [];
-  const addOpen = (kindZh, kindEn, labelZh, labelEn, basisZh, basisEn, goId) => {
-    openFields.push({ kindZh, kindEn, labelZh, labelEn, basisZh, basisEn, goId });
-  };
-  for (const s of R.stops) {
-    if (s.kind === 'stop') {
-      if (s.hours && !['verified', 'likely'].includes(s.hours.confidence)) {
-        addOpen('营业', 'Hours', s.card_title_zh, s.card_title_en, s.hours.basis_user_zh || s.hours.display_zh, s.hours.basis_user_en || s.hours.display_en, s.id);
-      }
-      for (const c of s.costs || []) {
-        if (!['verified', 'likely'].includes(c.confidence)) {
-          addOpen('开销', 'Cost', `${s.card_title_zh}·${c.label_zh}`, `${s.card_title_en} · ${c.label_en}`, c.basis_user_zh, c.basis_user_en, s.id);
-        }
-      }
-    }
-    if (s.coord && !['verified', 'likely'].includes(s.coord.confidence)) {
-      addOpen('位置', 'Pin', s.card_title_zh || s.name_zh, s.card_title_en || s.name_en, s.coord.basis_user_zh, s.coord.basis_user_en, s.id);
-    }
-  }
-  for (const l of R.legs) {
-    if (l.mode !== 'walk' && l.cost && !['verified', 'likely'].includes(l.cost.confidence)) {
-      const a = byId[l.from], b = byId[l.to];
-      addOpen('路费', 'Fare', `${a ? a.card_title_zh : l.from}→${b ? b.card_title_zh : l.to}`, `${a ? a.card_title_en : l.from} → ${b ? b.card_title_en : l.to}`, l.cost.basis_user_zh, l.cost.basis_user_en, l.id);
-    }
-  }
-  for (const n of R.nights) {
-    if (n.coord && !['verified', 'likely'].includes(n.coord.confidence)) {
-      addOpen('位置', 'Pin', n.name_zh, n.name_en, n.coord.basis_user_zh, n.coord.basis_user_en, n.id);
-    }
-    if (n.cost && !['verified', 'likely'].includes(n.cost.confidence)) {
-      addOpen('住宿', 'Lodging', n.name_zh, n.name_en, n.cost.basis_user_zh, n.cost.basis_user_en, n.id);
-    }
-  }
-  if (openFields.length) {
-    out += `<details class="chk-raw"><summary>${tx([`展开 ${openFields.length} 项待核字段明细`, `View ${openFields.length} fields to verify`])}</summary><ul>` +
-      openFields.map((o) => `<li><span class="chk-rk mono">${tx([o.kindZh, o.kindEn])}</span><button type="button" class="chk-rl" data-go="${esc(o.goId)}">${esc(L === 'en' ? o.labelEn : o.labelZh)}</button><small>${esc((L === 'en' ? o.basisEn : o.basisZh) || '')}</small></li>`).join('') +
-      `</ul></details>`;
-  }
-  const prepItems = [
-    ['住宿护照登记', 'Passport lodging check', '县城可先询陵水迎宾馆，新村可先询迎海酒店。两家均公开欢迎各国客人，订前确认护照登记、房态与价格。', 'Guesthouse of Lingshui and Yinghai Hotel list international guests as welcome. Confirm passport registration, availability and rates.'],
-    ['外卡绑支付', 'Foreign card on Alipay / WeChat', '绝大多数摊位只收扫码；提前用护照和 Visa/Mastercard 绑定支付宝/微信（单笔免3%手续费上限 ¥200）。', 'Almost all stalls take QR pay only — bind Visa/Mastercard in Alipay & WeChat Pay ahead.'],
-    ['备小额人民币现金', 'Small CNY cash', '海鲜早市渔民与老字号粉店偶有现金找零更顺，两人合备 ¥200–300 零钱。', 'Carry ¥200–300 in small notes for harbour morning stalls or no-signal backup.'],
-    ['境外流量 / eSIM', 'Data / eSIM ready', '海岛码头及离线时也可靠本页兜底，有流量才能实时叫网约车。', 'Active mobile data is needed to hail cabs live (this map works offline if signal drops).'],
-    ['打车与沟通递卡', 'Didi EN & Driver Card', '滴滴可切英文界面；不爱拼地址时点每站「出示给司机/老板」放大给本地人看。', 'Use Didi in English and tap Driver Card on any stop to show large Chinese text.'],
-    ['实体护照购票', 'Physical passport at gates', '分界洲岛与南湾猴岛的外籍证件流程待确认。带好护照原件，提前向景区咨询。', 'Check passport ticketing with both parks in advance and carry the original document.'],
-    ['紧急联络备忘', 'Emergency numbers', '报警 110 · 急救 120 · 海南旅游服务热线 12345 · 陵水县人民医院急诊 24h 接诊。', 'Police 110 · Ambulance 120 · Hainan Service Hotline 12345 · County Hospital ER 24h.'],
-    ['海南免签政策提示', 'Hainan visa-free notice', '海南对多国实施免签入境便利（适用国家与停留天数以国家移民管理局最新公告为准）。', 'Check NIA official rules for eligible passports and stay limits under Hainan visa-free entry.'],
-    ['防晒与防晕船', 'Sun & seasickness prep', '日间海面紫外线强、分界洲及渔排渡船约 15–20 分钟，敏感者提前备晕船贴或切「岸上方案」。', 'Bring reef-safe sunscreen; boat hops take 15–20 min (switch to Shoreline Plan in wind).'],
-    ['离线备份船票', 'Save offline pass', '出发前点顶部「印一张船票」导出正反面 PNG 或保存本页至桌面，海岸无网照常查看。', 'Export the Boarding Pass PNGs or save this single HTML file locally before heading out.'],
-  ];
-  out += `<details class="rm-prep" open><summary>🌍 ${tx(['和国际室友一起核对的 10 件事', 'Foreign Roommate Pre-Trip 10 (Friction Checklist)'])}</summary><ol>` +
-    prepItems.map(([tz, te, bz, be]) => `<li><b>${esc(tx([tz, te]))}</b><span>${esc(tx([bz, be]))}</span></li>`).join('') +
-    `</ol></details>` +
-    `<p class="chk-note">🔒 ${tx([
-      '隐私与离线承诺：所有定位、行程编辑与明信片合成均仅在您的浏览器本机运行；页面通过 CSP（connect-src \'none\'）从技术层面确保不会上传任何个人数据。',
-      'Privacy & offline guarantee: Geolocation, route editing and postcard rendering run locally in your browser only; Content Security Policy (connect-src \'none\') ensures zero data upload.',
-    ])}</p></div>`;
   return out;
 }
 // the reader's own confirmations: session only, nothing is stored on the device

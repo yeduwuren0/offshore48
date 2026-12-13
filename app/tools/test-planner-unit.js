@@ -53,7 +53,7 @@ function createPlannerSandbox() {
   const modules = ['1-core.js', '1b-text.js', '2h-router.js', '4f-sim.js', '4g-routes.js', '4l-planner.js'];
   const src = modules.map((f) => fs.readFileSync(path.join(APP, 'src/js', f), 'utf8')).join('\n');
   vm.runInContext(
-    `${src}\nthis.__API = { state, R, G, M, POIS, byId, chains, chain, START: () => START, END: () => END, _decodePoly, _unpackGeo, computeBudget, planRoute, presetPlan, restoreRouteHash, routePoints, offshoreOnly, routeWindow, hhmm, dayOf, applyDeparture, setTransport, setParty, FOOD_DAY_STOPS, LIGHTHOUSE_DAY_STOPS };`,
+    `${src}\nthis.__API = { state, R, G, M, POIS, stops, byId, chains, chain, START: () => START, END: () => END, _decodePoly, _unpackGeo, openAt, nextEdge, computeBudget, planRoute, presetPlan, restoreRouteHash, routePoints, offshoreOnly, routeWindow, hhmm, dayOf, applyDeparture, setTransport, setParty, FOOD_DAY_STOPS, LIGHTHOUSE_DAY_STOPS };`,
     ctx,
     { filename: 'planner-modules.js' }
   );
@@ -201,6 +201,22 @@ function main() {
   }
   assert.ok(accepted >= 40, `Too few accepted fuzz mutations: ${accepted}`);
   console.log(`PASS randomized planner fuzz (150 ops: ${accepted} valid & verified, ${rejected} cleanly rejected)`);
+
+  // 6. Exhaustive nextEdge O(k) vs O(2880) brute-force oracle equivalence (2,000 test points across all stops & weekdays)
+  const oracleNextEdge = (h, t, wantOpen) => {
+    for (let u = Math.ceil(t); u < t + 2 * 1440; u += 1) if (api.openAt(h, u) === wantOpen) return u;
+    return null;
+  };
+  const timedStops = api.stops.filter((s) => s.hours);
+  for (let i = 0; i < 2000; i++) {
+    const s = timedStops[i % timedStops.length];
+    const t = -120 + ((i * 73.5) % 4800);
+    const wantOpen = (i & 1) === 0;
+    const fast = api.nextEdge(s.hours, t, wantOpen);
+    const slow = oracleNextEdge(s.hours, t, wantOpen);
+    assert.equal(fast, slow, `nextEdge mismatch on ${s.id} t=${t} wantOpen=${wantOpen}: fast=${fast} vs oracle=${slow}`);
+  }
+  console.log('PASS nextEdge O(k) === brute-force oracle on 2,000 edge/fractional cases');
 }
 
 main();

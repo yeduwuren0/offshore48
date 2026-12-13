@@ -17,13 +17,20 @@ const routeError = (d, id, msg) => ({ error: 'D' + (d+1) + ' · ' + routeName(ro
 function routeLeg(a,b,t,num) {
   const key = [a.id,b.id,state.transport,state.party].join('/');
   let l = routeLegCache.get(key);
-  if (!l) {
+  if (l) {
+    // True LRU promotion on hit
+    routeLegCache.delete(key);
+    routeLegCache.set(key, l);
+  } else {
     // Shore transfers use the existing surveyed ferry track, including after a neighbour is removed.
     l = makeRoadLeg('', routePoints.get(a.link || a.id), routePoints.get(b.link || b.id), 0);
-    if (routeLegCache.size >= 400) routeLegCache.clear();
+    if (routeLegCache.size >= 400) {
+      const oldest = routeLegCache.keys().next().value;
+      if (oldest) routeLegCache.delete(oldest);
+    }
     routeLegCache.set(key, l);
   }
-  return {...l, id:'CL_'+num, from:a.id, to:b.id, depart:t, arrive:t+l.planned_min};
+  return {...l, cost: l.cost ? {...l.cost} : l.cost, id:'CL_'+num, from:a.id, to:b.id, depart:t, arrive:t+l.planned_min};
 }
 function routeWindow(s,d) {
   const h = s.hours;

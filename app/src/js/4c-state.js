@@ -105,12 +105,15 @@ function goStop(id, camToo) {
   if (mobile() && state.dock === 'peek') setDock('half');
 }
 function goNight(id) {
+  const n = byId[id];
+  if (!n || n.start == null) return;
   touch(); state.tab = 'stop';
-  animateT(byId[id].start + 30, 900); tweenCam(focusCam(id), 700);
+  animateT(n.start + 30, 900); tweenCam(focusCam(id), 700);
   if (mobile() && state.dock === 'peek') setDock('half');
 }
 function goLeg(id) {
   const l = byId[id];
+  if (!l || l.depart == null || l.arrive == null) return;
   touch(); state.tab = 'stop'; state.follow = true;
   if (altLegs.includes(l)) setBranch('alt'); else if (!state.customChain && l.branch) setBranch('main');
   animateT(l.depart + (l.arrive - l.depart) * 0.5, 900);
@@ -261,6 +264,25 @@ function bindDrawer() {
 }
 // ---------------------------------------------------------------- sheets (cost / checklist / pass), focus management (M7)
 let sheetOpener = null;
+function canvasToBlobUrl(canvas) {
+  return new Promise((resolve) => {
+    if (canvas && typeof canvas.toBlob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      try {
+        canvas.toBlob((blob) => {
+          if (blob) resolve({ url: URL.createObjectURL(blob), isBlob: true });
+          else resolve({ url: canvas.toDataURL('image/png'), isBlob: false });
+        }, 'image/png');
+        return;
+      } catch (_) {}
+    }
+    resolve({ url: canvas.toDataURL('image/png'), isBlob: false });
+  });
+}
+function _revokeIfBlob(url) {
+  if (typeof url === 'string' && url.startsWith('blob:') && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    try { URL.revokeObjectURL(url); } catch (_) {}
+  }
+}
 function saveOrShowPng(dataUrl, filename, hintZh, hintEn) {
   const isWxOrMob = /MicroMessenger|iPhone|iPad|Android|Mobile/i.test(navigator.userAgent || '') || mobile();
   if (!isWxOrMob) {
@@ -270,12 +292,14 @@ function saveOrShowPng(dataUrl, filename, hintZh, hintEn) {
     document.body.appendChild(a);
     a.click();
     a.remove();
+    if (typeof dataUrl === 'string' && dataUrl.startsWith('blob:')) setTimeout(() => _revokeIfBlob(dataUrl), 60000);
     return;
   }
   let pop = document.getElementById('imgSavePop');
-  if (pop) pop.remove();
+  if (pop) { _revokeIfBlob(pop.dataset.blobUrl); pop.remove(); }
   pop = document.createElement('div');
   pop.id = 'imgSavePop';
+  if (typeof dataUrl === 'string' && dataUrl.startsWith('blob:')) pop.dataset.blobUrl = dataUrl;
   pop.setAttribute('role', 'dialog');
   pop.setAttribute('aria-modal', 'true');
   const tip = tx([hintZh || '长按上方图片即可保存到手机相册', hintEn || 'Long-press image above to save to Photos']);
@@ -286,11 +310,22 @@ function saveOrShowPng(dataUrl, filename, hintZh, hintEn) {
     `<a class="btn isp-dl" href="${dataUrl}" download="${esc(filename)}">${tx(['尝试直接下载 PNG', 'Try Direct Download'])}</a>` +
   `</div>`;
   pop.addEventListener('click', (ev) => {
-    if (ev.target === pop || ev.target.closest('.isp-x')) pop.remove();
+    if (ev.target === pop || ev.target.closest('.isp-x')) {
+      const u = pop.dataset.blobUrl;
+      pop.remove();
+      if (u) setTimeout(() => _revokeIfBlob(u), 2000);
+    }
   });
   document.body.appendChild(pop);
 }
 window.saveOrShowPng = saveOrShowPng;
+
+function _setSheetBackdropInert(on) {
+  for (const sel of ['#top', '#drawer', '#tl']) {
+    const node = $(sel);
+    if (node) node.inert = !!on;
+  }
+}
 
 function openSheet(which) {
   const sh = $('#sheet');
@@ -300,7 +335,7 @@ function openSheet(which) {
   if (!which) {
     if (typeof stopVoice === 'function') stopVoice();
     sh.hidden = true; sh.innerHTML = ''; document.body.classList.remove('sheet-open');
-    $('#app').inert = false; renderTop(); if (typeof renderMapbar === 'function') renderMapbar(); writeHash();
+    _setSheetBackdropInert(false); renderTop(); if (typeof renderMapbar === 'function') renderMapbar(); writeHash();
     if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus();
     sheetOpener = null; return;
   }
@@ -316,6 +351,7 @@ function openSheet(which) {
     : passSheet();
   sh.scrollTop = 0; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'sheetTitle'); sh.tabIndex = -1;
   document.body.classList.add('sheet-open');
+  _setSheetBackdropInert(true);
   renderTop(); writeHash();
   (sh.querySelector('.x') || sh).focus();
 }
@@ -338,13 +374,20 @@ function bindSheet() {
     if (go) {
       const id = go.dataset.go;
       openSheet(state.sheet);
-      if (byId[id]?.kind && !byId[id]?.from && id[0] !== 'N') goStop(id); else if (id[0] === 'N') goNight(id); else goLeg(id);
+      const target = byId[id];
+      if (!target) return;
+      if (target.kind && !target.from && id[0] !== 'N') goStop(id);
+      else if (id[0] === 'N') goNight(id);
+      else goLeg(id);
       return;
     }
     if (e.target.closest('[data-pc-dl]')) {
       const pc = document.getElementById('pcCanvas');
       if (pc) {
-        saveOrShowPng(pc.toDataURL('image/png'), `offshore48-${fmtT(state.t).replace(/[^A-Za-z0-9]/g, '_')}.png`, '长按上方明信片即可保存到手机相册', 'Long-press postcard above to save');
+        const fname = `offshore48-${fmtT(state.t).replace(/[^A-Za-z0-9]/g, '_')}.png`;
+        canvasToBlobUrl(pc).then(({ url }) => {
+          saveOrShowPng(url, fname, '长按上方明信片即可保存到手机相册', 'Long-press postcard above to save');
+        });
       }
       return;
     }

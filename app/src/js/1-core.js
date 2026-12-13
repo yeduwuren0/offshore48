@@ -140,9 +140,56 @@ function openAt(h, t) {
   }
   return false;
 }
+function _mergedOpenSpans(h) {
+  const wk = M.weekday_by_day.join(',');
+  if (h._wkKey === wk && h._mergedSpans) return h._mergedSpans;
+  const closed = h.closed_weekdays || [];
+  const raw = [];
+  for (let d = 0; d <= 2; d++) {
+    if (closed.includes(M.weekday_by_day[d])) continue;
+    const base = d * 1440;
+    for (const [o, c] of h.intervals) {
+      const a = Math.max(0, o), b = Math.min(2880, c);
+      if (b > a) raw.push([base + a, base + b]);
+    }
+  }
+  raw.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const merged = [];
+  for (const sp of raw) {
+    const last = merged[merged.length - 1];
+    if (last && sp[0] <= last[1]) {
+      if (sp[1] > last[1]) last[1] = sp[1];
+    } else {
+      merged.push([sp[0], sp[1]]);
+    }
+  }
+  h._wkKey = wk;
+  h._mergedSpans = merged;
+  return merged;
+}
 function nextEdge(h, t, wantOpen) {
-  for (let u = Math.ceil(t); u < t + 2 * 1440; u += 1) if (openAt(h, u) === wantOpen) return u;
-  return null;
+  const u0 = Math.ceil(t), limit = t + 2 * 1440;
+  if (u0 >= limit) return null;
+  const spans = _mergedOpenSpans(h);
+  if (wantOpen) {
+    for (let i = 0; i < spans.length; i++) {
+      const a = spans[i][0], b = spans[i][1];
+      if (b <= u0) continue;
+      const u = u0 > a ? u0 : Math.ceil(a);
+      if (u >= limit) return null;
+      if (u < b) return u;
+    }
+    return null;
+  }
+  let u = u0;
+  for (let i = 0; i < spans.length; i++) {
+    const a = spans[i][0], b = spans[i][1];
+    if (b <= u) continue;
+    if (a > u) return u < limit ? u : null;
+    u = Math.ceil(b);
+    if (u >= limit) return null;
+  }
+  return u < limit ? u : null;
 }
 function stopStatus(s, t) {
   if (!s.hours || s.kind === 'origin' || s.kind === 'end') return { kind: 'always', open: true };
