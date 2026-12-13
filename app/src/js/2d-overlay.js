@@ -34,8 +34,25 @@ function _setGratLabel(idx, txt, x, y) {
   tt.setAttribute('x', x); tt.setAttribute('y', y);
   if (tt.textContent !== txt) tt.textContent = txt;
 }
-function drawOverlay() {
+// During short manual camera moves, the existing vector labels and paths
+// travel as one layer. Any change to the itinerary or time forces a real layout.
+let _overlayView = null;
+function drawOverlay(cameraOnly = false) {
   const t = state.t;
+  const v = _overlayView, now = performance.now();
+  if (cameraOnly && v && _cvState.moving && !CRUISE.on && !state.tilt && !state.notes &&
+      !state.ruler && !state.lens && v.w === W && v.h === H && v.t === t &&
+      now-v.at < 220 && v.lang === state.lang && v.branch === state.branch) {
+    const k = cam.s / v.s, dx = (v.cx-cam.cx)*cam.s, dy = (v.cy-cam.cy)*cam.s;
+    if (k >= 0.83 && k <= 1.2 && Math.abs(dx)<W*0.22 && Math.abs(dy)<H*0.22) {
+      svg.style.transform = 'translate3d('+dx+'px,'+dy+'px,0) scale('+k+')';
+      gGratL.style.visibility = 'hidden';
+      return;
+    }
+  }
+  if (svg.style.transform) svg.style.transform = '';
+  gGratL.style.visibility = _cvState.moving && !CRUISE.on ? 'hidden' : '';
+  _overlayView = {...cam,w:W,h:H,t,at:now,lang:state.lang,branch:state.branch};
   const camKey = [cam.cx.toFixed(3), cam.cy.toFixed(3), cam.s.toFixed(4), W, H, state.lang, state.branch, state.preset, state.poiFilter, state.tilt, state.notes, state.delay, state.skipped.size].join();
   const camChanged = camKey !== camKeyPrev, focusId = focusItem().id;
   const relayout = camChanged || focusPrev !== focusId || branchPrev !== state.branch;
@@ -70,7 +87,7 @@ function drawOverlay() {
   }
   let fastTransform = false;
   const sKey = [state.lang, state.branch, state.preset, state.delay, state.skipped.size, W, H, state.customChain ? state.customChain.length : 0].join();
-  const canFastXform = (typeof _cvState !== 'undefined' && _cvState.moving) && !(typeof CRUISE !== 'undefined' && CRUISE.on) && !state.tilt && _settledCam && _settledPos && _settledKey === sKey;
+  const canFastXform = (typeof _cvState !== 'undefined' && _cvState.moving) && !state.tilt && _settledCam && cam.s / _settledCam.s < 1.14 && cam.s / _settledCam.s > 0.88 && _settledPos && _settledKey === sKey;
   if (camChanged || !posCache) {
     if (canFastXform) {
       fastTransform = true;
@@ -108,7 +125,7 @@ function drawOverlay() {
   const pos = posCache;
   drawLegs(pos, relayout, fastTransform, _legsXform);
   paintMarkers(pos, relayout);
-  if (typeof drawExplorePois === 'function') drawExplorePois(pos);
+  if (!CRUISE.on && typeof drawExplorePois === 'function') drawExplorePois(pos);
   if (typeof drawAtmo === 'function') drawAtmo();
   if (typeof drawRelief === 'function') drawRelief(pos);
   drawSolar();
@@ -194,5 +211,6 @@ function drawScale() {
   const kmPerPx = KM_PER_UNIT / cam.s, target = 90 * kmPerPx;
   const nice = [0.2, 0.5, 1, 2, 3, 5, 10, 20].reduce((b, v) => (v <= target ? v : b), 0.2);
   $('#scale .bar').style.width = (nice / kmPerPx).toFixed(0) + 'px';
-  $('#scale span').textContent = '0 — ' + nice + ' km';
+  const label = $('#scale span'), text = '0 — ' + nice + ' km';
+  if (label.textContent !== text) label.textContent = text;
 }

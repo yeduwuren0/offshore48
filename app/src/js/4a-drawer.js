@@ -100,20 +100,30 @@ function refreshScenicCanvas() {
     if (s && cv) paintStopAerial(cv, s);
   });
 }
+$('#drawer').addEventListener('click', e => {
+  if (e.target.closest('[data-home-card]')) { e.stopPropagation();
+    for (const it of chain()) {
+      if (it.type === 'stop' && STAMP_CODES[it.x.id] && it.x.arrive <= state.t) stampStop(it.x.id, true);
+    }
+    openPostcardSheet(); }
+});
 function stopView(s) {
   const L = state.lang, it = itemAt(state.t), l = legInto(s.id), gate = s.kind === 'gate';
-  let out = stopScenicBanner(s);
+  let out = photoHero(s) || stopScenicBanner(s);
   if (it.type === 'leg') {
     out += `<div class="enroute">${ico(modeIcon(it.x.mode))}<span>${tx(UI.enroute)} · ${esc(L === 'en' ? it.x.mode_en : it.x.mode_zh)}</span><b id="enroutePct" style="margin-left:auto">${Math.round(legProgress(it.x, state.t) * 100)}%</b></div>`;
   }
   const num = s.no ? stopNo(s) : ico('anchor').replace('class="ico"', 'class="ico big"');
   out += `<div class="st-head"><div class="st-no">${num}</div><div class="st-name">
       ${L !== 'en' ? `<h2>${esc(s.name_zh)}</h2>` : ''}${L !== 'zh' ? `<div class="en-t">${esc(s.name_en)}</div>` : ''}</div></div>`;
-  const span = s.arrive === s.depart ? fmtT(s.arrive) : `${fmtT(s.arrive)}–${hhmm(s.depart)}`;
+  if (s.id === 'S13') {
+    out += `<div class="home-note"><b>Amara</b><p>${tx(['下次，换我带你去我的家乡。','Next time, let me show you my hometown.'])}</p>${L==='bi'?'<i>Next time, let me show you my hometown.</i>':''}<button type="button" class="btn pri" data-home-card>${tx(['集章生成航海明信片','Make a stamped postcard'])}</button></div>`;
+  }
+  const span = s.kind==='end' || s.arrive === s.depart ? fmtT(s.arrive) : `${fmtT(s.arrive)}–${hhmm(s.depart)}`;
   const skip = state.skipped.has(s.id), imp = typeof delayImpactFor === 'function' ? delayImpactFor(s.id) : null;
-  const skipBtn = s.kind === 'stop' ? `<button class="skipbtn${skip ? ' skipped' : ''}" data-skip="${s.id}">${skip ? tx(UI.restoreStop) : '✓ ' + tx(UI.inRoute)}</button>` : '';
+  const skipBtn = s.kind==='stop' ? `<button class="skipbtn" data-edit-day="${dayOf(s.arrive)}" data-after="${s.id}">${tx(['＋ 在此后添加','＋ Add after'])}</button><button class="skipbtn" data-ed="${s.id}:del">${tx(['移除','Remove'])}</button>` : '';
   const hasStamp = state.stamped && state.stamped.has(s.id);
-  const stampBtn = `<button type="button" class="stampbtn${hasStamp ? ' done' : ''}" data-stamp="${s.id}" aria-pressed="${hasStamp}" title="${tx(['点击切换或取消盖章', 'Click to stamp or undo'])}">${hasStamp ? tx(['✓ 已盖章 · 取消', '✓ Stamped · Undo']) : '★ ' + tx(UI.stampBtn)}</button>`;
+  const stampBtn = !STAMP_CODES[s.id] ? '' : `<button type="button" class="stampbtn${hasStamp ? ' done' : ''}" data-stamp="${s.id}" aria-pressed="${hasStamp}" title="${tx(['点击切换或取消盖章', 'Click to stamp or undo'])}">${hasStamp ? tx(['✓ 已盖章 · 取消', '✓ Stamped · Undo']) : '★ ' + tx(UI.stampBtn)}</button>`;
   out += `<div class="when"><span class="chip mono">${span}</span><span id="statusChip">${statusChip(s)}</span>${gate ? `<span class="chip">${tx(UI.gate)}</span>` : ''}${stampBtn}${skipBtn}</div>`;
   const showVoice = !gate && (s.one_liner_zh || s.one_liner_en);
   if (showVoice || s.kind === 'stop' || s.kind === 'gate') {
@@ -132,26 +142,52 @@ function stopView(s) {
     if (imp) out += `<div class="delay-alert ${imp.kind}"><b>+${state.delay}m</b> · ${esc(L === 'en' ? imp.en : imp.zh)}</div>`;
     else out += `<div class="delay-alert ok"><b>+${state.delay}m</b> · ${tx([`顺延至 ${arr2} 到达，仍在营业窗口内`, `Shifted to ${arr2}, still inside hours`])}</div>`;
   }
-  if (s.branch) {
+  if (s.branch && !state.customChain) {
     out += `<div class="branchbar"><span>${tx(['周六海况', 'Saturday sea'])}</span>` +
       `<button data-branch="main" class="${state.branch === 'main' ? 'on' : ''}">${tx(UI.seaCalm)}</button>` +
       `<button data-branch="alt" class="${state.branch === 'alt' ? 'on' : ''}">${tx(UI.seaWind)}</button></div>`;
   }
+  if (s.visitStart>s.arrive) out += `<div class="hoursline">${tx(['抵达后自由活动，计划开始时间 ','Free time until '])}${hhmm(s.visitStart)}</div>`;
   out += hoursLine(s);
+  if (s.id === 'S02') {
+    out += '<details class="coast-note"><summary>'+tx(['再看一处 · 岭仔村的水下草原','Nearby · Lingzai’s underwater meadows'])+
+      '</summary><p>'+tx(['从黎安潟湖的岸边望出去，水下也有一片草原。岭仔村的村民参与种海草、巡护和监测。修复项目在 50 亩自然恢复区设置了围栏。请在开放岸线观景，不进入修复区。',
+      'Seagrass grows beneath Li’an Lagoon. Lingzai villagers help plant it and monitor its recovery. View the lagoon from the public shore and stay outside the restoration area.'])+
+      '</p><a href="https://www.shanshui.org/sub_project/8459/" target="_blank" rel="noopener noreferrer">'+tx(['山水自然保护中心 · 项目记录','Shan Shui Conservation Center'])+' ↗</a></details>';
+  }
+  const extra = {S02:'lian-seagrass-reserve',S06:'xiangshui-bay',S07:'xincun-mangrove-wetland-park',S08:'xincun-night-market',S11:'daidai-island'}[s.id];
+  const nearby = extra && POIS.find(p=>p.id===extra);
+  if (nearby) out += '<button class="coast-link" data-look="'+extra+'">'+tx(['沿途可选 · ','Explore nearby · '])+esc(L==='en'?nearby.name_en:nearby.name_zh)+' ↗</button>';
+  if(s.id==='S07') out += '<button class="coast-link" data-reply>'+tx(['把家乡的故事写给室友','Write to your roommate about home'])+' ↗</button>';
+  if (s.id === 'S07' || s.id === 'S05') {
+    const museum = s.id === 'S07';
+    const href = museum ? 'https://news.nefu.edu.cn/info/1003/142512.htm' : 'https://news.haiwainet.cn/n/2025/0614/c3541093-32870418.html';
+    const context = museum
+      ? ['来自五国的 12 名留学生曾在这里交流家乡与海的故事。你家乡的人怎样靠水生活？', 'Twelve students from five countries shared coastal traditions here. How do people make a living by the water back home?']
+      : ['来海南工作的麦克第一次吃陵水酸粉，最意外的是沙虫干。每家配料不同，点单卡可以帮你先问。', 'Mike, a guide in Hainan, was surprised by the dried sandworms in his first bowl. Recipes vary. Use the order card to ask first.'];
+    out += sec(tx(['海边见闻', 'Local stories']), '<p class="guide">' + esc(tx(context)) + ' <a target="_blank" rel="noopener noreferrer" href="' + href + '">' + (museum ? tx(['东北林业大学报道', 'NEFU report']) : tx(['人民日报海外版', 'People’s Daily Overseas'])) + ' ↗</a></p>');
+  }
   if (!gate && s.kind === 'stop' && (s.roommate_en || s.guide_zh)) {
     const locTip = (state.lang === 'en' ? s.guide_en : s.guide_zh).split(/[。！.!？?]/)[0];
-    const rmTxt = s.roommate_en || s.one_liner_en || '';
+    const story = {
+      S02: ['刚才还在学校，一转身就赶上了潟湖的日落。','We just left campus, and here we are watching the sun set over the lagoon.'],
+      S05: ['第一口酸粉，我先不放黄灯笼辣椒。','I’ll try my first bite of sour noodles without the yellow chilli.'],
+      S06: ['我带了护照。我们先去窗口问问怎么买票吧。','I’ve got my passport. Can we ask at the ticket window?'],
+      S08: ['我想记住这片屋顶，明早从缆车上找找看。','I’ll remember those rooftops. Let’s look for them from the cable car tomorrow.'],
+      S11: state.branch === 'alt' ? ['从缆车上能看见昨晚散步的岸边吗？','Can we see the shore where we walked last night?'] : ['看，那一排屋顶！昨晚我们就在那儿吃饭。','Look at those rooftops! That’s where we had dinner last night.']
+    }[s.id];
+    const rmTxt = story ? tx(story) : s.roommate_en || s.one_liner_en || '';
     const mn = s.costs.reduce((a, c) => a + c.min, 0), mx = s.costs.reduce((a, c) => a + c.max, 0);
     const usd = mx > 0 ? `<span class="duo-usd">¥${mn}${mx > mn ? '–' + mx : ''} ≈ $${Math.round(mn / 7.25)}${mx > mn ? '–$' + Math.round(mx / 7.25) : ''}</span>` : `<span class="duo-usd">Free</span>`;
     const friction = {
-      S05: ['外宾提示：老店扫码为主，提前绑好支付宝/微信外卡或备 ¥30 现金', 'Amara tip: QR pay or cash only — link foreign card in Alipay first'],
-      S06: ['外宾提示：线上常限身份证，持护照原件到牛岭码头窗口购票', 'Amara tip: OTA needs Chinese ID — bring passport to pier ticket window'],
+      S05: ['外宾提示：老店扫码为主，提前绑好支付宝/微信外卡或备现金', 'Amara tip: Set up mobile payments or bring cash'],
+      S06: ['护照购票方式待确认，请带好原件，提前咨询牛岭码头窗口', 'Amara tip: Bring your passport and check ticket options at the pier'],
       S08: ['外宾提示：海鲜多按「斤 (500g)」报价，下单前一定问清单价再加工', 'Amara tip: Seafood is priced per jin (500g) — confirm price before cooking'],
-      S11: ['外宾提示：景区窗口持护照购买，国际学生证是否半价现场先问', 'Amara tip: Buy with passport at counter; ask if foreign student ID qualifies'],
+      S11: ['请先询问窗口能否用护照购票、国际学生证能否享受优惠', 'Amara tip: Ask about passport tickets and student discounts'],
     }[s.id];
     out += `<div class="duo-chat">` +
       (locTip ? `<div class="duo-row"><span class="duo-av loc">${tx(['向导', 'Local'])}</span><div class="duo-msg">${esc(locTip)}${usd}</div></div>` : '') +
-      (rmTxt ? `<div class="duo-row"><span class="duo-av rm">${tx(['Amara·室友', 'Amara·Roomie'])}</span><div class="duo-msg en">“${esc(rmTxt.split(/[.!]/)[0].trim())}.”${friction ? `<div class="duo-fric">${esc(tx(friction))}</div>` : ''}</div></div>` : '') +
+      (rmTxt ? `<div class="duo-row"><span class="duo-av rm">${tx(['室友 Amara', 'Amara'])}</span><div class="duo-msg en">“${esc(rmTxt)}”${story && L==='bi' ? `<div class="story-translation">${esc(story[1])}</div>` : ''}${friction ? `<div class="duo-fric">${esc(tx(friction))}</div>` : ''}</div></div>` : '') +
     `</div>`;
   }
   out += `<div class="cards">${legCard(l)}${gate ? '' : spendCard(s)}${posCard(s)}</div>`;
@@ -163,7 +199,7 @@ function stopView(s) {
     if (L !== 'zh' && s.one_liner_en) out += `<p class="one en">${esc(s.one_liner_en)}</p>`;
     out += sec(tx(UI.guide), L === 'en' ? `<p class="guide en">${esc(s.guide_en)}</p>` : `<p class="guide">${esc(s.guide_zh)}</p>`);
     const tag = s.culture_tag ? `<button class="tag" aria-expanded="false" data-tag>${esc(s.culture_tag.en)} · ${esc(s.culture_tag.zh)}</button><div class="gloss" hidden>${esc(s.culture_tag.gloss_en)}</div>` : '';
-    if (s.roommate_en) out += sec(tx(UI.note), `<div class="note"><p>${esc(s.roommate_en)}</p>${tag}<div class="sig"><span>${tx(UI.roommateSig)}</span><span>${s.no || ''}</span></div></div>`);
+    if (s.roommate_en && (tag || ['S02','S05','S06','S08','S11'].includes(s.id))) out += sec(tx(UI.note), `<div class="note"><p>${esc(s.roommate_en)}</p>${tag}<div class="sig"><span>${tx(UI.roommateSig)}</span><span>${s.no || ''}</span></div></div>`);
     const ethics = {
       S11: ['不投喂猕猴、不强行凑近合影，保持安全距离；若有动物表演可自主选择不观看。', 'Do not feed or pose closely with wild macaques; you may skip animal shows if uncomfortable.'],
       S08: ['渔排上有常住渔民家庭，拍人物前请先微笑征得同意；拒买砗磲、珊瑚、玳瑁等保护制品（出境违法）。', 'Families live on these rafts — ask before photographing people, and never buy giant clam/coral/tortoiseshell souvenirs.'],
@@ -216,25 +252,31 @@ function nightView(n) {
 function logView() {
   const L = state.lang, T = M.tiers;
   let out = `<div class="log"><h3>${L === 'en' ? 'Offshore 48 Hours' : '离岸48小时'}</h3>`;
+  out += `<div class="re-tools"><button data-edit-day="${dayOf(state.t)}">＋ ${tx(['增删景点 · 调整顺序','Edit stops'])}</button>${routeHistory.length?`<button data-route-undo>↶ ${tx(['撤销','Undo'])}</button>`:''}</div>`;
   out += typeof drawerMissionStrip === 'function' ? drawerMissionStrip() : '';
-  out += L === 'bi' ? `<p style="margin:4px 0 2px">${esc(M.subtitle_zh)}</p><div class="sub">${esc(M.subtitle_en)}</div>` : `<div class="sub">${esc(L === 'zh' ? M.subtitle_zh : M.subtitle_en)}</div>`;
-  out += `<p class="party">${tx(UI.party)}</p>`;
+  if(state.customChain) {
+    const title=tx(({classic:UI.routeClassic,custom:UI.routeCustom,lighthouse:UI.routeLight,windy:UI.routeWindy})[state.preset]);
+    out += `<div class="sub">${title} · ${tx(['预计返校','Return'])} ${hhmm(chain().at(-1).a)} · ${state.party} ${tx(['人同行','travellers'])}</div>`;
+  } else out += L === 'bi' ? `<p style="margin:4px 0 2px">${esc(M.subtitle_zh)}</p><div class="sub">${esc(M.subtitle_en)}</div>` : `<div class="sub">${esc(L === 'zh' ? M.subtitle_zh : M.subtitle_en)}</div>`;
+  if (!state.customChain) out += `<p class="party">${tx(UI.party)}</p>`;
   if (POIS.length) {
     out += `<div class="log-actions"><button class="log-opt" data-opt-route>✦ ${tx(['智能顺路优化', 'Smart optimize'])}</button>` +
       (state.preset !== 'classic' ? `<button class="log-opt" data-preset="classic">${tx(UI.resetPreset)}</button>` : '') + `</div>`;
   }
   const activeStops = chain().filter((c) => c.type === 'stop' && c.x.kind === 'stop' && !state.skipped.has(c.x.id));
   if (!activeStops.length) {
-    out += `<div class="empty-route"><p>${esc(tx(UI.emptyRoute))}</p><button class="btn pri" data-reset-skip>${tx(UI.resetRoute)}</button></div>`;
+    out += `<div class="empty-route"><p>${esc(tx(UI.emptyRoute))}</p><button class="btn pri" data-preset="classic">${tx(UI.resetRoute)}</button></div>`;
   } else if (state.skipped.size) {
     out += `<div class="skip-summary"><span>${tx([`已跳过 ${state.skipped.size} 站`, `${state.skipped.size} skipped`])}</span><button data-reset-skip>${tx(UI.resetRoute)}</button></div>`;
   }
   out += `<div class="log-scroll-hint">↓ ${tx(['向下滚动翻阅三天画报，左侧海图自动跟随聚焦当天航线', 'Scroll through the 3 chapters below — the map glides along each day'])}</div>`;
-  const chapters = [
-    { anchor: 'S02', zh: '周五 · 黎安看日落', en: "Friday · Li'an Sunset", subZh: '海归小镇 → 非遗黎锦 → 潟湖落日 → 滨河南夜市', subEn: 'Returnee Town · Li Brocade · Lagoon Sunset · Night Market' },
-    { anchor: 'S08', zh: '周六 · 坐船上岛', en: 'Saturday · Island & Rafts', subZh: '陵水酸粉 → 分界洲岛（18:30 末班）→ 疍家渔排入夜点灯', subEn: 'Sour Noodles · Fenjiezhou (18:30 cutoff) · Tanka Raft Lights' },
-    { anchor: 'S10', zh: '周日 · 清晨逛渔港', en: 'Sunday · Harbor & Cableway', subZh: '渔港海鲜早市 → 南湾猴岛跨海索道 → 回到黎安校园', subEn: 'Fish Port Market · Monkey Is. Cableway · Back to Campus' },
-  ];
+  const chapters = getEditableDayLists().map((ids,d)=>{
+    const points=ids.map(id=>byId[id]);
+    const anchor=['P_qingshui-lighthouse','P_xiangshui-bay','S02','S08','S08a','S10'].find(id=>ids.includes(id))||ids[0];
+    const key=byId[anchor];
+    return {anchor:anchor||['S00','N1','N2'][d],zh:key?.card_title_zh||'自由安排',en:key?.card_title_en||'Free time',
+      subZh:points.map(p=>p.card_title_zh).join(' → '),subEn:points.map(p=>p.card_title_en).join(' · ')};
+  });
   const cur = itemAt(state.t);
   for (let d = 0; d < 3; d++) {
     const ch = chapters[d];
@@ -249,14 +291,14 @@ function logView() {
           `<div class="dh-title">${tx([ch.zh, ch.en])}</div>` +
           `<div class="dh-sub">${tx([ch.subZh, ch.subEn])}</div>` +
         `</div>` +
-      `</button>`;
+      `</button><button class="re-day-add" data-edit-day="${d}">＋ ${tx(['给这一天加景点','Add a stop'])}</button>`;
     for (const it of chain()) {
       if (dayOf(it.a) !== d || it.type === 'gate') continue;
       const cl = it === cur ? ' cur' : '';
       if (it.type === 'stop') {
         const s = it.x, sk = state.skipped.has(s.id) ? ' skipped' : '';
-        const ops = s.kind === 'stop' ? `<span class="li-ops"><button data-ed="${s.id}:up" aria-label="move up">↑</button><button data-ed="${s.id}:dn" aria-label="move down">↓</button><button data-ed="${s.id}:del" aria-label="remove">×</button></span>` : '';
-        out += `<div class="li-row">${`<button class="li${cl}${sk}" data-go="${s.id}"><span class="tm">${hhmm(s.arrive)}</span><span class="no">${stopNo(s)}</span><span class="nm">${L === 'en' ? esc(s.card_title_en) : esc(s.card_title_zh)}${L === 'bi' ? `<small>${esc(s.card_title_en)}</small>` : ''}${s.branch ? `<em class="br">${tx(s.branch.role === 'main' ? UI.mainPlan : UI.altPlan)}</em>` : ''}${sk ? `<em class="br">${tx(UI.skippedStop)}</em>` : ''}</span></button>`}${ops}</div>`;
+        const ops = s.kind === 'stop' ? `<span class="li-ops"><button data-ed="${s.id}:up" aria-label="move up">↑</button><button data-ed="${s.id}:dn" aria-label="move down">↓</button><button data-ed="${s.id}:del" aria-label="remove">${tx(["移除","Remove"])}</button></span>` : '';
+        out += `<div class="li-row">${`<button class="li${cl}${sk}" data-go="${s.id}"><span class="tm">${hhmm(s.arrive)}</span><span class="no">${stopNo(s)}</span><span class="nm">${L === 'en' ? esc(s.card_title_en) : esc(s.card_title_zh)}${L === 'bi' ? `<small>${esc(s.card_title_en)}</small>` : ''}${s.branch ? `<em class="br">${tx(s.branch.role === 'main' ? UI.mainPlan : UI.altPlan)}</em>` : ''}${sk ? `<em class="br">${tx(UI.skippedStop)}</em>` : ''}${s.visitStart>s.arrive?`<small>${hhmm(s.visitStart)} ${tx(["开始游览","visit starts"])}</small>`:""}</span></button>`}${ops}</div>`;
       } else if (it.type === 'leg') {
         const l = it.x, c = l.cost;
         out += `<button type="button" class="li leg" data-go="${l.id}"><span class="tm"></span><span>${ico(modeIcon(l.mode))}</span><span class="nm">${esc(L === 'en' ? l.mode_en : l.mode_zh)} · ${tx(UI.planned)} ${l.planned_min} min${c.max ? ' · ' + (c.confidence === 'estimate' ? '≈' : '') + range(c.min, c.max) : ''}</span></button>`;
@@ -269,15 +311,16 @@ function logView() {
   }
   if (POIS.length) {
     const activeIds = new Set(chain().map((c) => c.x.id));
-    const avail = POIS.filter((p) => !activeIds.has('P_' + p.id));
+    const avail = POIS.filter((p) => !activeIds.has(poiKey(p.id)) && !offshoreOnly.has(poiKey(p.id)));
     if (avail.length) {
       out += `<details class="addpoi"><summary>${tx(UI.addStopBtn)} (${avail.length})</summary><div class="addpoi-list">` +
-        avail.map((p) => `<button data-poi-add="${esc(p.id)}"><b>+ ${esc(L === 'en' ? p.name_en : p.name_zh)}</b><small>${esc(p.one_liner_zh || '')}</small></button>`).join('') +
+        avail.map((p) => `<button data-poi-add="${esc(p.id)}"><b>+ ${esc(L === 'en' ? p.name_en : p.name_zh)}</b><small>${esc((L==='en'?p.one_liner_en:p.one_liner_zh) || '')}</small></button>`).join('') +
         `</div></details>`;
     }
   }
   if (state.preset === 'custom') {
     out += `<div style="margin-top:10px"><button class="btn" data-preset="classic" style="width:100%">${tx(UI.resetPreset)}</button></div>`;
   }
+  out += typeof photoCreditsLink === 'function' ? `<div class="sec"><h4>${tx(['实景照片', 'Place photos'])}</h4><p class="basis">${tx(['作者、原始图片及授权见图片来源。', 'Open photo credits for the authors, original images and licences.'])}</p>${photoCreditsLink()}</div>` : '';
   return out + `<p class="basis" style="margin-top:16px">${esc(zh_en(M.verify, 'definition'))}</p></div>`;
 }

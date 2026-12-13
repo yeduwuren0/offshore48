@@ -27,10 +27,10 @@ async function renderPassFront(opts) {
   frame(ctx, P_); head(ctx, P_, L, false);
   // voyage strip
   const B = typeof computeBudget === 'function' ? computeBudget() : { lean: M.tiers.lean, comfort: M.tiers.comfort };
-  const names = opts.names.trim() || (L === 'en' ? 'Two travellers' : '两位同行者');
+  const names = opts.names.trim() || (L === 'en' ? state.party + (state.party === 1 ? ' traveller' : ' travellers') : state.party + ' 人同行');
   const tot = B[opts.tier].total, tlabel = opts.tier === 'lean' ? tx0(L, ['轻装', 'Lean']) : tx0(L, ['舒适', 'Comfort']);
   const activeCount = chain().filter((c) => c.type === 'stop' && c.x.kind === 'stop' && !state.skipped.has(c.x.id)).length;
-  const cols = [[L === 'en' ? 'TRAVELLERS' : '同行者 TRAVELLERS', names], ['VOYAGE', `${DAYS[0]} ${DATES[0]} ${hhmm(START)} → ${DAYS[2]} ${hhmm(END)}`], [L === 'en' ? 'STOPS' : '行程 STOPS', activeCount + (L === 'en' ? ' stops · 2 nights' : ' 站 · 2 夜')], [L === 'en' ? 'EST. PER PERSON' : '人均 EST.', `${tlabel} ¥${money(tot)}`]];
+  const cols = [[L === 'en' ? 'TRAVELLERS' : '同行者 TRAVELLERS', names], ['VOYAGE   ' + DATES[0], `${DAYS[0]} ${hhmm(START)} → ${DAYS[2]} ${hhmm(END)}`], [L === 'en' ? 'STOPS' : '行程 STOPS', activeCount + (L === 'en' ? ' stops · 2 nights' : ' 站 · 2 夜')], [L === 'en' ? 'EST. PER PERSON' : '人均 EST.', `${tlabel} ¥${money(tot)}`]];
   cols.forEach(([k, v], i) => {
     const x = m + i * 242;
     if (i) { ctx.fillStyle = P_.rule; ctx.fillRect(x - 12, 224, 1, 76); }
@@ -109,15 +109,20 @@ function tearStub(ctx, P_, L) {
     ctx.fillStyle = P_.ink; ctx.font = `16px ${FM}`; ctx.textAlign = 'right'; ctx.fillText(`¥${lo}–${hi}`, sx + sw, yy); ctx.textAlign = 'left';
   });
   ctx.fillStyle = P_.ink; ctx.font = `600 20px ${FM}`; ctx.fillText(`${tx0(L, ['轻装', 'LEAN'])} ¥${money(B.lean.total)}   ·   ${tx0(L, ['舒适', 'COMFORT'])} ¥${money(B.comfort.total)}`, sx, 1736);
-  ctx.fillStyle = P_.ink2; ctx.font = `14px ${FS}`; wrapText(ctx, L === 'en' ? T.party_en : T.party_zh, sw, 20, sx, 1764, 2);
+  ctx.fillStyle = P_.ink2; ctx.font = `14px ${FS}`; wrapText(ctx, L === 'en' ? 'Per person for this party of ' + state.party + '.' : '本次 ' + state.party + ' 人同行，按人均估算。', sw, 20, sx, 1764, 2);
   // right box: top 3 open items + real scannable offline QR code
   const bx = 648, by = 1498, bw = 376, bh = 218;
   ctx.fillStyle = P_.note; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = P_.warm; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
-  ctx.fillStyle = P_.warm; ctx.font = `700 15px ${FS}`; ctx.fillText(L === 'en' ? 'CHECK THESE 3 BEFORE YOU GO' : '出发前先确认这 3 件事', bx + 14, by + 28);
-  const top3 = R.verify_checklist.slice(0, 3);
+  ctx.fillStyle = P_.warm; ctx.font = `700 15px ${FS}`; ctx.fillText(L === 'en' ? 'FOUR PRIORITY CHECKS' : '出发前先确认这 4 件事', bx + 14, by + 28);
+  const priorities = [
+    ['分界洲岛能用护照买票、入园吗？','Can I enter Fenjiezhou with a passport?'],
+    ['渔排晚饭后，19:10 有回程船吗？','Is the 19:10 boat back running?'],
+    ['县城宾馆能登记外国护照吗？','Does the town hotel accept passports?'],
+    ['新村住宿能登记外国护照吗？','Does the Xincun stay accept passports?']
+  ];
   ctx.fillStyle = P_.ink; ctx.font = `14px ${FS}`;
   let yy = by + 56;
-  top3.forEach((c, i) => { yy = wrapText(ctx, `${i + 1}. ` + (L === 'en' ? c.item_en : c.item_zh), bw - 28, 19, bx + 14, yy, 2) + 6; });
+  priorities.forEach((pair, i) => { ctx.fillText((i + 1) + '. ' + pair[L === 'en' ? 1 : 0], bx + 14, yy + 34 * i, bw - 28); });
   ctx.fillStyle = P_.ink2; ctx.font = `13px ${FM}`; ctx.fillText(L === 'en' ? `Full ${R.verify_checklist.length}-item list on the back` : `完整 ${R.verify_checklist.length} 项见背面`, 56, 1850);
   const qr = window.PASS_QR;
   if (qr && qr.size && qr.bits) {
@@ -195,7 +200,7 @@ async function renderShareCard916(opts) {
   ctx.fillText('3-DAY COASTAL HIGHLIGHTS · 三日海岸核心切片', m, 796);
   const cards = [
     ['DAY 1 · 周五 · 黎安日落', '海归小镇 · 非遗馆 · 18:07 黎安潟湖日落 · 滨河南夜市', "Li'an Returnee Town · Li Brocade · Lagoon Sunset · Night Market"],
-    ['DAY 2 · 周六 · 坐船上岛', '陵水酸粉 · 分界洲岛（18:00末班预警）· 18:02 渔排点灯', 'Sour Noodles · Fenjiezhou Ferry Cutoff · 18:02 Raft Lights'],
+    ['DAY 2 · 周六 · 坐船上岛', '陵水酸粉 · 分界洲岛（18:00保守参考）· 18:08 渔排点灯', 'Sour Noodles · Fenjiezhou Ferry Plan · 18:08 Raft Lights'],
     ['DAY 3 · 周日 · 清晨逛渔港', '新村港海鲜早市 · 南湾猴岛跨海索道 · Vibes 返程', 'Dawn Fish Market · Monkey Island Cableway · Campus Return'],
   ];
   let cy = 816;
@@ -217,7 +222,7 @@ async function renderShareCard916(opts) {
   ctx.fillStyle = P_.note; ctx.fillRect(m, 1200, 968, 250);
   ctx.fillStyle = P_.warm; ctx.fillRect(m, 1200, 8, 250);
   ctx.fillStyle = P_.ink; ctx.font = `italic 28px ${FN}`;
-  const qEnd = wrapText(ctx, '“Forty-eight hours out of Li’an — real ferry cutoffs, 18:02 lagoon lights, and every yuan traceable.”', 900, 38, m + 30, 1252, 3);
+  const qEnd = wrapText(ctx, '“Can you spot the rooftops from the cable car? We had dinner there last night.”', 900, 38, m + 30, 1252, 3);
   ctx.fillStyle = P_.accent; ctx.font = `600 32px ${FM}`;
   ctx.fillText(`轻装 ¥${money(B.lean.total)}/人   ·   舒适 ¥${money(B.comfort.total)}/人`, m + 30, Math.max(1372, qEnd + 36));
   ctx.fillStyle = P_.ink2; ctx.font = `16px ${FS}`;

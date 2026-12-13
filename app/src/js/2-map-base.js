@@ -42,6 +42,7 @@ function obscured() { return mobile() ? { t: 8, b: sheetPx() + 72 + 8 } : { t: 0
 function fitAll() {
   const o = obscured();
   const ids = state.customChain ? state.customChain.filter((c) => c.type !== 'leg' && P[c.x.id]).map((c) => c.x.id) : ROUTE_IDS;
+  if (!state.touched && mobile()) return camFor(boundsOf(ids.length ? ids : ROUTE_IDS), {l:34,r:40,t:38,b:49});
   return camFor(boundsOf(ids.length ? ids : ROUTE_IDS), mobile() ? { l: 22, r: 22, t: 34 + o.t, b: 26 + o.b } : { l: 90, r: 120, t: 70, b: 90 });
 }
 function focusCam(id) {
@@ -91,7 +92,7 @@ let _lastScaleS = -1;
 function applyCam() {
   world.setAttribute('transform', `translate(${(W / 2 - cam.cx * cam.s).toFixed(2)} ${(H / 2 - cam.cy * cam.s).toFixed(2)}) scale(${cam.s.toFixed(4)})`);
   if (typeof markCvDirty === 'function') { markCvDirty(); scheduleCvSettle(); }
-  if (typeof drawOverlay === 'function') drawOverlay();
+  if (typeof drawOverlay === 'function') drawOverlay(true);
   if (typeof renderMapCanvas === 'function' && !(typeof CRUISE !== 'undefined' && CRUISE.on)) renderMapCanvas(performance.now());
   if (Math.abs(cam.s - _lastScaleS) > 1e-4) { _lastScaleS = cam.s; drawScale(); }
 }

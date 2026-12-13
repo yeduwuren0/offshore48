@@ -17,7 +17,7 @@ function costSheet() {
   const tmObj = typeof TRANSPORT_MODES !== 'undefined' ? (TRANSPORT_MODES[state.transport] || TRANSPORT_MODES.taxi) : { zh: '网约车', en: 'Ride-hail' };
   const modeDiff = state.transport !== 'taxi' || state.party !== 2;
   if (state.branch === 'alt' || state.skipped.size || modeDiff) {
-    out += `<p class="basis">${state.branch === 'alt' ? tx(['当前按「大风停航·岸上备选」计算。', 'Calculated for Windy Plan B (shoreline).']) : ''}` +
+    out += `<p class="basis">${state.branch === 'alt' ? tx(['当前行程包含岸上备选站。', 'Includes shoreline stops.']) : ''}` +
       `${modeDiff ? tx([` 当前按「${tmObj.zh} · ${state.party}人」重新核算路费与房费。`, ` Calculated for ${tmObj.en} · ${state.party} traveller(s).`]) : ''}` +
       `${state.skipped.size ? tx([` 已跳过 ${state.skipped.size} 站（仅扣除本站消费，车船段仍保守计入）。`, ` ${state.skipped.size} stop(s) skipped (on-site spend removed; transport kept).`]) : ''}</p>`;
   }
@@ -87,23 +87,23 @@ function costSheet() {
     }
   }
   if (openFields.length) {
-    out += `<details class="chk-raw"><summary>${tx([`展开全部 ${openFields.length} 项待核字段逐条明细（与顶栏 ${V.open} 项严格一致）`, `Inspect all ${openFields.length} estimated/unverified fields (matches header ${V.open})`])}</summary><ul>` +
+    out += `<details class="chk-raw"><summary>${tx([`展开 ${openFields.length} 项待核字段明细`, `View ${openFields.length} fields to verify`])}</summary><ul>` +
       openFields.map((o) => `<li><span class="chk-rk mono">${tx([o.kindZh, o.kindEn])}</span><button type="button" class="chk-rl" data-go="${esc(o.goId)}">${esc(L === 'en' ? o.labelEn : o.labelZh)}</button><small>${esc((L === 'en' ? o.basisEn : o.basisZh) || '')}</small></li>`).join('') +
       `</ul></details>`;
   }
   const prepItems = [
-    ['住宿护照登记', 'Passport lodging check', '县城与新村小民宿并非全都能办境外人员登记，订房前先电话前台确认。', 'Not every small guesthouse can register foreign passports — call reception before booking.'],
+    ['住宿护照登记', 'Passport lodging check', '县城可先询陵水迎宾馆，新村可先询迎海酒店。两家均公开欢迎各国客人，订前确认护照登记、房态与价格。', 'Guesthouse of Lingshui and Yinghai Hotel list international guests as welcome. Confirm passport registration, availability and rates.'],
     ['外卡绑支付', 'Foreign card on Alipay / WeChat', '绝大多数摊位只收扫码；提前用护照和 Visa/Mastercard 绑定支付宝/微信（单笔免3%手续费上限 ¥200）。', 'Almost all stalls take QR pay only — bind Visa/Mastercard in Alipay & WeChat Pay ahead.'],
     ['备小额人民币现金', 'Small CNY cash', '海鲜早市渔民与老字号粉店偶有现金找零更顺，两人合备 ¥200–300 零钱。', 'Carry ¥200–300 in small notes for harbour morning stalls or no-signal backup.'],
     ['境外流量 / eSIM', 'Data / eSIM ready', '海岛码头及离线时也可靠本页兜底，有流量才能实时叫网约车。', 'Active mobile data is needed to hail cabs live (this map works offline if signal drops).'],
     ['打车与沟通递卡', 'Didi EN & Driver Card', '滴滴可切英文界面；不爱拼地址时点每站「出示给司机/老板」放大给本地人看。', 'Use Didi in English and tap Driver Card on any stop to show large Chinese text.'],
-    ['实体护照购票', 'Physical passport at gates', '分界洲岛与南湾猴岛线上常限制二代身份证，外宾带原件走景区人工窗口。', 'OTA online portals often require Chinese ID — bring your passport to the ticket window.'],
+    ['实体护照购票', 'Physical passport at gates', '分界洲岛与南湾猴岛的外籍证件流程待确认。带好护照原件，提前向景区咨询。', 'Check passport ticketing with both parks in advance and carry the original document.'],
     ['紧急联络备忘', 'Emergency numbers', '报警 110 · 急救 120 · 海南旅游服务热线 12345 · 陵水县人民医院急诊 24h 接诊。', 'Police 110 · Ambulance 120 · Hainan Service Hotline 12345 · County Hospital ER 24h.'],
     ['海南免签政策提示', 'Hainan visa-free notice', '海南对多国实施免签入境便利（适用国家与停留天数以国家移民管理局最新公告为准）。', 'Check NIA official rules for eligible passports and stay limits under Hainan visa-free entry.'],
     ['防晒与防晕船', 'Sun & seasickness prep', '日间海面紫外线强、分界洲及渔排渡船约 15–20 分钟，敏感者提前备晕船贴或切「岸上方案」。', 'Bring reef-safe sunscreen; boat hops take 15–20 min (switch to Shoreline Plan in wind).'],
     ['离线备份船票', 'Save offline pass', '出发前点顶部「印一张船票」导出正反面 PNG 或保存本页至桌面，海岸无网照常查看。', 'Export the Boarding Pass PNGs or save this single HTML file locally before heading out.'],
   ];
-  out += `<details class="rm-prep" open><summary>🌍 ${tx(['国际室友行前 10 件事（Amara 的真实防卡关清单）', 'Foreign Roommate Pre-Trip 10 (Friction Checklist)'])}</summary><ol>` +
+  out += `<details class="rm-prep" open><summary>🌍 ${tx(['和国际室友一起核对的 10 件事', 'Foreign Roommate Pre-Trip 10 (Friction Checklist)'])}</summary><ol>` +
     prepItems.map(([tz, te, bz, be]) => `<li><b>${esc(tx([tz, te]))}</b><span>${esc(tx([bz, be]))}</span></li>`).join('') +
     `</ol></details></div>`;
   return out;
@@ -112,13 +112,14 @@ function costSheet() {
 const ticked = new Set();
 function chkProgress() {
   const tot = R.verify_checklist.length, n = R.verify_checklist.filter((c) => ticked.has(c.id)).length;
-  return `<div class="chkprog"><span>${tx(['我已确认', 'Confirmed by me'])} <b>${n}</b> / ${tot}</span><span class="vbar2"><i style="width:${(n / tot) * 100}%"></i></span></div>`;
+  return `<div class="chkprog"><span>${tx(['已确认的任务组', 'Task groups you confirmed'])} <b>${n}</b> / ${tot}</span><span class="vbar2"><i style="width:${(n / tot) * 100}%"></i></span></div>`;
 }
 function checkSheet() {
   const L = state.lang, V = M.verify;
   const hiCount = R.verify_checklist.filter((c) => c.impact === 'high').length;
   let out = `<button class="x" data-close aria-label="close">×</button><h3 id="sheetTitle">${L === 'en' ? 'Confirm before you go' : '出发前核实清单'}${L === 'bi' ? '<span class="en">Confirm before you go</span>' : ''}</h3>`;
   out += `<p class="lead">${tx(UI.checkLead)}</p><p class="basis">${esc(zh_en(V, 'line'))} · ${esc(zh_en(V, 'definition'))}</p>${chkProgress()}`;
+  out += `<p class="chk-note">${tx([`清单按出行问题组织成 ${R.verify_checklist.length} 组核实任务。顶栏的 ${V.open} 项按路线数据字段计数，明细在清单底部。`, `Work through ${R.verify_checklist.length} groups of trip checks. The header counts ${V.open} individual route data fields, listed below the checklist.`])}</p>`;
   out += `<p class="chk-note">${tx([`先确认最上面 ${hiCount} 项红标（变动会影响后续整段行程），其余可边走边看。`, `Confirm the top ${hiCount} high-impact items first (they affect downstream stops); others can wait until arrival.`])}</p>`;
   const groups = [
     ['high', '🔴 优先确认 · 变动会影响后续行程（船班 / 门票 / 外宾住宿）', 'Priority · affects downstream schedule (ferries / tickets / passport stay)'],
@@ -134,21 +135,21 @@ function checkSheet() {
       const on = ticked.has(c.id);
       const stCls = c.status || '';
       const stBadge = stCls === 'verified'
-        ? `<span class="chk-st verified">✓ ${esc(c.checked_at || M.checked_at)} ${tx(['已实核', 'Verified'])}</span>`
+        ? `<span class="chk-st verified">✓ ${esc(c.checked_at || M.checked_at)} ${tx(['已核对来源', 'Source checked'])}</span>`
         : stCls === 'likely'
           ? `<span class="chk-st likely">≈ ${esc(c.checked_at || M.checked_at)} ${tx(['有新佐证', 'Sourced'])}</span>`
           : stCls === 'check'
             ? `<span class="chk-st check">☎ ${esc(c.checked_at || M.checked_at)} ${tx(['仍需电询', 'Call ahead'])}</span>`
             : '';
-      const srcLink = c.source_url
+      const srcLink = c.source_url && !c.source_url.includes('so.toutiao.com/search')
         ? `<div class="chk-src">${tx(['依据：', 'Source: '])}<a href="${esc(c.source_url)}" target="_blank" rel="noopener noreferrer">${esc(c.source_title || c.source_url)} ↗</a></div>`
         : '';
       out += `<div class="chk${on ? ' done' : ''}"><div class="imp ${c.impact}">${tx(UI.impact[c.impact])}<div class="refs">${refs}</div></div><div>
         <div class="t">${L === 'en' ? esc(c.item_en) : esc(c.item_zh)}${L === 'bi' ? `<span class="en">${esc(c.item_en)}</span>` : ''}${stBadge}</div>
-        <div class="est-line">${tx(['2026-12-09 核查结论', 'Latest status'])}: ${esc(zh_en(c, 'our_estimate'))}</div>
+        <details class="check-evidence"><summary>${tx(['怎么核实？查看依据和联系方式', 'How to check and who to contact'])}</summary><div class="est-line">${tx(['核查记录', 'Verification notes'])} · ${esc(zh_en(c, 'our_estimate'))}</div>
         <div class="h">${esc(zh_en(c, 'how'))}</div>
         ${c.when_zh ? `<div class="h when">${esc(L === 'en' ? c.when_en : c.when_zh)}</div>` : ''}
-        <div class="c">${esc(zh_en(c, 'channel'))}${srcLink}</div>
+        <div class="c">${esc(zh_en(c, 'channel'))}${srcLink}</div></details>
         <div class="tickrow"><label class="tick"><input type="checkbox" data-chk="${c.id}"${on ? ' checked' : ''}><span>${tx(['我已确认这一项', 'I have confirmed this'])}</span></label>
         ${c.leg ? `<button class="jump" data-leg="${c.leg}">${tx(['看这一段', 'Show this leg'])} →</button>` : ''}</div></div></div>`;
     }
@@ -188,23 +189,23 @@ function checkSheet() {
     }
   }
   if (openFields.length) {
-    out += `<details class="chk-raw"><summary>${tx([`展开全部 ${openFields.length} 项待核字段逐条明细（与顶栏 ${V.open} 项严格一致）`, `Inspect all ${openFields.length} estimated/unverified fields (matches header ${V.open})`])}</summary><ul>` +
+    out += `<details class="chk-raw"><summary>${tx([`展开 ${openFields.length} 项待核字段明细`, `View ${openFields.length} fields to verify`])}</summary><ul>` +
       openFields.map((o) => `<li><span class="chk-rk mono">${tx([o.kindZh, o.kindEn])}</span><button type="button" class="chk-rl" data-go="${esc(o.goId)}">${esc(L === 'en' ? o.labelEn : o.labelZh)}</button><small>${esc((L === 'en' ? o.basisEn : o.basisZh) || '')}</small></li>`).join('') +
       `</ul></details>`;
   }
   const prepItems = [
-    ['住宿护照登记', 'Passport lodging check', '县城与新村小民宿并非全都能办境外人员登记，订房前先电话前台确认。', 'Not every small guesthouse can register foreign passports — call reception before booking.'],
+    ['住宿护照登记', 'Passport lodging check', '县城可先询陵水迎宾馆，新村可先询迎海酒店。两家均公开欢迎各国客人，订前确认护照登记、房态与价格。', 'Guesthouse of Lingshui and Yinghai Hotel list international guests as welcome. Confirm passport registration, availability and rates.'],
     ['外卡绑支付', 'Foreign card on Alipay / WeChat', '绝大多数摊位只收扫码；提前用护照和 Visa/Mastercard 绑定支付宝/微信（单笔免3%手续费上限 ¥200）。', 'Almost all stalls take QR pay only — bind Visa/Mastercard in Alipay & WeChat Pay ahead.'],
     ['备小额人民币现金', 'Small CNY cash', '海鲜早市渔民与老字号粉店偶有现金找零更顺，两人合备 ¥200–300 零钱。', 'Carry ¥200–300 in small notes for harbour morning stalls or no-signal backup.'],
     ['境外流量 / eSIM', 'Data / eSIM ready', '海岛码头及离线时也可靠本页兜底，有流量才能实时叫网约车。', 'Active mobile data is needed to hail cabs live (this map works offline if signal drops).'],
     ['打车与沟通递卡', 'Didi EN & Driver Card', '滴滴可切英文界面；不爱拼地址时点每站「出示给司机/老板」放大给本地人看。', 'Use Didi in English and tap Driver Card on any stop to show large Chinese text.'],
-    ['实体护照购票', 'Physical passport at gates', '分界洲岛与南湾猴岛线上常限制二代身份证，外宾带原件走景区人工窗口。', 'OTA online portals often require Chinese ID — bring your passport to the ticket window.'],
+    ['实体护照购票', 'Physical passport at gates', '分界洲岛与南湾猴岛的外籍证件流程待确认。带好护照原件，提前向景区咨询。', 'Check passport ticketing with both parks in advance and carry the original document.'],
     ['紧急联络备忘', 'Emergency numbers', '报警 110 · 急救 120 · 海南旅游服务热线 12345 · 陵水县人民医院急诊 24h 接诊。', 'Police 110 · Ambulance 120 · Hainan Service Hotline 12345 · County Hospital ER 24h.'],
     ['海南免签政策提示', 'Hainan visa-free notice', '海南对多国实施免签入境便利（适用国家与停留天数以国家移民管理局最新公告为准）。', 'Check NIA official rules for eligible passports and stay limits under Hainan visa-free entry.'],
     ['防晒与防晕船', 'Sun & seasickness prep', '日间海面紫外线强、分界洲及渔排渡船约 15–20 分钟，敏感者提前备晕船贴或切「岸上方案」。', 'Bring reef-safe sunscreen; boat hops take 15–20 min (switch to Shoreline Plan in wind).'],
     ['离线备份船票', 'Save offline pass', '出发前点顶部「印一张船票」导出正反面 PNG 或保存本页至桌面，海岸无网照常查看。', 'Export the Boarding Pass PNGs or save this single HTML file locally before heading out.'],
   ];
-  out += `<details class="rm-prep" open><summary>🌍 ${tx(['国际室友行前 10 件事（Amara 的真实防卡关清单）', 'Foreign Roommate Pre-Trip 10 (Friction Checklist)'])}</summary><ol>` +
+  out += `<details class="rm-prep" open><summary>🌍 ${tx(['和国际室友一起核对的 10 件事', 'Foreign Roommate Pre-Trip 10 (Friction Checklist)'])}</summary><ol>` +
     prepItems.map(([tz, te, bz, be]) => `<li><b>${esc(tx([tz, te]))}</b><span>${esc(tx([bz, be]))}</span></li>`).join('') +
     `</ol></details></div>`;
   return out;
@@ -222,9 +223,9 @@ function renderTop() {
   const n = chain().filter((c) => c.type === 'stop' && c.x.kind === 'stop' && !state.skipped.has(c.x.id)).length;
   const tmObj = typeof TRANSPORT_MODES !== 'undefined' ? (TRANSPORT_MODES[state.transport] || TRANSPORT_MODES.taxi) : { zh: '网约车', en: 'Ride-hail', shortZh: '打车', shortEn: 'Cab' };
   const modeCustom = state.transport !== 'taxi' || state.party !== 2;
-  const customNote = (state.branch === 'alt' || state.skipped.size || modeCustom)
+  const customNote = (state.preset!=='classic' || state.branch === 'alt' || state.skipped.size || modeCustom)
     ? [
-        state.branch === 'alt' ? tx(['大风备选', 'Plan B']) : '',
+        state.preset!=='classic' ? tx(({custom:UI.routeCustom,windy:UI.routeWindy,lighthouse:UI.routeLight})[state.preset]) : state.branch === 'alt' ? tx(['岸上晚餐', 'Shore dinner']) : '',
         modeCustom ? `${state.party}${tx(['人', 'p'])}·${tx([tmObj.shortZh, tmObj.shortEn])}` : '',
         state.skipped.size ? tx([`略 ${state.skipped.size} 站`, `-${state.skipped.size}`]) : '',
       ].filter(Boolean).join(' · ')
@@ -232,8 +233,8 @@ function renderTop() {
   $('#stats').innerHTML =
     `<div class="stat"><b>${n}</b><small>${L === 'en' ? 'stops · 2 nights' : '站 · 2 夜'}</small></div>` +
     `<button class="stat tiersbtn" id="statCost" title="${esc(zh_en(T, 'formula'))}"><b>${tx(['轻装', 'Lean'])} ¥${money(B.lean.total)} · ${tx(['舒适', 'Comfort'])} ¥${money(B.comfort.total)}</b><small>${customNote}</small></button>` +
-    `<button class="stat ver" id="statVer" title="${esc(zh_en(V, 'definition'))}"><b>${V.firm} ${tx(['项有依据', 'sourced'])} · ${V.open} ${tx(['项待电询', 'to confirm'])}</b><span class="vbar2"><i style="width:${(V.firm / V.total) * 100}%"></i></span></button>`;
-  $('#btnPrint').textContent = tx(UI.print);
+    `<button class="stat ver" id="statVer" title="${esc(zh_en(V, 'definition'))}"><b>${V.firm} ${tx(['项有依据', 'sourced'])} · ${V.open} ${tx(['项待核', 'to confirm'])}</b><span class="vbar2"><i style="width:${(V.firm / V.total) * 100}%"></i></span></button>`;
+  $('#btnPrint').textContent = tx(['印船票','Print pass']);
   $('#btnCost').textContent = tx(UI.cost);
   $('#btnCost').classList.toggle('on', state.sheet === 'cost');
   $('#prev').textContent = tx(UI.prev); $('#next').textContent = tx(UI.next); $('#zFit').textContent = tx(UI.fit);

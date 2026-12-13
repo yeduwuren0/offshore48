@@ -390,7 +390,7 @@ function renderStoryFork() {
   if (!sf) return;
   const cruising = typeof CRUISE !== 'undefined' && CRUISE.on;
   const popOpen = (typeof _depOpen !== 'undefined' && _depOpen) || (typeof _ferryOpen !== 'undefined' && _ferryOpen);
-  if (_forkDismissed || !state.touched || state.sheet || state.lens || cruising || popOpen) {
+  if (state.customChain || _forkDismissed || !state.touched || state.sheet || state.lens || cruising || popOpen) {
     sf.hidden = true;
     _lastForkKey = 'hidden';
     return;
@@ -402,7 +402,7 @@ function renderStoryFork() {
   let hTitle = '', hDesc = '', b1 = '', b2 = '';
   if (d === 0) {
     hTitle = `🌅 ${tx(['周五 · 出发节奏抉择', 'Friday · Departure Timing'])}`;
-    hDesc  = tx(['黎安潟湖日落约 18:07，实测晚出门对日落与夜市的影响：', 'Li\'an sunset is ~18:07. Test how +60 min delay ripples:']);
+    hDesc  = tx(['黎安潟湖日落约 18:07，模拟晚出门对日落与夜市的影响：', 'Li\'an sunset is ~18:07. Test how +60 min delay ripples:']);
     b1     = `<button class="${state.delay === 0 ? 'on' : ''}" data-sf-delay="0">${tx(['准点 14:00', 'On time'])}</button>`;
     b2     = `<button class="alt ${state.delay >= 60 ? 'on' : ''}" data-sf-delay="60">${tx(['晚出门 +60 分', '+60 min late'])}</button>`;
   } else if (d === 1) {
@@ -425,7 +425,7 @@ function renderStoryFork() {
 
 // ---------------------------------------------------------------- 5-Chapter Cinematic Storyboard Director
 const STORY_CHAPTERS = [
-  { id: 'ch1', no: 'Ⅰ', zh: '玻璃浴缸', en: 'Lagoon',   stop: 'S02', t: hm('17:20'),         zoom: 5.2, tilt: false },
+  { id: 'ch1', no: 'Ⅰ', zh: '黎安潟湖', en: 'Lagoon',   stop: 'S02', t: hm('17:20'),         zoom: 5.2, tilt: false },
   { id: 'ch2', no: 'Ⅱ', zh: '县城夜潮', en: 'Night',    stop: 'S03', t: hm('19:35'),         zoom: 4.8, tilt: false },
   { id: 'ch3', no: 'Ⅲ', zh: '北纬18°',  en: 'Reef',     stop: 'S06', t: 1440 + hm('11:15'), zoom: 4.6, tilt: false },
   { id: 'ch4', no: 'Ⅳ', zh: '渔排抉择', en: 'Rafts',    stop: 'S08', t: 1440 + hm('17:20'), zoom: 5.0, tilt: false },
@@ -464,7 +464,7 @@ function renderStoryBar() {
   if (!bar.hidden && key === _lastStoryBarKey) return;
   _lastStoryBarKey = key;
   bar.hidden = false;
-  bar.innerHTML = STORY_CHAPTERS.map((ch) => {
+  bar.innerHTML = STORY_CHAPTERS.filter(ch => chain().some(it=>it.x.id===ch.stop)).map((ch) => {
     const on = _activeChapter === ch.id || (!_activeChapter && curStopId === ch.stop);
     return `<button class="${on ? 'on' : ''}" data-story="${ch.id}"><b>${ch.no}</b><span>${esc(state.lang === 'en' ? ch.en : ch.zh)}</span></button>`;
   }).join('');
@@ -531,10 +531,10 @@ function _flashInkStamp(id) {
 function renderStampBar() {
   const sb = $('#stampbar');
   if (!sb) return;
-  const n = state.stamped.size;
-  sb.hidden = n === 0;
-  if (!n) { sb.innerHTML = ''; return; }
-  const tot = Math.max(n, Object.keys(STAMP_CODES).length);
+  const n = [...state.stamped].filter(id => STAMP_CODES[id]).length;
+  sb.hidden = !state.stamped.size;
+  if (!state.stamped.size) { sb.innerHTML = ''; return; }
+  const tot = Math.max(n, chain().filter(c=>STAMP_CODES[c.x.id]).length);
   const dots = [...state.stamped].slice(-6).map((id) => {
     const inf = stampInfoFor(id);
     const lbl = inf ? inf[1] : id;
@@ -571,10 +571,17 @@ function _drawInkSeal(ctx, x, y, r, titleEn, titleZh, rot, col) {
   ctx.restore();
 }
 
+// Personal notes live only in memory. No URL or local-storage persistence.
+const pcNote = {place:'', message:''};
 function postcardSheet() {
-  return `<div class="sh-head"><h2 id="sheetTitle">${tx(['拍立得航海明信片', 'Live Polaroid Chart Postcard'])}</h2>` +
+  const choices = chain().filter(it=>it.type==='stop' && it.x.kind==='stop' && !state.skipped.has(it.x.id)).map(it=>it.x);
+  if (!choices.some(s=>s.id===pcNote.place)) pcNote.place='';
+  const places = choices.map(s=>`<option value="${esc(s.id)}"${pcNote.place===s.id?' selected':''}>${esc(state.lang==='en'?s.name_en:s.name_zh)}</option>`).join('');
+  return `<div class="sh-head"><h2 id="sheetTitle">${tx(['航海明信片', 'Voyage postcard'])}</h2>` +
     `<button class="x" data-close aria-label="close">×</button></div>` +
     `<div class="pc-wrap">` +
+      `<div class="pc-personal"><label>${tx(['我最喜欢的一站','My favourite stop'])}<select id="pcPlace"><option value="">${tx(['当前一站','Current stop'])}</option>${places}</select></label>` +
+      `<label>${tx(['写给室友','To my roommate'])}<input type="text" maxlength="58" autocomplete="off" id="pcText" value="${esc(pcNote.message)}" placeholder="${tx(['下次，换你带我去你的家乡。','Next time, show me your hometown.'])}"></label></div>` +
       `<canvas id="pcCanvas" width="1200" height="1500"></canvas>` +
       `<div class="pc-actions">` +
         `<button class="btn pri" data-pc-dl>${tx(['保存 1200×1500 高清明信片 PNG', 'Download 1200×1500 PNG Postcard'])}</button>` +
@@ -601,6 +608,11 @@ function renderPostcardCanvas() {
   ctx.beginPath(); ctx.rect(vx, vy, vw, vh); ctx.clip();
   ctx.translate(vx, vy);
   const snapCam = { cx: cam.cx, cy: cam.cy, s: cam.s * (vw / Math.max(320, W)) };
+  if (state.t >= END || pcNote.place) {
+    const [x0,y0,x1,y1] = boundsOf(chain().filter(it => it.type !== 'leg').map(it => it.x.id).filter(id => P[id]));
+    snapCam.cx = (x0+x1)/2; snapCam.cy = (y0+y1)/2;
+    snapCam.s = Math.min((vw-138)/Math.max(1,x1-x0),(vh-135)/Math.max(1,y1-y0));
+  }
   drawBaseScene(ctx, pal, state.t, { w: vw, h: vh, cam: snapCam, now: performance.now(), wavePhase: _cvState.wavePhase, offlineOnly: true });
 
   const ch = chain();
@@ -621,8 +633,13 @@ function renderPostcardCanvas() {
     ctx.stroke();
   }
   for (const it of ch) {
-    if (it.type !== 'stop' || it.x.kind === 'end') continue;
+    if (it.type !== 'stop' || it.x.kind === 'end' || state.skipped.has(it.x.id)) continue;
     const [sx, sy] = sProject(...ll(it.x));
+    if (it.x.id === pcNote.place) {
+      ctx.beginPath(); ctx.arc(sx,sy,22,0,Math.PI*2);
+      ctx.fillStyle='#E3F68E'; ctx.fill();
+      ctx.strokeStyle='#113440'; ctx.lineWidth=3; ctx.stroke();
+    }
     ctx.beginPath(); ctx.arc(sx, sy, 11, 0, Math.PI * 2);
     ctx.fillStyle = '#F7F1E4'; ctx.fill();
     ctx.strokeStyle = '#182834'; ctx.lineWidth = 3; ctx.stroke();
@@ -673,9 +690,9 @@ function renderPostcardCanvas() {
   ctx.lineWidth = 2.5;
   ctx.strokeRect(vx, vy, vw, vh);
 
-  const [cLng, cLat] = unproject(cam.cx, cam.cy);
+  const [cLng, cLat] = unproject(snapCam.cx, snapCam.cy);
   const sun = sunAt(state.t);
-  const f = focusItem();
+  const f = chain().find(it=>it.x.id===pcNote.place)?.x || focusItem();
   ctx.fillStyle = '#162834';
   ctx.font = '700 44px serif';
   ctx.fillText('离岸 48 小时 · OFFSHORE 48', 54, 1052);
@@ -689,44 +706,45 @@ function renderPostcardCanvas() {
   const stopTitle = f ? `${f.name_zh || ''} · ${f.name_en || ''}` : 'Hainan Lingshui Chart';
   ctx.fillStyle = '#A8482B';
   ctx.font = '600 24px sans-serif';
-  ctx.fillText(stopTitle.slice(0, 56), 56, 1162);
+  ctx.fillText(pcNote.place ? '★  '+stopTitle : f && f.id === 'S13' ? '回到黎安  /  Back on campus in Li’an' : stopTitle, 56, 1162, 1080);
 
-  const quoteRaw = (f && (f.roommate_en || f.one_liner_zh)) || "Forty-eight hours across Li'an Lagoon, cableways above turquoise shoals, and coral reefs.";
-  const quote = (quoteRaw.match(/^[^.!?。！？]+[.!?。！？]/) || [quoteRaw])[0];
+  const quote = pcNote.message.trim() || tx(['下次，换你带我去你的家乡。','Next time, show me your hometown.']);
   ctx.fillStyle = '#2A3A44';
-  ctx.font = 'italic 26px serif';
-  let line1 = '', line2 = '';
-  if (/[\u4e00-\u9fff]/.test(quote) && quote.indexOf(' ') === -1) {
-    line1 = quote.slice(0, 32);
-    line2 = quote.slice(32, 64);
-  } else {
-    const words = quote.split(/\s+/);
-    for (const w2 of words) {
-      if ((line1 + ' ' + w2).length <= 68 && !line2) line1 = (line1 ? line1 + ' ' : '') + w2;
-      else if ((line2 + ' ' + w2).length <= 68) line2 = (line2 ? line2 + ' ' : '') + w2;
-    }
+  ctx.font = 'italic 31px Georgia,serif';
+  const lines=[''];
+  for (const char of '“'+quote+'”') {
+    if (ctx.measureText(lines[0]+char).width>1060 && lines.length===1) lines.push('');
+    lines[lines.length-1]+=char;
   }
-  ctx.fillText('“' + line1 + (line2 ? '' : '”'), 56, 1212);
-  if (line2) ctx.fillText(line2 + '”', 56, 1248);
-
-  const bud = typeof computeBudget === 'function' ? computeBudget() : { lean: { total: 420 } };
-  const routeNm = state.preset === 'lighthouse' ? 'Lighthouse Slow Loop' : (state.preset === 'windy' ? 'Shoreline Food Loop' : 'Classic Bay Loop');
-  const stampTot = Math.max(state.stamped.size, Object.keys(STAMP_CODES).length);
+  lines.forEach((l,i)=>ctx.fillText(l,56,1205+38*i,1080));
+  const bud = computeBudget();
+  const routeNm = ({windy:'Shoreline',lighthouse:'Lighthouse',custom:'Custom route'})[state.preset] || (state.branch==='alt'?'Shore dinner':'Classic Bay');
+  const stampTot = ch.filter(c=>STAMP_CODES[c.x.id]).length;
   ctx.fillStyle = '#5E6E78';
   ctx.font = '500 20px monospace';
-  ctx.fillText(`ROUTE: ${routeNm.toUpperCase()}   ·   EST: ¥${bud.lean.total}/pp (≈$${Math.round(bud.lean.total / 7.25)})   ·   STAMPS: ${state.stamped.size}/${stampTot}`, 56, 1425);
+  const n = ch.filter(it=>it.type==='stop' && it.x.kind==='stop' && !state.skipped.has(it.x.id)).length;
+  ctx.fillText(`${routeNm.toUpperCase()} · ${n} STOPS · ${state.party} PAX · EST. ¥${money(bud.lean.total)}–${money(bud.comfort.total)}/pp · SEALS ${[...state.stamped].filter(id=>STAMP_CODES[id]).length}/${stampTot}`,56,1425,1080);
 
-  const stamps = state.stamped.size ? [...state.stamped] : ['S00', 'S02', 'S08'];
+  ctx.fillStyle = '#526874';
+  ctx.font = '17px monospace';
+  ctx.fillText(state.basemap==='sat' ? 'Imagery © Microsoft Bing Aerial · OpenStreetMap contributors · Illustrated offshore waters' : 'Map © OpenStreetMap contributors · Esri',56,1463,1080);
+  const stamps = [...state.stamped];
   const baseX = 1090;
-  stamps.slice(-5).reverse().forEach((id, idx) => {
+  stamps.filter(id => STAMP_CODES[id]).concat(stamps.filter(id => !STAMP_CODES[id])).slice(0,9).reverse().forEach((id, idx) => {
     const inf = stampInfoFor(id);
     if (!inf) return;
-    const cx = baseX - idx * 124, cy = 1326 + (idx % 2 ? -12 : 10);
+    const cx = baseX - idx * 123, cy = 1326 + (idx % 2 ? -12 : 10);
     const rot = ((idx % 3) - 1) * 0.14;
     _drawInkSeal(ctx, cx, cy, 48, inf[0], inf[1], rot, idx % 2 ? '#B23A24' : '#0E7C7B');
   });
 }
 
+document.getElementById('sheet').addEventListener('input', e=>{
+  if (e.target.id==='pcText') pcNote.message=e.target.value;
+  else if(e.target.id==='pcPlace') pcNote.place=e.target.value;
+  else return;
+  renderPostcardCanvas();
+});
 function openPostcardSheet() {
   openSheet('postcard');
   setTimeout(renderPostcardCanvas, 20);

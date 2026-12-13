@@ -1,10 +1,32 @@
 // ---------------------------------------------------------------- app state: time, steps, docking, sheets, hash, init
 let lastFocus = null, lastDrawerTab = '', lastDrawerKey = '', _lastUiKey = '';
-function setT(t) {
+function setT(t, transit = false) {
   state.t = clamp(t, START, END);
+  if (state.sound && !transit && !filmOpen) syncAmbience();
   applyPalette(state.t);
   if (typeof markCvDirty === 'function') markCvDirty();
-  drawCursor(); requestOverlay();
+  drawCursor();
+  // Cruise updates camera and marker positions together later in this frame.
+  if (!CRUISE.on && !(transit && camAnim)) requestOverlay();
+  // A long jump can cross most of the weekend in under a second.
+  // Keep time and position live, then build just the destination card.
+  if (transit) {
+    _inTransit = true;
+    updateClock();
+    return;
+  }
+  if (_inTransit) camKeyPrev = '';
+  _inTransit = false;
+  // While scrubbing keep the cursor live and defer rebuilding the whole drawer
+  // until a brief pause or pointer release.
+  if (tlDrag && tlDrag.moved && !tlDrag.preview) {
+    if (tlDrag.timer) clearTimeout(tlDrag.timer);
+    tlDrag.timer = setTimeout(() => {
+      if (!tlDrag) return;
+      tlDrag.preview = true; setT(state.t); tlDrag.preview = false;
+    }, 95);
+    return;
+  }
   const it = itemAt(state.t), f = focusItem(), st = f.hours ? stopStatus(f, state.t) : { kind: '' };
   const uiKey = Math.round(state.t) + '|' + it.type + '|' + it.x.id + '|' + state.lang;
   const cruising = typeof CRUISE !== 'undefined' && CRUISE.on;
@@ -27,20 +49,39 @@ function patchLive(it, f) {
   const chip = $('#statusChip');
   if (chip && f.hours) { const h = statusChip(f); if (chip.dataset.h !== h) { chip.innerHTML = h; chip.dataset.h = h; } }
 }
-let tAnim = null;
-function stopTimeAnim() { if (tAnim) cancelAnimationFrame(tAnim); tAnim = null; if (typeof _studioTimer !== 'undefined' && _studioTimer) { clearTimeout(_studioTimer); _studioTimer = 0; } }
+let tAnim = null, _inTransit = false;
+function stopTimeAnim() {
+  if (tAnim) cancelAnimationFrame(tAnim);
+  tAnim = null;
+  if (_inTransit) setT(state.t);
+  if (typeof _studioTimer !== 'undefined' && _studioTimer) { clearTimeout(_studioTimer); _studioTimer = 0; }
+}
 function animateT(target, ms) {
   stopTimeAnim();
   const from = state.t, t0 = performance.now(), dur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms;
   const step = (now) => {
     const u = dur ? clamp((now - t0) / dur, 0, 1) : 1, e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-    setT(from + (target - from) * e);
-    if (u < 1) tAnim = requestAnimationFrame(step); else { tAnim = null; setT(target); }
+    if (u < 1) {
+      setT(from + (target - from) * e, dur <= 1500 && Math.abs(target - from) > 120);
+      tAnim = requestAnimationFrame(step);
+    } else {
+      tAnim = null;
+      setT(target);
+    }
   };
   tAnim = requestAnimationFrame(step);
 }
 function setBranch(b) {
   if (state.branch === b) return;
+  if (state.customChain) {
+    const days=getEditableDayLists(), list=days.find(row=>row.includes(b==='alt'?'S08':'S08a'));
+    if (!list) return openRouteEditor(1);
+    const i=list.indexOf(b==='alt'?'S08':'S08a');
+    if (b==='alt') list.splice(i,1,'S08a','S08b');
+    else { list.splice(i,1,'S08'); if (list.includes('S08b')) list.splice(list.indexOf('S08b'),1); }
+    commitRoute(planRoute(days));
+    return;
+  }
   state.branch = b; SEGS = segsOf(); UTOT = SEGS.reduce((s, g) => s + g.w, 0);
   drawTimeline(); lastDrawerKey = ''; camKeyPrev = ''; renderTop();
   if (typeof renderMapbar === 'function') renderMapbar();
@@ -55,10 +96,10 @@ function goStop(id, camToo) {
   if (typeof stopVoice === 'function') stopVoice();
   const s = byId[id];
   if (!s) return;
-  if (s.branch && s.branch.role === 'alternate') setBranch('alt');
-  else if (s.branch && s.branch.role === 'main') setBranch('main');
+  if (!state.customChain && s.branch && s.branch.role === 'alternate') setBranch('alt');
+  else if (!state.customChain && s.branch && s.branch.role === 'main') setBranch('main');
   state.tab = 'stop'; state.follow = true;
-  const target = s.kind === 'origin' ? START : s.arrive;
+  const target = s.kind === 'origin' ? START : (s.visitStart ?? s.arrive);
   animateT(target, Math.min(1500, 500 + Math.abs(target - state.t) * 1.2));
   if (camToo !== false) tweenCam(s.kind === 'origin' || s.kind === 'end' ? fitAll() : focusCam(id), 700);
   if (mobile() && state.dock === 'peek') setDock('half');
@@ -71,16 +112,16 @@ function goNight(id) {
 function goLeg(id) {
   const l = byId[id];
   touch(); state.tab = 'stop'; state.follow = true;
-  if (altLegs.includes(l)) setBranch('alt'); else if (l.branch) setBranch('main');
+  if (altLegs.includes(l)) setBranch('alt'); else if (!state.customChain && l.branch) setBranch('main');
   animateT(l.depart + (l.arrive - l.depart) * 0.5, 900);
   tweenCam(camFor(boundsOf([l.from, l.to].filter((x) => P[x])), mobile() ? { l: 50, r: 50, t: 50, b: 60 } : { l: 140, r: 180, t: 120, b: 120 }, 40), 700);
 }
 function step(dir) {
   const t = state.t, list = chain().map((c) => c.x).filter((x) => x.kind === 'stop' || x.kind === 'end' || x.kind === 'origin');
-  const target = dir > 0 ? list.find((s) => s.arrive > t + 0.5) : [...list].reverse().find((s) => s.arrive < t - 0.5);
+  const target = dir > 0 ? list.find((s) => (s.visitStart ?? s.arrive) > t + 0.5) : [...list].reverse().find((s) => (s.visitStart ?? s.arrive) < t - 0.5);
   if (target) goStop(target.id);
 }
-function touch() { if (state.touched) return; state.touched = true; $('#launch').classList.add('gone'); $('#launch').inert = true; }
+function touch() { if (state.touched) return; state.touched = true; $('#launch').classList.add('gone'); $('#launch').inert = true; if (mobile()) { sizeMap(); drawTimeline(); camKeyPrev = ''; applyCam(); } }
 
 // ---------------------------------------------------------------- drawer render, with scroll and open details kept across re-renders (m1)
 function renderDrawer() {
@@ -128,6 +169,18 @@ function focusDayOnMap(d) {
 function bindDrawer() {
   const dr = $('#drawer');
   dr.addEventListener('click', (e) => {
+    if (e.target.closest('[data-reply]')) {
+      pcNote.place='S07';openPostcardSheet();$('#pcText')?.focus();return;
+    }
+    const link = e.target.closest('[data-look]');
+    if (link) {const p=POIS.find(item=>item.id===link.dataset.look);if (p) showExtraPlace(p);return;}
+    if (e.target.closest('[data-back-place]')) {
+      state.selectedPoi=null; lastDrawerKey='';setT(state.t);
+      tweenCam(focusCam(focusItem().id),460);return;
+    }
+    const re=e.target.closest('[data-edit-day]');
+    if(re) { openRouteEditor(+re.dataset.editDay,re.dataset.after); return; }
+    if(e.target.closest('[data-route-undo]')) { undoRoute(); return; }
     const fd = e.target.closest('[data-focus-day]');
     if (fd) { touch(); focusDayOnMap(+fd.dataset.focusDay); return; }
     const tb = e.target.closest('[data-tab]');
@@ -178,7 +231,7 @@ function bindDrawer() {
       return;
     }
     const go = e.target.closest('[data-go]');
-    if (go) { state.selectedPoi = null; const id = go.dataset.go; if (id[0] === 'N') goNight(id); else if (id[0] === 'L') goLeg(id); else goStop(id); }
+    if (go) { state.selectedPoi = null; const id = go.dataset.go; if (id[0] === 'N') goNight(id); else if (byId[id]?.from) goLeg(id); else goStop(id); }
   });
   let scrollRaf = 0;
   dr.addEventListener('scroll', () => {
@@ -258,6 +311,7 @@ function openSheet(which) {
     : which === 'check' ? checkSheet()
     : which === 'tide' && typeof tideSheet === 'function' ? tideSheet()
     : which === 'postcard' ? postcardSheet()
+    : which === 'photos' && typeof photoSheet === 'function' ? photoSheet()
     : which === 'card' && typeof driverCardSheet === 'function' ? driverCardSheet(state.cardStopId)
     : passSheet();
   sh.scrollTop = 0; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-labelledby', 'sheetTitle'); sh.tabIndex = -1;
@@ -284,7 +338,7 @@ function bindSheet() {
     if (go) {
       const id = go.dataset.go;
       openSheet(state.sheet);
-      if (id[0] === 'S' || id[0] === 'G') goStop(id); else if (id[0] === 'N') goNight(id); else goLeg(id);
+      if (byId[id]?.kind && !byId[id]?.from && id[0] !== 'N') goStop(id); else if (id[0] === 'N') goNight(id); else goLeg(id);
       return;
     }
     if (e.target.closest('[data-pc-dl]')) {
@@ -296,7 +350,7 @@ function bindSheet() {
     }
     if (e.target.closest('[data-pc-stamp-all]') && typeof stampStop === 'function') {
       for (const it of chain()) {
-        if (it.type === 'stop' && it.x.kind === 'stop' && it.x.arrive <= state.t + 1) stampStop(it.x.id, true);
+        if (it.type === 'stop' && STAMP_CODES[it.x.id] && it.x.arrive <= state.t) stampStop(it.x.id, true);
       }
       renderPostcardCanvas();
       return;
@@ -350,6 +404,7 @@ function openSheetRefresh() {
     : w === 'check' ? checkSheet()
     : w === 'tide' && typeof tideSheet === 'function' ? tideSheet()
     : w === 'postcard' ? postcardSheet()
+    : w === 'photos' && typeof photoSheet === 'function' ? photoSheet()
     : w === 'card' && typeof driverCardSheet === 'function' ? driverCardSheet(state.cardStopId)
     : passSheet();
   if (w === 'postcard' && typeof renderPostcardCanvas === 'function') renderPostcardCanvas();
@@ -370,14 +425,16 @@ function renderLaunch() {
     return `<button type="button" class="${state.transport === k ? 'on' : ''}" data-bp-tr="${k}">${tx([m.shortZh, m.shortEn])}</button>`;
   }).join('');
   const paxBtns = paxList.map((n) => `<button type="button" class="${state.party === n ? 'on' : ''}" data-bp-pax="${n}">${n}${tx(['人', 'p'])}</button>`).join('');
+  const editing = document.querySelector(".plan-options")?.open;
   $('#launch').innerHTML =
-    `<div class="bp-band mono"><span>LI'AN → LINGSHUI · 48H</span><b>${L === 'en' ? `${M.verify.firm} SOURCED · ${M.verify.open} TBC` : `${M.verify.firm} 项有据 · ${M.verify.open} 项待核`}</b></div>` +
-    `<div class="bp-route"><b>LI'AN <small>${L === 'en' ? 'Campus' : '黎安试验区'}</small></b><span class="bp-arr">→</span><b>OFFSHORE <small>${L === 'en' ? 'Lingshui 48h' : '陵水离岸'}</small></b></div>` +
-    `<div class="bp-hook">` +
-      `<div class="bp-hook-t">${tx(['从黎安半岛出发，带国际室友离岸过一个真实的周末', "From Li'an campus: a real 48h coastal weekend with an international roommate"])}</div>` +
-      `<div class="bp-hook-s mono">${DAYS[0]} ${state.depTime} ${tx(['离校', 'out'])} → ${DAYS[2]} ${hhmm(END)} ${tx(['返校', 'back'])} ｜ ${stops.filter((s) => s.kind === 'stop').length}${tx(['站·2晚', ' stops·2n'])} ｜ ${state.party}${tx(['人同行，人均', 'p, from'])} ¥${money(B.lean.total)}${tx(['起', '/pp'])}</div>` +
-    `</div>` +
-    `<div class="bp-dep">` +
+    `<div class="bp-band mono"><span>LI’AN &nbsp; / &nbsp; LINGSHUI</span><b>LA 048</b></div>` +
+    `<div class="journey"><div class="island-title">${tx(['离岸48小时','Offshore 48 Hours'])}</div>
+      <div class="post-en">${L==='bi'?'Offshore 48 Hours':tx(['陵水海岸旅行地图','A weekend in Lingshui'])}</div>
+      <p>${tx(['这周末，带国际室友去新村港。','A weekend in Xincun Harbour.'])}<br>${tx(['周六在渔排吃饭，周日从缆车上找它。','Dine on a raft. Spot it from the cable car the next morning.'])}</p>
+      <div class="sail-data mono">${DAYS[0]} ${state.depTime} &nbsp;→&nbsp; ${DAYS[2]} ${hhmm(END)}</div>
+      <div class="sail-cost">${stops.filter(s=>s.kind==='stop').length}${tx([' 站，2 晚',' stops, 2 nights'])} &nbsp; / &nbsp; ${tx(['人均约 ','Est. '])}¥${money(B.lean.total)}${tx([' 起','+ per person'])}</div>
+    </div>` +
+    `<details class="plan-options"><summary>${tx(['调整出发时间和交通','Edit trip settings'])}<span class="mono">${DATES[0]} &nbsp; ${state.party}${tx([' 人',' pax'])}</span></summary><div class="bp-dep">` +
       `<div class="bp-dep-row">` +
         `<label><span>${tx(['出发日期', 'Date'])}</span><input type="date" id="bpDepDate" value="${state.depDate}"></label>` +
         `<label><span>${tx(['时刻', 'Time'])}</span><select id="bpDepTime">${timeOpts}</select></label>` +
@@ -388,17 +445,13 @@ function renderLaunch() {
       `</div>` +
       `<div class="bp-tr-row"><div class="bp-tr-g">${trBtns}</div><div class="bp-pax-g">${paxBtns}</div></div>` +
     `</div>` +
-    `<div class="nums"><div><b>${stops.filter((s) => s.kind === 'stop').length}</b><small>${L === 'en' ? 'stops' : '站'}</small></div><div><b>¥${money(B.lean.total)}+</b><small>${L === 'en' ? 'lean / pp' : '轻装/人'}</small></div><div><b>${M.verify.open}</b><small>${L === 'en' ? 'to confirm' : '项待核'}</small></div></div>` +
-    `<div class="bp-teasers">` +
-      `<button type="button" data-bp-go="ota">⚡ ${tx(['旧攻略22点避坑', 'OTA 22:00 Trap'])}</button>` +
-      `<button type="button" data-bp-go="night">✨ ${tx(['18:02渔排点灯', '18:02 Raft Lights'])}</button>` +
-      `<button type="button" data-bp-go="tide">🌊 ${tx(['12月赶海潮汐', 'Dec Tides'])}</button>` +
-    `</div>` +
-    `<div class="bp-perf" id="bpStub" role="button" tabindex="0" aria-label="${tx(['向下撕下登机牌存根即可启航', 'Drag down or press Enter to tear boarding stub'])}">` +
-      `<span class="mono">✂ ${tx(['撕下存根启航 · TEAR STUB TO SAIL', 'TEAR STUB TO DEPART · LA-01'])}</span>` +
+    `</details><div class="bp-teasers"><button type="button" id="cinemaStart">${tx(['▶ 42秒短片','▶ 42s film'])}</button><button type="button" data-bp-go="ota">${tx(['看末班船对照','Ferry times'])}</button><button type="button" data-bp-go="tide">${tx(['查潮汐','Tides'])}</button></div>` +
+    `<div class="bp-perf" id="bpStub" role="button" tabindex="0" aria-label="${tx(['点按或下拉船票存根启航', 'Drag down or press Enter to tear boarding stub'])}">` +
+      `<span class="mono">✂ ${tx(['撕下船票启航   TEAR TO SAIL', 'TEAR STUB TO DEPART · LA-01'])}</span>` +
     `</div>` +
     `<div class="row"><button class="btn pri" id="sail">${tx(UI.sail)}</button><button class="btn" id="browse">${tx(UI.browse)}</button></div>` +
     `<div class="hint">${esc(tx(UI.cruiseHint))}</div>`;
+  if (editing) $('.plan-options').open = true;
   const bd = $('#bpDepDate'), bt = $('#bpDepTime');
   if (bd) bd.onchange = (e) => { e.stopPropagation(); applyDeparture(bd.value, bt ? bt.value : state.depTime); };
   if (bt) bt.onchange = (e) => { e.stopPropagation(); applyDeparture(bd ? bd.value : state.depDate, bt.value); };
@@ -411,6 +464,7 @@ function renderLaunch() {
   $('#launch').querySelectorAll('[data-bp-pax]').forEach((b) => {
     b.onclick = (e) => { e.stopPropagation(); if (typeof setParty === 'function') setParty(+b.dataset.bpPax); };
   });
+  $('#cinemaStart').onclick = () => startFilm();
   $('#sail').onclick = () => { touch(); cruiseStart(); };
   $('#browse').onclick = () => { touch(); state.tab = 'log'; lastDrawerKey = ''; setT(state.t); tweenCam(fitAll()); };
   $('#launch').querySelectorAll('[data-bp-go]').forEach((b) => {
@@ -452,7 +506,7 @@ function parseT(v) {
   return d >= 0 ? d * 1440 + +m[2] * 60 + +m[3] : null;
 }
 function writeHash() {
-  if (hashLock) return;
+  if (hashLock || !state.touched) return;
   clearTimeout(hashTimer);
   hashTimer = setTimeout(() => {
     const q = new URLSearchParams();
@@ -463,6 +517,8 @@ function writeHash() {
     if (state.lang !== 'bi') q.set('l', state.lang);
     if (state.sheet && state.sheet !== 'card') q.set('p', state.sheet);
     if (state.branch === 'alt') q.set('b', 'alt');
+    if (state.preset!=='classic') q.set('preset',state.preset);
+    if (state.preset==='custom') q.set('route',getEditableDayLists().map(list=>list.join(',')).join('~'));
     history.replaceState(null, '', '#' + q.toString());
   }, 250);
 }

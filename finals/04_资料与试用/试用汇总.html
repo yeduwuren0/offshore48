@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>离岸48小时 · 试用汇总</title>
+<style>body{margin:0;background:#f7f5ed;color:#11343d;font:16px/1.75 system-ui,sans-serif}main{max-width:860px;margin:auto;padding:5vw}header{background:#0a303b;color:#e5f896;padding:22px;font:16px monospace}h1{font-family:serif}button,label{display:inline-block;font:inherit;border:none;background:#0f4751;color:white;padding:8px 14px;cursor:pointer;margin-right:8px}button{background:transparent;color:#0f4751;border:1px solid}label:focus-within{outline:3px solid orange}input{width:1px;opacity:0}td,th{text-align:left;padding:12px 6px;border-bottom:1px solid #bdc8c2}table{width:100%;border-collapse:collapse;font-size:15px}blockquote{border-left:3px solid #c15a37;padding-left:12px;overflow-wrap:anywhere;margin-left:0}.table{overflow:auto}small{color:#4b6168}#count{font:24px serif;margin:32px 0 14px}@media print{label,button,.tip{display:none}}</style>
+<header>LA / 48　　LINGSHUI　　·　　FIELD NOTES</header>
+<main><h1>国际室友试用汇总</h1>
+<p class="tip">一次选择所有参与者自愿提供的 JSON 文件。重新选择会替换本次统计。页面离线计算，不上传也不保存原始记录。仅显示允许匿名引用的反馈。</p>
+<label>选择反馈文件<input id="files" type="file" accept=".json" multiple></label><button id="clear">清空</button><button id="print">打印报告</button>
+<p role="status" id="count">尚未导入记录</p>
+<div id="result" hidden><div class="table"><table><thead><tr><th>任务</th><th>独立</th><th>协助</th><th>未完成</th><th>完成用时中位数</th></tr></thead><tbody></tbody></table></div>
+<p><small>用时只统计完成任务的记录。每个文件代表一次试用，内容完全相同的记录只计一次。统计无法验证试用者身份或是否重复参与。</small></p>
+<h2>获准匿名引用的反馈</h2><section></section></div></main>
+<script>
+const $=s=>document.querySelector(s), ids=['ordering','ferry','passport'], names=['酸粉点单','渔排回程','护照住宿登记'],outcomes=['independent','assisted','not_completed'];
+let serial=0;
+function clearAll(){
+ serial++; $('#files').value=''; $('#count').textContent='尚未导入记录';$('#result').hidden=true;$('tbody').replaceChildren();$('section').replaceChildren();
+}
+$('#clear').onclick=clearAll;$('#print').onclick=()=>window.print();
+$('#files').onchange=async e=>{
+ const batch=[...e.target.files];clearAll();const run=serial;
+ const responses=new Map(); let invalid=0,duplicates=0;
+ for(const file of batch) {
+  try{
+   if (file.size>16384) throw Error();
+   const data=JSON.parse(await file.text());
+   if (data.schema!=='offshore48-participant-feedback-v1'||data.consent!==true||typeof data.feedback!=='string'||data.feedback.length>600||data.tasks.length!==3||
+      !ids.every((id,i)=>{const t=data.tasks[i];return t.id===id&&Number.isFinite(t.elapsed_ms)&&t.elapsed_ms>=0&&outcomes.includes(t.outcome);})) throw Error();
+   const key=JSON.stringify([data.tasks.map(t=>[t.elapsed_ms,t.outcome]),data.feedback]);
+   if(responses.has(key)){duplicates++;if(data.anonymous_quote_permission!==true) responses.get(key).anonymous_quote_permission=false;}
+   else responses.set(key,data);
+  }catch{invalid++;}
+ }
+ if(run!==serial)return;
+ const items=[...responses.values()];
+ $('#count').textContent='有效试用 '+items.length+' 次　重复 '+duplicates+' 份　无效 '+invalid+' 份';
+ if(!items.length)return;
+ $('#result').hidden=false;
+ names.forEach((name,i)=>{
+  const tasks=items.map(it=>it.tasks[i]),row=document.createElement('tr'),dur=tasks.filter(t=>t.outcome!=='not_completed').map(t=>t.elapsed_ms).sort((a,b)=>a-b);
+  const med=dur.length?((dur[Math.floor((dur.length-1)/2)]+dur[Math.floor(dur.length/2)])/2000).toFixed(1)+' 秒':'—';
+  [name,...outcomes.map(o=>tasks.filter(t=>t.outcome===o).length),med].forEach(v=>{const td=document.createElement('td');td.textContent=v;row.append(td);});
+  $('tbody').append(row);
+ });
+ for(const it of items)if(it.anonymous_quote_permission===true&&it.feedback.trim()){const el=document.createElement('blockquote');el.textContent=it.feedback;$('section').append(el);}
+ if(!$('section').firstChild)$('section').textContent='暂无可引用的反馈。';
+};
+</script></html>

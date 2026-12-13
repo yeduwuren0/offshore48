@@ -62,6 +62,7 @@ function buildOneMarker(s) {
   g.addEventListener('click', (e) => { e.stopPropagation(); state.selectedPoi = null; goStop(s.id, true); });
   if (!gate) g.addEventListener('dblclick', (e) => { e.stopPropagation(); if (typeof toggleStamp === 'function') toggleStamp(s.id); });
   g.addEventListener('pointerenter', (e) => {
+    s=mkEls[s.id].s;
     if (e.pointerType === 'touch' || typeof tip === 'undefined') return;
     _highlightStopLegs(s.id, true);
     g.classList.add('hovered');
@@ -153,13 +154,14 @@ function markerState(s, t) {
 function paintMarkers(pos, relayout) {
   const t = state.t, tasks = [], dark = paletteAt(t).dark > 0.4;
   const pinS = clamp(Math.pow(Math.max(0.6, cam.s) / 4.0, 0.36), 0.58, 1.48);
-  const mkFs = clamp(9.5 + Math.log2(Math.max(0.8, cam.s)) * 1.25, 9.2, 14.5);
-  svgOverlay.style.setProperty('--mk-fs', mkFs.toFixed(1) + 'px');
+  const mkFs = clamp(11 + Math.log2(Math.max(0.8, cam.s)) * 1.25, 10.4, 16);
+  const fontSize = (_cvState.moving ? Math.round(mkFs) : mkFs.toFixed(1)) + 'px';
+  if (svgOverlay.style.getPropertyValue('--mk-fs') !== fontSize) svgOverlay.style.setProperty('--mk-fs', fontSize);
   const live = new Set(chain().map((c) => c.x.id));
   for (const id in mkEls) {
     const E = mkEls[id], s = E.s;
     if (s.kind === 'end') continue;
-    const vis = live.has(id) || (s.kind !== 'gate' && altStops.includes(s) && state.branch === 'alt');
+    const vis = live.has(id);
     E.g.style.display = vis ? '' : 'none';
     if (!vis) {
       if (E.tL) { E.tL.style.display = 'none'; E.tC.style.display = 'none'; }
@@ -168,7 +170,7 @@ function paintMarkers(pos, relayout) {
     const pt = pos[id] || (P[id] ? screen(P[id]) : null);
     if (!pt || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1]) || !P[id]) { E.g.style.display = 'none'; continue; }
     const [x, y] = pt, [x0, y0] = screen(P[id]), m = markerState(s, t);
-    const numEl = E.g.querySelector('.num'); if (numEl && s.no != null) numEl.textContent = s.no;
+    const numEl = E.g.querySelector('.num'); if (numEl && s.no != null && numEl.textContent !== String(s.no)) numEl.textContent = s.no;
     const skip = state.skipped.has(id), imp = typeof delayImpactFor === 'function' ? delayImpactFor(id) : null;
     E.g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     if (E.pin) E.pin.setAttribute('transform', `scale(${(m.isCur ? pinS * 1.12 : pinS).toFixed(3)})`);
@@ -202,15 +204,15 @@ function paintMarkers(pos, relayout) {
   }
   const inMotion = (typeof _cvState !== 'undefined' && _cvState.moving) || (typeof CRUISE !== 'undefined' && CRUISE.on);
   const focusId = focusItem().id, nowMs = performance.now();
-  const motionTick = inMotion && (focusId !== _lblFocusPrev || nowMs - _lblLastAt > 240);
-  if (relayout === 'force' || !_lblRan || (!inMotion && relayout) || motionTick) {
+  const motionTick = inMotion && (focusId !== _lblFocusPrev || nowMs - _lblLastAt > (_cvState.moving ? 540 : 240));
+  if (!_inTransit && (relayout === 'force' || !_lblRan || (!inMotion && relayout) || motionTick || focusId !== _lblFocusPrev)) {
     _lblRan = true;
     _lblDirty = false;
     _lblFocusPrev = focusId;
     if (_lblTimer) { clearTimeout(_lblTimer); _lblTimer = 0; }
     _lblLastAt = nowMs;
     placeLabels(tasks, pos);
-  } else if (relayout) {
+  } else if (relayout && !_inTransit && !_cvState.moving) {
     _schedulePlaceLabels(pos);
   }
   for (const id in nightEls) {
@@ -218,7 +220,8 @@ function paintMarkers(pos, relayout) {
     if (!pt || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) continue;
     const [x, y] = pt, cur = itemAt(t);
     g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(pinS * 0.94).toFixed(3)})`);
-    g.querySelector('text').textContent = state.lang === 'en' ? 'Night ' + id.slice(1) : '宿';
+    const label = g.querySelector('text'), name = state.lang === 'en' ? 'Night ' + id.slice(1) : '宿';
+    if (label.textContent !== name) label.textContent = name;
     g.style.opacity = cur.type === 'night' && cur.x.id === id ? 1 : 0.85;
   }
 }
@@ -240,6 +243,21 @@ function placeLabels(tasks, pos) {
   const boxR = Math.round(9.5 * pinS + 2);
   for (const id in pos) boxes.push([pos[id][0] - boxR, pos[id][1] - boxR, pos[id][0] + boxR, pos[id][1] + boxR]);
   const ov = (r) => boxes.reduce((s, b) => s + Math.max(0, Math.min(r[2], b[2]) - Math.max(r[0], b[0])) * Math.max(0, Math.min(r[3], b[3]) - Math.max(r[1], b[1])), 0);
+  // Batch all writes, then all geometry reads. Candidate positions below
+  // are pure arithmetic, so testing eight anchors never forces eight layouts.
+  for (const tk of tasks) {
+    const E = tk.E, [first, ap, en] = E.lblHtml;
+    if (tk.pri >= 99) { E.lbl.textContent = ''; continue; }
+    const content = first + ap + (en ? '<tspan class="l2" x="0" dy="1.25em">' + en + '</tspan>' : '');
+    if (content !== E.labelContent || !E.lbl.firstChild) {
+      E.labelContent = content;
+      E.lbl.innerHTML = content;
+      E.secondLine = E.lbl.querySelector('.l2');
+    }
+    E.lbl.setAttribute('text-anchor', 'start');
+    E.lbl.setAttribute('x', 0); E.lbl.setAttribute('y', 0);
+    if (E.secondLine) E.secondLine.setAttribute('x', 0);
+  }
   // geographic names are furniture: they must be measurable again after a previous pass hid them, so show all first
   GEOLBL.forEach((L) => {
     if (L.hiddenByLod) { L.g.style.display = 'none'; L.box = null; return; }
@@ -251,6 +269,7 @@ function placeLabels(tasks, pos) {
     const gs = m && m[3] ? +m[3] : 1;
     L.box = m && b.width ? [b.x * gs + +m[1] - 2, b.y * gs + +m[2] - 2, (b.x + b.width) * gs + +m[1] + 2, (b.y + b.height) * gs + +m[2] + 2] : null;
   });
+  for (const tk of tasks) if (tk.pri < 99) tk.metrics = tk.E.lbl.getBBox();
   // two geographic names may not sit on each other; the earlier one in GEOLBL wins
   const kept = [];
   GEOLBL.forEach((L) => {
@@ -264,7 +283,7 @@ function placeLabels(tasks, pos) {
   const placed = [];
   for (const tk of tasks) {
     const E = tk.E, [first, ap, en] = E.lblHtml;
-    if (tk.pri >= 99) { E.lbl.innerHTML = ''; continue; }
+    if (tk.pri >= 99) continue;
     const order = [E.side, 'e', 'w', 's', 'n', 'se', 'sw', 'ne', 'nw'].filter((v, i, a) => a.indexOf(v) === i);
     let best = null;
     const gap = Math.round(9.5 * pinS + 4);
@@ -276,9 +295,9 @@ function placeLabels(tasks, pos) {
     };
     for (const side of order) {
       const [ax, ay, anchor] = sidePad(side);
-      E.lbl.setAttribute('text-anchor', anchor); E.lbl.setAttribute('x', ax); E.lbl.setAttribute('y', ay);
-      E.lbl.innerHTML = first + ap + (en ? `<tspan class="l2" x="${ax}" dy="1.25em">${en}</tspan>` : '');
-      const b = E.lbl.getBBox(), r = [tk.x + b.x - 1, tk.y + b.y - 1, tk.x + b.x + b.width + 1, tk.y + b.y + b.height + 1];
+      const b = tk.metrics, x = tk.x + ax + b.x - (anchor === 'end' ? b.width : anchor === 'middle' ? b.width / 2 : 0);
+      const y = tk.y + ay + b.y;
+      const r = [x - 1, y - 1, x + b.width + 1, y + b.height + 1];
       const inside = r[0] > 2 && r[2] < W - 2 && r[1] > 36 && r[3] < H - 2;
       const score = ov(r) + (inside ? 0 : 1e6);
       if (!best || score < best.score) best = { score, side, r };
@@ -287,7 +306,7 @@ function placeLabels(tasks, pos) {
     if (best.score >= 1e6 || (best.score > 0 && tk.pri > 0)) { E.lbl.innerHTML = ''; continue; }
     const [ax, ay, anchor] = sidePad(best.side);
     E.lbl.setAttribute('text-anchor', anchor); E.lbl.setAttribute('x', ax); E.lbl.setAttribute('y', ay);
-    E.lbl.innerHTML = first + ap + (en ? `<tspan class="l2" x="${ax}" dy="1.25em">${en}</tspan>` : '');
+    if (E.secondLine) E.secondLine.setAttribute('x', ax);
     boxes.push(best.r); placed.push(best.r);
   }
   // a geographic name still under a placed stop label loses: only the current stop is allowed to sit on top of one

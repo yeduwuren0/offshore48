@@ -24,18 +24,21 @@ function wgsToGcj(lng, lat) {
 
 function parsePoiHours(str) {
   if (!str) return { display_zh: '开放时间待确认', display_en: 'Hours to confirm', intervals: [[480, 1320]], confidence: 'estimate', basis_user_zh: '未见公示时间，按常规白天至晚间估算', basis_user_en: 'Estimated daytime hours', closed_weekdays: [] };
-  if (/24|全天/.test(str)) return { display_zh: str, display_en: 'Open 24h', intervals: [[0, 1440]], confidence: 'likely', basis_user_zh: '公开信息标明全天开放', basis_user_en: 'Open all day per public info', closed_weekdays: [] };
-  const m = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/.exec(str);
-  if (m) {
-    const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
-    return { display_zh: str, display_en: str, intervals: [[a, b > a ? b : 1440]], confidence: /约/.test(str) ? 'estimate' : 'likely', basis_user_zh: '按研究底稿公开营业时段', basis_user_en: 'From researched POI hours', closed_weekdays: [] };
+  const spans = [...str.matchAll(/(\d{1,2}):(\d{2})\s*[-–—至]\s*(?:次日)?(\d{1,2}):(\d{2})/g)];
+  if (spans.length) {
+    const intervals = spans.map(m => {
+      const a = +m[1]*60 + +m[2], b = +m[3]*60 + +m[4];
+      return [a, b > a ? b : b + 1440];
+    });
+    return { display_zh: str, display_en: str, intervals, confidence: /约/.test(str) ? 'estimate' : 'likely', basis_user_zh: '按研究底稿公开营业时段', basis_user_en: 'From researched POI hours', closed_weekdays: /周一常闭/.test(str) ? [1] : [] };
   }
+  if (/24小时|全天/.test(str)) return { display_zh: str, display_en: 'Open 24h', intervals: [[0, 1440]], confidence: 'likely', basis_user_zh: '公开信息标明全天开放', basis_user_en: 'Open all day per public info', closed_weekdays: [] };
   return { display_zh: str, display_en: str, intervals: [[540, 1320]], confidence: 'estimate', basis_user_zh: str, basis_user_en: str, closed_weekdays: [] };
 }
 
-function ensurePoiStop(p, noStr) {
+function ensurePoiStop(p, noStr, preview = false) {
   const id = 'P_' + p.id;
-  if (byId[id]) { if (noStr != null) byId[id].no = noStr; return byId[id]; }
+  if (!preview && byId[id]) { if (noStr != null) byId[id].no = noStr; return byId[id]; }
   const isFood = ['food', 'market', 'nightlife', 'cafe'].includes(p.category);
   const c = p.cost_cny_pp || { min: 0, max: 0, note: '' };
   const costs = (c.max > 0 || c.min > 0) ? [{
@@ -67,16 +70,23 @@ function ensurePoiStop(p, noStr) {
     themes: [p.category],
     arrive: START, depart: START + 60,
   };
+  if (preview) return s;
   byId[id] = s;
   P[id] = project(p.wgs84.lng, p.wgs84.lat);
   buildOneMarker(s);
   return s;
 }
 
+const COAST_MORNING = ['S10', 'P_xincun-mangrove-wetland-park'];
 const LIGHTHOUSE_DAY_STOPS = [
-  ['P_qingshui-lighthouse', 'P_jianjian-cafe', 'P_longtouling', 'P_yingzhou-night-market'],
-  ['P_xiangshui-bay', 'P_shuangfan-shi', 'P_hainan-ocean-paradise', 'S08', 'S09'],
-  ['S10', 'S11', 'S12'],
+  ['S14', 'P_xiangshui-bay', 'S03'],
+  ['S05', 'P_longtouling', 'P_qingshui-bay', 'P_jianjian-cafe', 'P_qingshui-lighthouse', 'P_yingzhou-night-market'],
+  [...COAST_MORNING,'P_gangmenling-park','S12'],
+];
+const FOOD_DAY_STOPS = [
+  ['S14', 'S01', 'P_chengnan-startup-market', 'S03'],
+  ['S05', 'P_laowen-goose', 'S07', 'S08a', 'S08b', 'S09'],
+  [...COAST_MORNING,'P_dan-art-museum','S12'],
 ];
 
 function getEditableDayLists() {
@@ -106,8 +116,8 @@ function makeRoadLeg(id, a, b, dep) {
     depart: dep, arrive: dep + mins, planned_min: mins, coords: r.coords, streets: r.streets || [],
     cost: {
       min: cMin, max: cMax, confidence: 'estimate',
-      basis_user_zh: mode === 'walk' ? `步行约 ${r.km.toFixed(1)} 公里` : `按真实路网计算约 ${r.km.toFixed(1)} 公里，网约车 2.0–3.2 元/公里（两人均摊）`,
-      basis_user_en: mode === 'walk' ? `Walk ~${r.km.toFixed(1)} km` : `Road distance ~${r.km.toFixed(1)} km, ride-hail ¥2.0–3.2/km split by two`,
+      basis_user_zh: mode === 'walk' ? `步行约 ${r.km.toFixed(1)} 公里` : `${r.routed?'按路网计算':'直线估算'}约 ${r.km.toFixed(1)} 公里，网约车 2.0–3.2 元/公里（两人均摊）`,
+      basis_user_en: mode === 'walk' ? `Walk ~${r.km.toFixed(1)} km` : `${r.routed?'Road':'Straight-line'} distance ~${r.km.toFixed(1)} km, ride-hail ¥2.0–3.2/km split by two`,
     },
     note_zh: r.routed ? `${stTxt}沿 OSM 真实路网规划约 ${r.km.toFixed(1)} 公里。` : `直线估算约 ${r.km.toFixed(1)} 公里。`,
     note_en: r.routed ? `${r.streets && r.streets.length ? 'Via ' + r.streets.join(' → ') + ' · ' : ''}OSM road route (~${r.km.toFixed(1)} km).` : `Straight-line estimate (~${r.km.toFixed(1)} km).`,
@@ -119,6 +129,7 @@ function makeRoadLeg(id, a, b, dep) {
       planned_min: mins, cost: { ...outLeg.cost }, note_zh: outLeg.note_zh, note_en: outLeg.note_en,
     }, state.transport, state.party);
   }
+  outLeg.arrive=dep+outLeg.planned_min;
   return outLeg;
 }
 
@@ -318,279 +329,6 @@ function optimizeDay1Chains(depMin) {
   };
 }
 
-function buildCustomChain(dayLists, presetName) {
-  if (typeof clearPreview === 'function') clearPreview();
-  while (customLegs.length) {
-    const old = customLegs.pop();
-    if (legEls[old.id]) { legEls[old.id].g.remove(); delete legEls[old.id]; }
-    if (byId[old.id] === old) delete byId[old.id];
-  }
-  const out = [];
-  let legSeq = 1, stopNoSeq = 1;
-  const cloneStop = (sid) => {
-    let orig = byId[sid];
-    if (!orig && sid.startsWith('P_')) {
-      const p = POIS.find((x) => 'P_' + x.id === sid);
-      if (p) orig = ensurePoiStop(p);
-    }
-    if (!orig) return null;
-    if (orig.kind === 'origin' || orig.kind === 'end') return Object.assign({}, orig);
-    const s = Object.assign({}, orig, { no: pad(stopNoSeq++) });
-    byId[s.id] = s;
-    if (!mkEls[s.id]) buildOneMarker(s); else mkEls[s.id].s = s;
-    return s;
-  };
-  const s0 = cloneStop('S00');
-  out.push({ type: 'stop', x: s0, a: START, b: START });
-  let cur = s0, t = START;
-  const dayStart = [START, 1440 + 510, 2880 + 450];
-  const dayLimit = [1440 - 200, 1440 + 1230, END - 45];
-  const nIds = ['N1', 'N2'];
-
-  for (let d = 0; d < 3; d++) {
-    t = Math.max(t, dayStart[d]);
-    const list = dayLists[d] || [];
-    for (const sid of list) {
-      const nxt = cloneStop(sid);
-      if (!nxt) continue;
-      const l = makeRoadLeg('CL_' + (legSeq++), cur, nxt, t);
-      customLegs.push(l);
-      byId[l.id] = l;
-      buildOneLeg(l);
-      out.push({ type: 'leg', x: l, a: l.depart, b: l.arrive });
-      t = l.arrive;
-      const origStay = (byId[sid] && byId[sid].depart && byId[sid].arrive) ? (byId[sid].depart - byId[sid].arrive) : 65;
-      const stay = clamp(origStay, 35, 110);
-      nxt.arrive = t;
-      nxt.depart = Math.min(dayLimit[d], t + stay);
-      if (nxt.depart <= nxt.arrive) nxt.depart = nxt.arrive + 30;
-      out.push({ type: 'stop', x: nxt, a: nxt.arrive, b: nxt.depart });
-      t = nxt.depart;
-      cur = nxt;
-    }
-    if (d < 2) {
-      const n = Object.assign({}, byId[nIds[d]]);
-      const l = makeRoadLeg('CL_' + (legSeq++), cur, n, t);
-      customLegs.push(l);
-      byId[l.id] = l;
-      buildOneLeg(l);
-      out.push({ type: 'leg', x: l, a: l.depart, b: l.arrive });
-      t = l.arrive;
-      n.start = t;
-      n.end = dayStart[d + 1] - 20;
-      out.push({ type: 'night', x: n, a: n.start, b: n.end });
-      t = n.end;
-      cur = n;
-    }
-  }
-  const sEnd = cloneStop('S13');
-  const lEnd = makeRoadLeg('CL_' + (legSeq++), cur, sEnd, t);
-  lEnd.arrive = Math.max(lEnd.arrive, END);
-  customLegs.push(lEnd);
-  byId[lEnd.id] = lEnd;
-  buildOneLeg(lEnd);
-  out.push({ type: 'leg', x: lEnd, a: lEnd.depart, b: lEnd.arrive });
-  sEnd.arrive = lEnd.arrive; sEnd.depart = lEnd.arrive;
-  out.push({ type: 'stop', x: sEnd, a: sEnd.arrive, b: sEnd.arrive });
-
-  state.customChain = out;
-  state.preset = presetName || 'custom';
-  SEGS = segsOf(); UTOT = SEGS.reduce((s, g) => s + g.w, 0);
-  state.t = clamp(state.t, START, out[out.length - 1].b);
-  posCache = null; camKeyPrev = '';
-  drawTimeline();
-  renderTop();
-  if (typeof renderMapbar === 'function') renderMapbar();
-  lastDrawerKey = '';
-  setT(state.t);
-  if (state.sheet) openSheetRefresh();
-}
-
-function selectPreset(name) {
-  if (typeof cruiseStop === 'function') cruiseStop();
-  clearPreview();
-  state.selectedPoi = null;
-  if (name === 'classic' || name === 'windy') {
-    state.customChain = null;
-    state.preset = name;
-    state.skipped.clear();
-    for (const s of [...stops, ...altStops]) { byId[s.id] = s; if (mkEls[s.id]) mkEls[s.id].s = s; }
-    posCache = null; camKeyPrev = '';
-    state.branch = name === 'windy' ? 'alt' : 'main';
-    if (typeof applyDeparture === 'function' && (state.depTime !== '14:00' || (M.weekday_by_day && M.weekday_by_day[0] === 1))) {
-      applyDeparture(state.depDate, state.depTime, { keepT: false, silent: true });
-      drawTimeline(); renderTop();
-      if (typeof renderMapbar === 'function') renderMapbar();
-    } else {
-      SEGS = segsOf(); UTOT = SEGS.reduce((s, g) => s + g.w, 0);
-      drawTimeline(); lastDrawerKey = ''; camKeyPrev = ''; renderTop();
-      if (typeof renderMapbar === 'function') renderMapbar();
-      if (typeof renderLaunchDock === 'function') renderLaunchDock();
-    }
-    setT(START);
-    tweenCam(fitAll(), 650);
-    const B = typeof computeBudget === 'function' ? computeBudget() : { lean: M.tiers.lean };
-    const lean = B.lean.total;
-    const diff = lean - M.tiers.lean.total;
-    const deltaZh = diff === 0 ? '持平' : (diff < 0 ? '省 ¥' + Math.abs(diff) : '增 ¥' + diff);
-    const deltaEn = diff === 0 ? 'same' : (diff < 0 ? 'save ¥' + Math.abs(diff) : '+¥' + diff);
-    showMapToast(name === 'windy'
-      ? tx([`岸上吃货：少去出海渔排，改逛新村岸上夜市与海鲜摊（不受风浪停航影响）· 人均 ¥${money(lean)}（较经典${deltaZh}）`, `Shoreline Food: skips offshore rafts for Xincun night market (wind-proof) · ¥${money(lean)}/pp (${deltaEn})`])
-      : tx([`经典山海：12 站全线（分界洲岛 + 疍家渔排 + 猴岛索道）· 轻装人均 ¥${money(lean)}`, `Classic Bay: full 12 stops (Fenjiezhou + Tanka rafts + Monkey Is.) · Lean ¥${money(lean)}/pp`]));
-    return;
-  }
-  if (name === 'lighthouse') {
-    state.skipped.clear();
-    state.branch = 'main';
-    buildCustomChain(LIGHTHOUSE_DAY_STOPS, 'lighthouse');
-    setT(START);
-    tweenCam(fitAll(), 650);
-    const B = typeof computeBudget === 'function' ? computeBudget() : { lean: M.tiers.lean };
-    const lean = B.lean.total;
-    const diff = lean - M.tiers.lean.total;
-    const deltaZh = diff === 0 ? '持平' : (diff < 0 ? '省 ¥' + Math.abs(diff) : '增 ¥' + diff);
-    const deltaEn = diff === 0 ? 'same' : (diff < 0 ? 'save ¥' + Math.abs(diff) : '+¥' + diff);
-    showMapToast(tx([`灯塔慢游：少去分界洲/猴岛，多看清水湾自由灯塔 + 龙头岭 + 香水湾 · 人均 ¥${money(lean)}（较经典${deltaZh}）`, `Lighthouse Coast: trades islands for Clearwater Lighthouse, Longtouling & Xiangshui Bay · ¥${money(lean)}/pp (${deltaEn})`]));
-  }
-}
-
-// Smart minimal-detour insertion across the 3 days
-function addPoiToRoute(poiId, replaceStopId) {
-  const p = POIS.find((x) => x.id === poiId);
-  if (!p) return;
-  const s = ensurePoiStop(p);
-  const days = getEditableDayLists();
-  if (replaceStopId) {
-    let rep = false;
-    for (const list of days) {
-      const idx = list.indexOf(replaceStopId);
-      if (idx >= 0) { list[idx] = s.id; rep = true; break; }
-    }
-    if (!rep) days[0].push(s.id);
-  } else {
-    const anchors = [['S00', 'N1'], ['N1', 'N2'], ['N2', 'S13']];
-    let bestD = 0, bestI = days[0].length, bestCost = Infinity;
-    const pLL = ll(s);
-    for (let d = 0; d < 3; d++) {
-      const seq = [anchors[d][0], ...days[d], anchors[d][1]];
-      for (let i = 0; i < seq.length - 1; i++) {
-        const a = byId[seq[i]], b = byId[seq[i + 1]];
-        if (!a || !b) continue;
-        const aLL = ll(a), bLL = ll(b);
-        const detour = haversineKm(...aLL, ...pLL) + haversineKm(...pLL, ...bLL) - haversineKm(...aLL, ...bLL);
-        if (detour < bestCost) { bestCost = detour; bestD = d; bestI = i; }
-      }
-    }
-    days[bestD].splice(bestI, 0, s.id);
-  }
-  state.selectedPoi = null;
-  buildCustomChain(days, 'custom');
-  goStop(s.id, true);
-  showMapToast(tx([`已智能插入顺路位置：${p.name_zh}（重算路网完成）`, `Inserted ${p.name_en} at minimal detour`]));
-}
-
-function editCustomStop(stopId, op) {
-  const days = getEditableDayLists();
-  for (let d = 0; d < 3; d++) {
-    const idx = days[d].indexOf(stopId);
-    if (idx < 0) continue;
-    if (op === 'del') days[d].splice(idx, 1);
-    else if (op === 'up' && idx > 0) { const t = days[d][idx - 1]; days[d][idx - 1] = days[d][idx]; days[d][idx] = t; }
-    else if (op === 'dn' && idx < days[d].length - 1) { const t = days[d][idx + 1]; days[d][idx + 1] = days[d][idx]; days[d][idx] = t; }
-    break;
-  }
-  buildCustomChain(days, 'custom');
-}
-
-// 1-click 2-opt geographic optimization per day
-function optimizeCustomRoute() {
-  const days = getEditableDayLists();
-  const anchors = [['S00', 'N1'], ['N1', 'N2'], ['N2', 'S13']];
-  const pathDist = (aId, seq, bId) => {
-    const full = [aId, ...seq, bId].filter((id) => byId[id]);
-    let sum = 0;
-    for (let i = 1; i < full.length; i++) sum += haversineKm(...ll(byId[full[i - 1]]), ...ll(byId[full[i]]));
-    return sum;
-  };
-  let beforeKm = 0, afterKm = 0;
-  const optDays = days.map((list, d) => {
-    const aId = anchors[d][0], bId = anchors[d][1];
-    beforeKm += pathDist(aId, list, bId);
-    if (list.length <= 2) { afterKm += pathDist(aId, list, bId); return list; }
-    // Nearest neighbor + 2-opt
-    const rem = [...list], curList = [];
-    let last = byId[aId];
-    while (rem.length) {
-      let bi = 0, bd = Infinity;
-      for (let i = 0; i < rem.length; i++) {
-        const dist = haversineKm(...ll(last), ...ll(byId[rem[i]]));
-        if (dist < bd) { bd = dist; bi = i; }
-      }
-      const pick = rem.splice(bi, 1)[0];
-      curList.push(pick);
-      last = byId[pick];
-    }
-    let improved = true;
-    while (improved) {
-      improved = false;
-      for (let i = 0; i < curList.length - 1; i++) {
-        for (let j = i + 1; j < curList.length; j++) {
-          const cand = [...curList.slice(0, i), ...curList.slice(i, j + 1).reverse(), ...curList.slice(j + 1)];
-          if (pathDist(aId, cand, bId) + 0.05 < pathDist(aId, curList, bId)) {
-            curList.splice(0, curList.length, ...cand);
-            improved = true;
-          }
-        }
-      }
-    }
-    const dBefore = pathDist(aId, list, bId), dAfter = pathDist(aId, curList, bId);
-    if (dAfter + 0.2 < dBefore) { afterKm += dAfter; return curList; }
-    afterKm += dBefore;
-    return list;
-  });
-  const saved = beforeKm - afterKm;
-  if (saved > 0.3) {
-    buildCustomChain(optDays, 'custom');
-    showMapToast(tx([`已智能顺路重排：减少绕路约 ${saved.toFixed(1)} km`, `Optimized: saved ~${saved.toFixed(1)} km of detour`]));
-  } else {
-    showMapToast(tx(['当前站点顺序已是顺路最优', 'Current stop order is already optimal']));
-  }
-}
-
-// Live hover ghost-route preview when hovering route tabs
-const _ghostCache = {};
-function previewPreset(name) {
-  gGhost.textContent = '';
-  const card = $('#ghostcard');
-  if (name === state.preset || mobile() || (typeof CRUISE !== 'undefined' && CRUISE.on)) { if (card) card.hidden = true; return; }
-  if (!_ghostCache[name]) {
-    if (name === 'classic') {
-      _ghostCache[name] = { title: UI.routeClassic, stops: 12, price: '¥807–1,713', coordsList: legs.map((l) => l.coords) };
-    } else if (name === 'windy') {
-      const ch = chains.alt;
-      _ghostCache[name] = { title: UI.routeWindy, stops: 13, price: '¥757–1,459', coordsList: ch.filter((c) => c.type === 'leg').map((c) => c.x.coords) };
-    } else if (name === 'lighthouse') {
-      const pts = ['S00', ...LIGHTHOUSE_DAY_STOPS.flat(), 'S13'].map((id) => {
-        if (byId[id]) return ll(byId[id]);
-        const p = POIS.find((x) => 'P_' + x.id === id);
-        return p ? [p.wgs84.lng, p.wgs84.lat] : null;
-      }).filter(Boolean);
-      const segs = [];
-      for (let i = 1; i < pts.length; i++) segs.push(routeBetween(pts[i - 1], pts[i], 'taxi').coords);
-      _ghostCache[name] = { title: UI.routeLight, stops: 12, price: '¥882–1,544', coordsList: segs };
-    }
-  }
-  const g = _ghostCache[name];
-  if (!g) return;
-  for (const pts of g.coordsList) {
-    const d = 'M' + pts.map(([lng, lat]) => screen(project(lng, lat)).map((v) => v.toFixed(1)).join(' ')).join('L');
-    el('path', { class: 'ghost-line', d }, gGhost);
-  }
-  if (card) {
-    card.hidden = false;
-    card.textContent = `${tx(g.title)} · ${g.stops} ${tx(UI.stops)} · ${g.price} · ${tx(['点击切换路线', 'Click to switch'])}`;
-  }
-}
 function clearPreview() {
   gGhost.textContent = '';
   const card = $('#ghostcard');
@@ -633,13 +371,7 @@ function _getEpoiNode(p, cat) {
   g.addEventListener('click', (e) => {
     e.stopPropagation();
     tip.style.display = 'none';
-    touch();
-    state.selectedPoi = p.id;
-    state.tab = 'stop';
-    lastDrawerKey = ''; camKeyPrev = '';
-    renderDrawer();
-    requestOverlay();
-    tweenCam(clampCam({ cx: project(p.wgs84.lng, p.wgs84.lat)[0], cy: project(p.wgs84.lng, p.wgs84.lat)[1], s: Math.max(cam.s, 4.8) }), 500);
+    showExtraPlace(p);
   });
   _epoiNodes[p.id] = { g, pin, lbl, cat };
   return _epoiNodes[p.id];
@@ -654,14 +386,14 @@ function drawExplorePois(pos) {
   const poiS = clamp(Math.pow(Math.max(0.6, cam.s) / 4.0, 0.36), 0.60, 1.45);
   const epFs = clamp(9.0 + Math.log2(Math.max(0.85, cam.s)) * 1.1, 8.8, 13.5);
   svgOverlay.style.setProperty('--ep-fs', epFs.toFixed(1) + 'px');
-  const showLabel = cam.s >= 2.6;
+  const showLabel = cam.s >= (state.poiFilter === 'all' ? 5.5 : 2.6);
   const taken = [];
   for (const id in pos) if (pos[id]) taken.push([pos[id][0] - 20, pos[id][1] - 18, pos[id][0] + 20, pos[id][1] + 18]);
 
   for (const p of POIS) {
     const cat = POI_CAT[p.category] || 'fun';
     const node = _getEpoiNode(p, cat);
-    if (activeIds.has('P_' + p.id) || (state.poiFilter !== 'all' && state.poiFilter !== cat)) {
+    if (activeIds.has(poiKey(p.id)) || (state.poiFilter !== 'all' && state.poiFilter !== cat)) {
       node.g.style.display = 'none';
       continue;
     }
@@ -695,16 +427,23 @@ function drawExplorePois(pos) {
   }
 }
 
+function showExtraPlace(p) {
+  touch();state.selectedPoi=p.id;state.tab='stop';
+  lastDrawerKey='';camKeyPrev='';
+  renderDrawer();$('#drawer').scrollTop=0;requestOverlay();
+  const [cx,cy]=project(p.wgs84.lng,p.wgs84.lat);
+  tweenCam(clampCam({cx,cy,s:Math.max(cam.s,4.8)}),500);
+}
 function poiDetailView(pid) {
   const p = POIS.find((x) => x.id === pid);
   if (!p) return '';
   const L = state.lang, c = p.cost_cny_pp || { min: 0, max: 0, note: '' };
-  const inRoute = chain().some((it) => it.x.id === 'P_' + p.id);
+  const inRoute = chain().some((it) => it.x.id === poiKey(p.id));
   const f = focusItem();
   const canReplace = f && f.kind === 'stop' && !inRoute;
   const priceTxt = c.max === 0 ? tx(['免费', 'Free']) : (c.min === c.max ? '¥' + c.min : `¥${c.min}–${c.max}`);
   const srcs = (p.sources || []).map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a> · ${esc(x.accessed)}</li>`).join('');
-  return `<div class="poi-card">` +
+  return '<button class="coast-link" data-back-place>← '+tx(['返回原站','Back to stop'])+'</button>'+photoHero({ id: 'P_' + p.id }) + `<div class="poi-card">` +
     `<div class="when"><span class="chip">${tx(['可探索地标', 'Discoverable POI'])}</span>${badge(p.confidence || 'estimate')}</div>` +
     `<div class="st-head" style="margin-top:8px"><div class="st-no" style="font-size:34px;min-width:40px">✦</div><div class="st-name">${L !== 'en' ? `<h2>${esc(p.name_zh)}</h2>` : ''}${L !== 'zh' ? `<div class="en-t">${esc(p.name_en)}</div>` : ''}</div></div>` +
     `<div class="poi-actions">` +

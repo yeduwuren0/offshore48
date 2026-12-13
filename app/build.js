@@ -1,5 +1,5 @@
 // Build app/dist/index.html: one self-contained file (data, geo, fonts, CSS, JS inlined).
-// Usage: node app/build.js (from repo root or app/)
+// Usage from the repo root: node app/build.js [--sync-docs]
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -106,6 +106,40 @@ if (fs.existsSync(bmMetaPath)) {
     if (fs.existsSync(fp)) bmData[k] = { b: v.bounds, u: 'data:image/webp;base64,' + fs.readFileSync(fp).toString('base64') };
   }
 }
+
+// ---- real-place photos (Wikimedia Commons and NASA). Inline only ids listed in photo-captions.json,
+// WebP from research/photos/web. research/photos/raw is never read. Attribution comes straight from manifest.json.
+const phManifest = JSON.parse(rd(path.join(ROOT, 'research/photos/manifest.json')));
+const phPlan = JSON.parse(rd(path.join(APP, 'photo-captions.json')));
+const PH_BANNED = new Set(['lagoon-1', 'fjz-3', 'regional-1']); // wrong subject / unusable / not Lingshui
+const photos = { total: phManifest.length, stops: {}, items: {} };
+for (const [sid, list] of Object.entries(phPlan.stops)) {
+  photos.stops[sid] = [];
+  for (const c of list) {
+    const m = phManifest.find((x) => x.id === c.id);
+    if (!m) throw new Error('photo not in manifest: ' + c.id);
+    if (PH_BANNED.has(c.id)) throw new Error('photo is banned: ' + c.id);
+    if (photos.items[c.id]) throw new Error('photo used twice: ' + c.id);
+    const nasaPhoto = m.id === 'nasa-lagoons' && m.license === 'NASA public domain'
+      && m.source_url === 'https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?frame=31198&mission=ISS065&roll=E'
+      && m.license_url === 'https://eol.jsc.nasa.gov/collections/earthfromspace/faq.htm';
+    const commonsPhoto = /^CC BY(-SA)? \d\.\d$/.test(m.license)
+      && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(m.source_url)
+      && /^https:\/\/creativecommons\.org\/licenses\//.test(m.license_url);
+    if (!nasaPhoto && !commonsPhoto) throw new Error('unexpected photo licence or source for ' + c.id);
+    const fp = path.join(ROOT, 'research/photos', m.file_web);
+    if (/[\\/]raw[\\/]/.test(fp)) throw new Error('raw photo not allowed: ' + fp);
+    photos.stops[sid].push(c.id);
+    photos.items[c.id] = {
+      id: c.id,
+      u: 'data:image/webp;base64,' + fs.readFileSync(fp).toString('base64'),
+      w: m.web_px[0], h: m.web_px[1], st: sid,
+      au: m.author, lic: m.license, lu: m.license_url, src: m.source_url, yr: (m.taken_date || '').slice(0, 4),
+      line: m.attribution_line_en, sa: !!m.share_alike, nasa: nasaPhoto,
+      cz: c.cap_zh, ce: c.cap_en, fz: c.flag_zh || '', fe: c.flag_en || '',
+    };
+  }
+}
 const b64 = (p) => fs.readFileSync(p).toString('base64');
 const NM = path.join(APP, 'node_modules');
 const src = {
@@ -115,7 +149,8 @@ const src = {
     ...fs.readdirSync(path.join(APP, 'src/js')).sort().map((f) => rd(path.join(APP, 'src/js', f))),
     '})();'].join('\n'),
 };
-const text = JSON.stringify(route) + JSON.stringify(extraPois) + JSON.stringify(detailGeo.peaks) + JSON.stringify(detailGeo.roadNames) + src.js + src.html;
+const phText = JSON.stringify(Object.values(photos.items).map((i) => [i.cz, i.ce, i.fz, i.fe]));
+const text = phText + JSON.stringify(route) + JSON.stringify(extraPois) + JSON.stringify(detailGeo.peaks) + JSON.stringify(detailGeo.roadNames) + src.js + src.html;
 const cjk = new Set();
 for (const ch of text) if (/[\u2000-\u206f\u3000-\u9fff\uff00-\uffef]/.test(ch)) cjk.add(ch);
 let ascii = '';
@@ -145,13 +180,25 @@ const fontCss = fonts.map(([fam, file, style, weight]) =>
 const { encodeQr } = require('./tools/qr_gen');
 const passQr = encodeQr('https://yeduwuren0.github.io/offshore48/');
 const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
+const fieldRecordings = ['coast-waves', 'street-market'].map(id =>
+  fs.readFileSync(path.join(ROOT,'research/sound',id+'.mp3')).toString('base64'));
 const out = src.html
   .replace('/*@FONTS*/', () => fontCss)
   .replace('/*@CSS*/', () => src.css)
-  .replace('/*@DATA*/', () => `window.ROUTE=${safe(route)};window.GEO=${safe(geo)};window.POIS=${safe(extraPois)};window.BASEMAPS=${safe(bmData)};window.PASS_QR=${safe(passQr)};`)
+  .replace('/*@DATA*/', () => `window.FIELD_AUDIO=${safe(fieldRecordings)};window.ROUTE=${safe(route)};window.GEO=${safe(geo)};window.POIS=${safe(extraPois)};window.BASEMAPS=${safe(bmData)};window.PASS_QR=${safe(passQr)};window.PHOTOS=${safe(photos)};`)
   .replace('/*@JS*/', () => src.js);
-fs.mkdirSync(path.join(APP, 'dist'), { recursive: true });
 const dest = path.join(APP, 'dist/index.html');
+const byteLength = Buffer.byteLength(out, 'utf8');
+if (byteLength >= 6 * 1024 * 1024) {
+  throw new Error(`dist/index.html must be smaller than 6 MiB (generated ${byteLength} bytes)`);
+}
+fs.mkdirSync(path.dirname(dest), { recursive: true });
 fs.writeFileSync(dest, out);
-const kb = (n) => (n / 1024).toFixed(0) + ' KB';
-console.log('wrote', dest, kb(out.length), '| geo', kb(safe(geo).length), '| route', kb(safe(route).length), '| cjk chars', cjk.size);
+if (process.argv.includes('--sync-docs', 2)) {
+  const published = path.join(ROOT, 'docs/index.html');
+  fs.mkdirSync(path.dirname(published), { recursive: true });
+  fs.copyFileSync(dest, published);
+  console.log('synced', published);
+}
+const kib = (value) => (Buffer.byteLength(value, 'utf8') / 1024).toFixed(0) + ' KiB';
+console.log('wrote', dest, byteLength + ' bytes', '| geo', kib(safe(geo)), '| route', kib(safe(route)), '| cjk chars', cjk.size, '| photos', Object.keys(photos.items).length, kib(safe(photos)));

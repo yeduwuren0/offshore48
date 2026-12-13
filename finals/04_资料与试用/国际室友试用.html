@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>离岸48小时 · 国际室友试用 / International Student Tryout</title>
+<style>
+  :root{--ink:#102f36;--sea:#07665e;--light:#e5f0e8;--muted:#435962;--line:#b8ccc4;--paper:#faf9f2;--white:#fffffc}
+  *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.58 system-ui,"Microsoft YaHei",sans-serif}
+  main{max-width:53rem;margin:auto;padding:clamp(1rem,4vw,2.8rem)}
+  h1,h2,h3,p{margin:0} h2{font-size:1.28rem} h3{font-size:1.12rem}
+  h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.1;font-weight:730} h1 [lang=en]{display:block;font-size:clamp(1.08rem,3vw,1.48rem);line-height:1.25;margin-top:.65rem}
+  [lang=en].translation{display:block;color:var(--muted);font-size:.88em;font-weight:450;margin-top:.16rem} .cover [lang=en]{color:#bce1d2}
+  .cover{padding:clamp(1.35rem,5vw,2.65rem);background:#0d3439;color:#fffdf2;border-radius:1.2rem;border-bottom:.36rem solid #48a38b}
+  .cover p{max-width:36rem;margin-top:1rem} .cover .eyebrow{margin:0 0 .6rem;font-size:.83rem;letter-spacing:.08em;color:#bce1d2}
+  .panel,fieldset{background:var(--white);border:1px solid var(--line);border-radius:.9rem;padding:clamp(1rem,3.5vw,1.55rem);margin:1.1rem 0;min-inline-size:0}
+  .panel p+p{margin-top:.65rem} .panel h2+*{margin-top:.65rem} .panel p+label{margin-top:.9rem}
+  .instructions{padding-left:1.2rem;margin:.65rem 0 0} .instructions li+li{margin-top:.62rem}
+  .task-head{display:flex;gap:.75rem;align-items:flex-start;justify-content:space-between} .task-num{display:block;color:var(--sea);font-size:.78rem;font-variant-numeric:tabular-nums}
+  .task p{margin:.75rem 0 0} .hint{color:var(--muted);font-size:.9rem}
+  output{display:inline-flex;align-items:center;justify-content:flex-end;min-width:5.05rem;background:var(--light);border-radius:.4rem;padding:.35rem .6rem;color:var(--ink);font:600 1.1rem ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  label{display:block;margin:.6rem 0 .25rem;font-weight:640} .check{display:flex;gap:.62rem;align-items:flex-start}.check input{margin:.35rem 0 0;flex:none}
+  input[type=checkbox]{width:1.15em;height:1.15em;accent-color:var(--sea)}
+  textarea,select{display:block;width:100%;border:1px solid #829b96;border-radius:.5rem;padding:.52rem .66rem;color:var(--ink);font:inherit;background:white}
+  textarea{min-height:5rem;resize:vertical}
+  .actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.85rem}
+  button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:2.8rem;padding:.46rem .88rem;border:1px solid var(--sea);border-radius:.5rem;background:var(--sea);color:white;font:inherit;font-size:.91rem;font-weight:700;text-decoration:none;cursor:pointer;text-align:center}
+  button.secondary,.button.secondary{background:transparent;color:var(--sea)} button:disabled{opacity:.53;cursor:default}
+  :focus-visible{outline:3px solid #a94808;outline-offset:3px}
+  .progress{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:1rem}
+  progress{height:.7rem;width:min(23vw,10rem);accent-color:var(--sea)}
+  .status{min-height:1.4em;margin:.7rem 0 0;color:var(--muted);font-size:.9rem}
+  .note{border-left:3px solid #49987e;padding:.15rem 0 .15rem .75rem;margin-top:.8rem}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header class="cover">
+    <div class="eyebrow">离岸48小时 <span lang="en">/ OFFSHORE 48</span></div>
+    <h1>国际室友试用<span lang="en">International Student Tryout</span></h1>
+    <p>用你最方便的语言完成三个地图任务，约需 5–8 分钟。<span class="translation" lang="en">Try three map tasks in your preferred language. Allow about 5–8 minutes.</span></p>
+  </header>
+
+  <section class="panel" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">参与与隐私 <span class="translation" lang="en">Participation and privacy</span></h2>
+    <p>自愿参加，随时可以退出。此页只记录任务结果、耗时及你选择填写的反馈。已打开的页面不会自动发送或保存记录。<span class="translation" lang="en">Taking part is voluntary. You can stop at any time. This page records task outcomes, time and any feedback you choose to enter. It never sends or automatically saves your record.</span></p>
+    <p>请勿填写姓名、联系方式或其他可识别信息。只有点击下载才会生成本地 JSON 文件，是否交给试用组织者由你决定。<span class="translation" lang="en">Please leave out names, contact details and other identifying information. Downloading creates a local JSON file. You decide whether to share it with the organizer.</span></p>
+    <p class="note">当前没有实际试用样本，本页用于招募后记录反馈。<span class="translation" lang="en">No real participant data has been collected. This form is ready for future sessions.</span></p>
+    <label class="check"><input id="consent" type="checkbox"><span>我已了解上述说明，自愿参加。<span class="translation" lang="en">I have read the information above and agree to take part.</span></span></label>
+  </section>
+
+  <section id="study" hidden aria-labelledby="tasks-title">
+    <div class="panel">
+      <h2 id="tasks-title">开始试用 <span class="translation" lang="en">Start the tryout</span></h2>
+      <ol class="instructions">
+        <li>用新标签打开离线地图，或打开组织者提供的离线 HTML。<span class="translation" lang="en">Open the offline map in a new tab or use the offline HTML supplied by the organizer.</span></li>
+        <li>读完每项任务再开始计时。切回地图完成任务，回来停止计时并选择结果。需要帮忙或没找到也照实记录。<span class="translation" lang="en">Read each task before starting its timer. Switch to the map, then return to stop the timer and select the outcome. Record any help you needed or anything you couldn’t find.</span></li>
+      </ol>
+      <div class="actions"><a class="button secondary" href="../离岸48小时-离线备用.html" target="_blank" rel="noopener noreferrer">新标签打开地图 / Open map in new tab</a></div>
+      <p class="progress"><span id="task-progress" role="status">已记录 0 / 3 · 0 / 3 recorded</span><progress id="progress" value="0" max="3" aria-label="任务进度 / Task progress"></progress></p>
+    </div>
+
+    <form id="feedback">
+      <fieldset class="task" data-task="ordering" aria-labelledby="ordering-title">
+        <div class="task-head"><h3 id="ordering-title"><span class="task-num">01</span>给店家看点单卡<span class="translation" lang="en">Show your order to the shopkeeper</span></h3><output aria-label="耗时 / Time" data-time>00:00</output></div>
+        <p>切换到英文界面，找到陵水酸粉这一站。找出一段能把口味要求用中文展示给店家的内容。<span class="translation" lang="en">Switch to English and find the sour-noodle stop. Find something in Chinese that you could show the shopkeeper to explain how you want your order.</span></p>
+        <div class="actions"><button type="button" data-start>开始计时 / Start timer</button><button type="button" class="secondary" data-stop disabled>停止计时 / Stop timer</button></div>
+        <label>结果 / Outcome<select data-outcome required disabled aria-label="任务 1 结果 / Task 1 outcome"><option value="">请选择 / Select</option><option value="independent">独立完成 / Completed alone</option><option value="assisted">在帮助下完成 / Completed with help</option><option value="not_completed">未完成 / Could not complete</option></select></label>
+      </fieldset>
+      <fieldset class="task" data-task="ferry" aria-labelledby="ferry-title">
+        <div class="task-head"><h3 id="ferry-title"><span class="task-num">02</span>判断渔排回程<span class="translation" lang="en">Decide how to get back from the rafts</span></h3><output aria-label="耗时 / Time" data-time>00:00</output></div>
+        <p>你想去新村港渔排吃晚饭。找出怎样确认当晚的回程船，以及船班无法确认时的岸上备选。<span class="translation" lang="en">You want dinner on the rafts at Xincun Harbour. Find how to check the return boat for that evening and what to do on shore if you can’t confirm it.</span></p>
+        <div class="actions"><button type="button" data-start>开始计时 / Start timer</button><button type="button" class="secondary" data-stop disabled>停止计时 / Stop timer</button></div>
+        <label>结果 / Outcome<select data-outcome required disabled aria-label="任务 2 结果 / Task 2 outcome"><option value="">请选择 / Select</option><option value="independent">独立完成 / Completed alone</option><option value="assisted">在帮助下完成 / Completed with help</option><option value="not_completed">未完成 / Could not complete</option></select></label>
+      </fieldset>
+      <fieldset class="task" data-task="passport" aria-labelledby="passport-title">
+        <div class="task-head"><h3 id="passport-title"><span class="task-num">03</span>核对外籍护照住宿登记<span class="translation" lang="en">Check lodging with a foreign passport</span></h3><output aria-label="耗时 / Time" data-time>00:00</output></div>
+        <p>你需要订下周末的两晚住宿。找出两个留宿区域，并说说订房前会向两家前台确认什么。<span class="translation" lang="en">You need rooms for both nights. Find the two areas where you’ll stay and say what you’d check with each reception desk before booking.</span></p>
+        <div class="actions"><button type="button" data-start>开始计时 / Start timer</button><button type="button" class="secondary" data-stop disabled>停止计时 / Stop timer</button></div>
+        <label>结果 / Outcome<select data-outcome required disabled aria-label="任务 3 结果 / Task 3 outcome"><option value="">请选择 / Select</option><option value="independent">独立完成 / Completed alone</option><option value="assisted">在帮助下完成 / Completed with help</option><option value="not_completed">未完成 / Could not complete</option></select></label>
+      </fieldset>
+      <section class="panel" aria-labelledby="feedback-title">
+        <h2 id="feedback-title">反馈与下载 <span class="translation" lang="en">Feedback and download</span></h2>
+        <label for="comment">哪一步最卡？你希望怎么改？<span class="translation" lang="en">Where did you get stuck? What would make it easier?</span></label>
+        <textarea id="comment" rows="4" maxlength="600" aria-describedby="comment-hint" autocomplete="off"></textarea>
+        <p id="comment-hint" class="hint">可留空，最多 600 字符。请勿写入个人信息。<span class="translation" lang="en">Optional, up to 600 characters. Leave out personal information.</span></p>
+        <label class="check"><input id="quote" type="checkbox"><span>我同意组织者在项目材料中匿名引用上面的原话。<span class="translation" lang="en">I allow the organizer to quote my exact words anonymously in project materials.</span></span></label>
+        <p class="hint">默认不授权引用，填写反馈并不等于同意公开原话。<span class="translation" lang="en">Quote permission is off by default. You can give feedback without agreeing to have it quoted publicly.</span></p>
+        <div class="actions"><button id="download" type="submit" disabled>下载匿名 JSON / Download anonymous JSON</button><button id="clear" type="button" class="secondary">清空本页 / Clear this form</button></div>
+        <p id="message" class="status" role="status"></p>
+      </section>
+    </form>
+  </section>
+</main>
+<script>
+  'use strict';
+  const get = (id) => document.getElementById(id);
+  const consent = get('consent');
+  const form = get('feedback');
+  const comment = get('comment');
+  const quote = get('quote');
+  const tasks = [...form.querySelectorAll('.task')].map((element) => ({
+    id: element.dataset.task,
+    startButton: element.querySelector('[data-start]'),
+    stopButton: element.querySelector('[data-stop]'),
+    outcome: element.querySelector('[data-outcome]'),
+    time: element.querySelector('[data-time]'),
+    startedAt: null,
+    elapsed: null
+  }));
+  let activeTask = null;
+  let displayClock = null;
+
+  function showTime(task, milliseconds) {
+    const seconds = Math.floor(milliseconds / 1000);
+    const pad = (value) => String(value).padStart(2, '0');
+    task.time.textContent = pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+  }
+
+  function syncControls() {
+    const completed = tasks.filter((task) => task.elapsed !== null && task.outcome.value).length;
+    get('task-progress').textContent = '已记录 ' + completed + ' / 3 · ' + completed + ' / 3 recorded';
+    get('progress').value = completed;
+    get('download').disabled = !consent.checked || completed !== tasks.length || activeTask !== null;
+    for (const task of tasks) {
+      task.startButton.disabled = activeTask !== null || task.elapsed !== null;
+      task.stopButton.disabled = activeTask !== task;
+      task.outcome.disabled = task.elapsed === null;
+    }
+  }
+
+  function clearAll() {
+    clearInterval(displayClock);
+    displayClock = null;
+    activeTask = null;
+    form.reset();
+    for (const task of tasks) {
+      task.startedAt = null;
+      task.elapsed = null;
+      showTime(task, 0);
+    }
+    get('message').textContent = '';
+    syncControls();
+  }
+
+  for (const task of tasks) {
+    task.startButton.addEventListener('click', () => {
+      if (activeTask || task.elapsed !== null || !consent.checked) return;
+      task.startedAt = performance.now();
+      activeTask = task;
+      displayClock = setInterval(() => showTime(task, performance.now() - task.startedAt), 100);
+      syncControls();
+      task.stopButton.focus();
+    });
+    task.stopButton.addEventListener('click', () => {
+      if (task !== activeTask) return;
+      task.elapsed = Math.round(performance.now() - task.startedAt);
+      showTime(task, task.elapsed);
+      clearInterval(displayClock);
+      displayClock = null;
+      activeTask = null;
+      syncControls();
+      task.outcome.focus();
+    });
+    task.outcome.addEventListener('change', syncControls);
+  }
+
+  consent.addEventListener('change', () => {
+    get('study').hidden = !consent.checked;
+    if (consent.checked) syncControls();
+    else clearAll();
+  });
+  get('clear').addEventListener('click', () => {
+    if (!window.confirm('清空本页记录？已下载的文件需手动删除。\nClear this form? Delete any downloaded file manually.')) return;
+    clearAll();
+    get('message').textContent = '已清空本页。 / This form has been cleared.';
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (get('download').disabled) return;
+    const feedback = comment.value.trim();
+    const report = {
+      schema: 'offshore48-participant-feedback-v1',
+      consent: true,
+      tasks: tasks.map((task) => ({ id: task.id, elapsed_ms: task.elapsed, outcome: task.outcome.value })),
+      feedback,
+      anonymous_quote_permission: Boolean(feedback && quote.checked)
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + '\n'], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'offshore48-anonymous-feedback.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    get('message').textContent = '已请求下载。是否分享此文件，由你决定。 / Download requested. You choose whether to share the file.';
+  });
+  clearAll();
+  consent.checked = false;
+</script>
+</body>
+</html>

@@ -3,15 +3,16 @@ from content import *  # noqa: F401,F403
 
 
 def fjz_hours():
-    # The park notice says 20:00, but the last ferry off the island is 18:00. A closing time you cannot leave by is not a closing time.
-    return hours("08:30–18:00（末班离岛船 18:00），17:30 停止登岛", "08:30–18:00 (last boat off the island 18:00); last boat to the island 17:30", [[510, 1080]], "likely",
-                 "景区公告写 08:30 开放、20:00 闭园、17:30 停止登岛；但渡船最晚 18:00 离岛，18:00 以后没有船回大陆，所以按 18:00 收。",
-                 "The park notice says it opens 08:30, closes 20:00 and stops boarding at 17:30; but the last ferry leaves the island at 18:00 and there is no way back after that, so we close at 18:00.",
-                 "R-ferry 2026-12-06 同程 最晚离岛18:00; 景区公告 20:00 闭园 冲突", last_entry=1050)
+    return hours("日间参考 08:00–17:30 · 计划 18:00 前离岛；天气及当日公告优先", "Daytime reference 08:00–17:30 · plan to leave by 18:00; weather and the day's notice take precedence", [[480, 1080]], "likely",
+                 "同程列日间 08:00–17:30、约 10 分钟一班，末班离岛 18:00 且随天气变化；景区 2026-08-05 官方天气通知也明确当日 17:30 末班上岛、18:00 末班离岛。18:00 是保守计划线，不是每天固定班表。",
+                 "Tongcheng lists daytime service 08:00–17:30 about every 10 minutes, last boat off at 18:00 subject to weather. The park's official weather notice on 5 Aug 2026 also gave 17:30/18:00 as that day's last boats. 18:00 is a conservative planning cutoff, not a fixed daily timetable.",
+                 "Tongcheng listing; official park weather notice 2026-08-05", last_entry=1050)
 
 
 def fjz_sources():
-    return poi_sources("fenjiezhou-island") + [src("https://www.hnfjz.com/", "分界洲岛旅游区官网：交通指南")]
+    return poi_sources("fenjiezhou-island") + [src("https://www.hnfjz.com/lxwm", "分界洲岛旅游区官网：交通指南"),
+        src("https://m.ly.com/scenery/scenerybddetail-8142.html", "同程：分界洲岛日间渡船信息（天气变化以当日为准）"),
+        src("https://www.hnfjz.com/newsinfo/11276163.html", "分界洲岛旅游区官方：2026-08-05天气及暂停夜游公告")]
 
 
 def saturday():
@@ -26,16 +27,16 @@ def saturday():
                    "Suanfen means 'sour noodles': thick rice noodles, barely warm, in a tangy gravy with peanuts, dried beef and crispy fish. The yellow chili sauce is not a garnish. Get the small bowl, add sand worm if you're brave.",
                    themes=["food", "breakfast"], poi_id="hu-shiguang-suanfen", sources=poi_sources("hu-shiguang-suanfen"), address=("椰林镇文化路 155 号", "155 Wenhua Rd, Yelin"),
                    culture_tag=tag("酸粉", "Suanfen", "Lingshui's signature breakfast. The sour note comes from a fermented rice-noodle gravy, not from vinegar.")))
-    lg.append(taxi("L07", "S05", "G1", "wenhua", "fjz_pier", "直接打车到牛岭码头。景区有免费班车（滨河北二路 08:45、陵水站 09:00 发车，预约 0898-31817733），但要凭门票或酒店凭证乘车——在窗口买票的话大概率用不上。",
-                   "Take a car straight to Niuling pier. The park runs a free shuttle (08:45 from Binhe North 2nd Rd, 09:00 from the station; book on 0898-31817733), but you need a ticket or a hotel booking to board, so it is unlikely to help if you buy at the window."))
+    lg.append(taxi("L07", "S05", "G1", "wenhua", "fjz_pier", "直接打车到牛岭码头。景区官网列有陵水站免费专线巴士，约15分钟可达；详细班次与乘车条件按景区当日信息确认，本路线不依赖该班车。",
+                   "Take a car straight to Niuling pier. The official site lists a free shuttle from Lingshui Station, about 15 minutes to the pier; confirm exact schedule and eligibility with the park. This route does not depend on the shuttle."))
     st.append(gate("G1", "牛岭码头（购票与候船）", "Niuling pier (tickets and boarding)", "fjz_pier", *adv(45), fjz_hours(),
-                   "买票约 15 分钟，外国护照到窗口办再留 15 分钟，候船约 15 分钟。线上票要刷身份证，外国护照能不能刷闸机没确认，直接去窗口最稳。",
-                   "About 15 minutes to buy tickets, another 15 at the window with a foreign passport, then about 15 minutes waiting to board. Online tickets scan a Chinese ID card, and whether a foreign passport works at the gate is unconfirmed, so go to the window.",
-                   "窗口买票，外国同学带护照", "Ticket window, bring your passport", "牛岭码头", "Niuling pier"))
+                   "买票与候船共预留约 45 分钟。外国护照线上购票及验票方式没有官方说明；出发前致电确认，仍不清楚就带护照到人工窗口办理并预留时间。",
+                   "Allow about 45 minutes for ticketing and boarding. Official guidance does not explain online booking or validation with a foreign passport; call ahead, and if still unclear bring the passport to the staffed window and allow time.",
+                   "票务未明先问景区", "Call the park if ticketing is unclear", "分界洲岛旅游区", "Fenjiezhou Tourist Area"))
     lg.append(water("L08", "G1", "S06", "fjz_pier", "fjz_dock", [12, 20], 15, cost={"min": 0, "max": 0}, conf="likely",
                     bz="门票已含往返船票，船程约 15 分钟。", be="The ticket includes the return ferry; the crossing takes about 15 minutes.",
-                    sched=dict(SCHED_UNK, status="likely", zh="08:00–17:30 滚动发船，约 10 分钟一班；最晚上岛 17:30。", en="Boats run 08:00–17:30, roughly every 10 minutes; the last boat to the island is 17:30."),
-                    dev="R-ferry 2026-12-06 同程 08:00-17:30 约10分钟一班; costs.json 含往返轮渡", mz="渡船登岛", me="Ferry to the island",
+                    sched=dict(SCHED_UNK, status="likely", zh="同程列08:00–17:30约10分钟一班、末班上岛17:30；以景区当日公告及海况为准。", en="Tongcheng lists 08:00–17:30 about every 10 minutes, last boat to the island 17:30; check the park's daily notice and sea conditions."),
+                    dev="Tongcheng ferry listing; official weather notice 2026-08-05", mz="渡船登岛", me="Ferry to the island",
                     sources=[src("https://www.hnfjz.com/", "分界洲岛旅游区官网：交通指南"), src("https://m.ly.com/scenery/scenerybddetail-8142.html", "同程旅行：分界洲岛（轮渡班次、最晚离岛 18:00）")]))
     st.append(stop("S06", "stop", "fjz_island", "分界洲岛", "Fenjiezhou Island", "分界洲岛", "Fenjiezhou Island", *adv(150), fjz_hours(),
                    [cost("tickets", "门船票（含往返船）", "Entry incl. return ferry", 122, 144, "likely",
@@ -45,14 +46,14 @@ def saturday():
                          student_save={"min": 56, "max": 81, "zh": "若学生优惠适用，可再省约 ¥56–81（按成人 122–144、学生 63–66 估算；外国学生证能否享受未核实）", "en": "If the student discount applies you'd save about ¥56–81 (estimated from ¥122–144 adult and ¥63–66 student; not confirmed for foreign student cards)"}),
                     cost("food", "岛上午饭", "Lunch on the island", 40, 90, "estimate", "岛上餐饮没有公开价，借用简餐档 40–90 元，实际可能更高；从县城带水和零食更稳。",
                          "No published island menu prices. We borrowed the snack tier (¥40–90); it may run higher. Packing water and snacks from town is safer.", "no source; borrowed costs.json food 40-90")],
-                   "岛上约 2.5 小时：浮潜、魔鬼鱼和环岛观光车（观光车 40 元另收）。岛上吃饭贵，水和零食从县城带。末班离岛船 18:00，随天气和海况调整，错过只能住岛；路线 13:15 就回码头，余量很大。",
-                   "About 2.5 hours on the island: snorkelling, rays and the loop bus (¥40 extra). Food on the island is expensive; bring water and snacks from town. The last boat off the island is 18:00 and moves with the weather; miss it and you sleep there. The route is back at the dock by 13:15, so there is plenty of room.",
+                   "岛上约 2.5 小时。观光车另收 ¥40，水和零食可提前备好。带护照原件到牛岭码头人工窗口购票。路线 13:15 返航，按 18:00 前离岛保守安排，当天船班请查景区公告。",
+                   "Spend about 2.5 hours on the island. The loop bus costs an extra ¥40. Bring water, snacks and your original passport for the staffed ticket window at Niuling Pier. The route takes the 13:15 return boat, with 18:00 as a conservative planning cutoff. Check the park notice for today’s sailings.",
                    "Fifteen minutes by boat to the island that splits Hainan's weather, north from south. Bring your passport and your student card to the ticket window: the half-price ticket is window-only, never online.",
                    themes=["sea"], poi_id="fenjiezhou-island", sources=fjz_sources(), address=("分界洲岛（牛岭码头乘船）", "Fenjiezhou Island (boat from Niuling pier)")))
     lg.append(water("L09", "S06", "G2", "fjz_dock", "fjz_pier", [20, 35], 30, cost={"min": 0, "max": 0}, conf="likely",
                     bz="返程船，含候船约 15 分钟。船票已含在门船票里。", be="Return ferry, including about 15 minutes at the dock. The fare is in the entry ticket.",
-                    sched=dict(SCHED_UNK, status="likely", zh="最晚离岛船 18:00，随天气和海况调整；错过只能住岛。路线 13:15 离岛，余量很大。",
-                               en="The last boat off the island is 18:00 and moves with the weather and sea state; miss it and you sleep there. The route leaves at 13:15."),
+                    sched=dict(SCHED_UNK, status="likely", zh="路线计划 13:15 离岛，按 18:00 前离岛保守安排。当天末班及开航情况请查景区公告。",
+                               en="The route leaves at 13:15 and uses 18:00 as a conservative planning cutoff. Check the park notice for today’s last boat and service status."),
                     dev="R-ferry 2026-12-06 同程 最晚离岛18:00; costs.json 含往返轮渡", mz="返程渡船", me="Return ferry",
                     sources=[src("https://www.hnfjz.com/", "分界洲岛旅游区官网：交通指南"), src("https://m.ly.com/scenery/scenerybddetail-8142.html", "同程旅行：分界洲岛（最晚离岛 18:00）")]))
     st.append(gate("G2", "牛岭码头（候车）", "Niuling pier (pickup)", "fjz_pier", *adv(20), fjz_hours(),
@@ -71,39 +72,41 @@ def saturday():
     split = clock[0]
     # ---------------- main plan: dinner on the rafts, home by the restaurant's shuttle boat
     lg.append(water("L11", "S07", "S08", "museum", "rafts", [15, 30], 25, cost={"min": 0, "max": 2}, conf="likely",
-                    bz="坐 2 元的公交船上排，船程不到 10 分钟。订了蓝湾碧波的话，餐厅的渔船会到码头免费接，这 2 元就省了；上船点按店家电话里说的（望海大道 1 号或新村旅游码头）。",
-                    be="Take the ¥2 water bus out to the rafts, under 10 minutes. If you book Lanwan Bibo, their own boat picks you up at the pier at no charge, so the ¥2 disappears; the boarding point is whichever pier they name on the phone (1 Wanghai Ave or Xincun tourist pier).",
-                    sched=dict(SCHED_UNK, zh="公交船白天常开，晚上末班没有公示；订了餐厅就用他们的船。", en="The water bus runs through the day and its evening last run isn't published; with a booking you use the restaurant's own boat."),
-                    dev="pois.json tanka-floating-village 公交船2元; R-rafts 2026-12-06 蓝湾碧波 码头渔船往返接驳含在餐费内", mz="公交船", me="Water bus",
+                    bz="公交船资料价约 2 元，具体班次及上船点当天确认。预订蓝湾碧波时另问接送是否提供、往返费用及码头；不要默认免费，确认不了就留岸走备选。",
+                    be="Published water-bus fare is about ¥2; confirm the service and boarding point on the day. When booking Lanwan Bibo, ask whether a shuttle is available, its round-trip cost and pier. Do not assume it is free; if you cannot confirm, stay ashore and use the alternative.",
+                    sched=dict(SCHED_UNK, zh="公交船具体班次未公示；餐厅接送须预订确认。不能确认接送及费用时留岸走备选。", en="The water-bus timetable is unpublished; restaurant pickup must be confirmed when booking. If the shuttle and fare cannot be confirmed, stay ashore and use the alternative."),
+                    dev="public sources describe restaurant boat access but no current fare or timetable", mz="公交船", me="Water bus",
                     sources=[src("https://www.daoyouzaixian.com/scenic/hainan/lingshui/danjia-yupai/", "山海志：陵水疍家渔排（公交船 2 元）"),
                              src("https://www.b2b168.com/news/c0-i42978845.html", "八方资源网：新村镇特色菜餐厅推荐（码头渔船往返接驳）")]))
     lg[-1]["branch"] = {"id": "raft-return", "role": "main"}
     st.append(stop("S08", "stop", "rafts", "新村港疍家渔排", "Xincun Port Tanka Rafts", "疍家渔排·晚饭", "Tanka rafts dinner", *adv(160),
-                   hours("蓝湾碧波 10:00–21:30；渔排本身全天在", "Lanwan Bibo 10:00–21:30; the rafts themselves are always there", [[600, 1290]], "likely",
-                         "蓝湾碧波在 Trip.com 登记的营业时间是 10:00–21:30。", "Lanwan Bibo lists 10:00–21:30 on Trip.com.",
-                         "R-rafts 2026-12-06 Trip.com rest-20761934 10:00-21:30"),
+                   hours("Trip.com 当前登记 10:00–20:00；旧页面为 10:00–21:30，订位时确认", "Current Trip.com listing: 10:00–20:00; older listing: 10:00–21:30. Confirm when booking", [[600, 1200]], "likely",
+                         "当前 Trip.com 页面列 10:00–20:00；旧页面曾列至 21:30，公开商户资料不一致，订位时确认。", "The current Trip.com page lists 10:00–20:00; an older listing showed 21:30. Public listings differ; confirm when booking.",
+                         "Trip.com listing checked 2026-12-12; older listing and local directory differ"),
                    [cost("food", "渔排海鲜晚饭", "Seafood dinner on the rafts", 80, 312, "estimate", "按时价，先问斤价、加工费和人均。资料里同片区渔排餐厅的公开人均是 221–312 元（疍家湾），也有攻略写 80–150 元；蓝湾碧波没有公开人均，订位时问清。",
                          "Market price: ask the per-jin price, the cooking fee and the per-head price first. Published per-head figures for a raft restaurant nearby run ¥221–312 (Danjia Bay) while some guides say ¥80–150; Lanwan Bibo publishes none, so ask when you book.",
                          "R-rafts 2026-12-06 携程 疍家湾 人均约312 / 去哪儿 约221; 既有 80-150 口径")],
-                   "订蓝湾碧波（电话 13389888456，联系人郭龙贵），落座前把三件事说清：两个人、外国护照、19:10 返程，让他们把返程船一起排好。营业到 21:30，末班返程船约 21:15，接送含在餐费里不另收费。上排先问斤价、加工费和人均。风浪是唯一硬风险：当天下午看陵水气象预警，17:00 前再打一次电话确认今晚船开不开。确认不了就改走新村岸上的备选。",
-                   "Book Lanwan Bibo (13389888456, ask for Guo Longgui) and say three things before you sit down: two people, a foreign passport, and a 19:10 return, so they schedule the boat home with you. It is open until 21:30, the last boat back is about 21:15, and the shuttle is included in the meal. On the raft ask the per-jin price, the cooking fee and the per-head price first. Weather is the one hard risk: check the Lingshui forecast that afternoon and call again before 17:00 to confirm the boats are running. If you can't confirm, use the shore alternative.",
+                   "预订蓝湾碧波（电话 13389888456）时，先确认是否接待持外国护照客人，并问清接送码头、往返是否有船、收费及返程时间。本路线把 19:10 作为计划返程时刻，不是公开班表；当天至迟 17:00 前再次确认船和价格。公开营业时间也有 20:00 与 21:30 两种记录，订位时核实。坐船前先问海鲜斤价、加工费和人均。接送或费用无法确认，就留在岸上走备选路线。",
+                   "When booking Lanwan Bibo (+86 133 8988 8456), first ask whether they can host guests with foreign passports, then confirm the pickup pier, whether a round-trip boat is available, its price and the return time. The itinerary uses 19:10 as a planned return, not a published timetable. Reconfirm the boat and price by 17:00 on the day. Public listings show both 20:00 and 21:30 closing times, so confirm when booking. Ask seafood prices per jin, cooking fees and per-person cost before ordering. If pickup or its price cannot be confirmed, stay ashore and use the alternative.",
                    "A floating neighbourhood: houses, dogs, karaoke and fish pens, all on rafts. Book the boat home before you order, and ask the price per jin (500 g) before anything goes on the scale.",
                    themes=["tanka", "sea", "sunset", "food"], poi_id="tanka-floating-village", view_sunset=True,
                    sources=poi_sources("tanka-floating-village") + [
                        src("https://www.amap.com/place/B0IA3ZREE0", "高德地图：蓝湾碧波·疍家渔排海上餐厅（地址、电话）"),
-                       src("https://tw.trip.com/restaurant/china/lingshui/detail/rest-20761934/", "Trip.com：蓝湾碧波（营业时间 10:00–21:30）"),
+                       src("https://www.trip.com/restaurant/china/lingshui/detail/restaurant-20761934/", "Trip.com：蓝湾碧波（当前登记电话、地址、10:00–20:00）"),
+                       src("https://tw.trip.com/restaurant/china/lingshui/detail/rest-20761934/", "Trip.com 旧页面：蓝湾碧波（曾登记至21:30）"),
                        src("https://www.b2b168.com/news/c0-i42978845.html", "八方资源网：码头渔船往返接驳、联系人")],
                    address=("新村镇望海大道 1 号新村疍家渔排码头（乘船登排）", "Tanka raft pier, 1 Wanghai Ave, Xincun (boat out to the rafts)"),
                    culture_tag=tag("斤", "Jin", "500 grams. Seafood is priced per jin, alive, before cooking. Watch the scale."), extra={"branch": {"id": "raft-return", "role": "main"}}))
     lg.append(water("L12", "S08", "S09", "rafts", "xincun_town", [15, 30], 20, cost={"min": 0, "max": 40}, conf="likely",
-                    bz="订了蓝湾碧波，餐厅的船免费送回码头（含在餐费里）。上限是万一大风停航要自己包船：资料里 80–120 元一船，两人均摊 40 元。",
-                    be="With a Lanwan Bibo booking the restaurant's boat takes you back to the pier at no charge (included in the meal). The upper figure is a private boat if the wind stops the shuttle: ¥80–120 a boat, ¥40 split by two.",
-                    sched=dict(SCHED_UNK, status="likely", zh="蓝湾碧波营业至 21:30，末班返程船约 21:15；落座时与船家约定返程时间。大风预警时可能停航，17:00 前电话确认。",
-                               en="Lanwan Bibo is open until 21:30 and the last boat back is about 21:15; agree the return time with the boatman when you sit down. Boats may stop in a wind warning, so call before 17:00."),
-                    dev="R-rafts 2026-12-06 蓝湾碧波 末班约21:15 接送含餐费; 包船80-120元/船 兜底", sources=[src("https://tw.trip.com/restaurant/china/lingshui/detail/rest-20761934/", "Trip.com：蓝湾碧波（营业至 21:30）"),
+                    bz="本段 19:10 为计划返程时间，须预订时与店家确认接送和费用；预算上限是暂留的交通预估，不是店家报价或已确认包船价。若接送与价格无法确认，留岸走备选。",
+                    be="19:10 is the planned return time for this leg; confirm shuttle availability and price with the restaurant when booking. The budget ceiling is a provisional transport estimate, not a quote or confirmed charter fare. If pickup and price cannot be confirmed, stay ashore and use the alternative.",
+                    sched=dict(SCHED_UNK, status="likely", zh="路线计划 19:10 返程；没有查到公开末班接送时刻。预订时确认往返接送、费用和码头，当天至迟 17:00 再确认；无法确认就留岸走备选。",
+                               en="The route plans a 19:10 return; no public last-shuttle time was found. Confirm round-trip pickup, price and pier when booking, then reconfirm by 17:00 on the day. If unconfirmed, stay ashore and use the alternative."),
+                    dev="public listings confirm restaurant boat access but no current fare or timetable; 19:10 is itinerary planning only", sources=[src("https://www.trip.com/restaurant/china/lingshui/detail/restaurant-20761934/", "Trip.com：蓝湾碧波当前商户信息"),
+                             src("https://tw.trip.com/restaurant/china/lingshui/detail/rest-20761934/", "Trip.com 旧页面（营业时间曾登记至21:30）"),
                              src("https://www.b2b168.com/news/c0-i42978845.html", "八方资源网：码头渔船往返接驳"),
                              src("https://www.daoyouzaixian.com/scenic/hainan/lingshui/danjia-yupai/", "山海志：陵水疍家渔排（包船价）")],
-                    nz="大风停航或店家说今晚没船，就改走新村夜市的岸上方案。", ne="If the wind stops the boats, or the restaurant says there is none tonight, use the shore plan at Xincun night market.", mz="餐厅接送艇", me="Restaurant shuttle boat"))
+                    nz="接送或费用无法确认，就改走新村夜市的岸上方案。", ne="If pickup or its price cannot be confirmed, use the shore plan at Xincun night market.", mz="餐厅接送艇", me="Restaurant shuttle boat"))
     lg[-1]["branch"] = {"id": "raft-return", "role": "main"}
     main_end = clock[0]
     # ---------------- alternate: shore sunset + Xincun night market, same start and end time
@@ -124,7 +127,7 @@ def saturday():
                        [cost("food", "夜市晚饭", "Night-market dinner", 30, 80, "estimate", "夜市人均 30–80 元，生蚝约 50 元一打，虾饼 10 元 3 个。", "About ¥30–80 a head; oysters ¥50 a dozen, shrimp cakes ¥10 for three.", "pois.json xincun-night-market 30-80")],
                        "热门摊位排队久，生蚝先比价。中段现炸虾饼值得找。现金少用，扫码为主。",
                        "Popular stalls queue; compare oyster prices first. The fried shrimp cakes along the street are worth finding. Mostly QR payment.",
-                       "Plan B dinner: oysters, shrimp cakes and shaved ice. More tourist than Binhe South, but five minutes from your bed.",
+                       "Plan B dinner: oysters, shrimp cakes and shaved ice. More touristy than Binhe South, but five minutes from your bed.",
                        themes=["food", "night_market"], poi_id="xincun-night-market", sources=poi_sources("xincun-night-market"), address=("新村镇新建路 245 号", "245 Xinjian Rd, Xincun"),
                        extra={"branch": {"id": "raft-return", "role": "alternate"}}))
     alt_lg.append(walk("A03", "S08b", "S09", "xincun_market", "xincun_town", 5, 15, main_end - clock[0]))

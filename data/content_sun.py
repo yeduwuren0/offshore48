@@ -43,20 +43,20 @@ def sunday():
                    themes=["food", "breakfast", "tanka"], poi_id="xincun-fish-port", sources=poi_sources("xincun-fish-port"), address=("新村镇新村港码头", "Xincun Port pier")))
     lg.append(walk("L15", "S10", "G3", "xincun_pier", "monkey_gate", 5, 12, 10))
     st.append(gate("G3", "南湾猴岛售票处与缆车站", "Monkey Island ticket hall and cable-car station", "monkey_gate", *adv(30), hours("08:00–17:20，16:50 停止入园", "08:00–17:20, last entry 16:50", [[480, 1040]], "verified", "官网购票须知。", "Park ticketing notice.", "pois.json nanwan-monkey-island", last_entry=1010),
-                   "08:00 开门。买票约 15 分钟（学生价要到 1–5 号窗口办），外国护照再留 15 分钟，缆车排队不多。",
-                   "Opens 08:00. About 15 minutes to buy tickets (the student price is sold at windows 1–5), 15 more with a foreign passport, and little queue for the cable car.",
-                   "窗口买票，带护照", "Ticket window, bring your passport", "猴岛售票处", "Monkey Isl. tickets"))
+                   "08:00 开门。买票与证件核验预留约 30 分钟；官方公开页面未说明外国护照及外国学生证流程，提前电话确认。",
+                   "Opens 08:00. Allow about 30 minutes for tickets and ID checks; the official public page does not explain foreign-passport or foreign-student-card processing, so confirm by phone.",
+                   "购票及证件核验", "Tickets and ID check", "猴岛售票处", "Monkey Isl. tickets"))
     lg.append(water("L16", "G3", "S11", "monkey_gate", "monkey", [10, 20], 15, mode="cable", cost={"min": 0, "max": 0}, conf="likely",
                     bz="门票已含往返缆车，全程约 2.1 公里。", be="The ticket includes the return cable car; the line is about 2.1 km long.",
                     sched={"status": "unverified", "zh": "景区 08:00–17:20 开放，缆车发车间隔没有公示。", "en": "The park is open 08:00–17:20; the cable car's departure interval isn't published."},
                     dev="pois.json nanwan-monkey-island 2138 m cable; costs 含往返缆车", mz="跨海缆车", me="Cable car", sources=[src("http://monkeyisland.com.cn/cn/bookingonline/detail/24", "南湾猴岛官网：购票须知")]))
     st.append(stop("S11", "stop", "monkey", "南湾猴岛", "Nanwan Monkey Island", "南湾猴岛", "Nanwan Monkey Island", *adv(165),
                    hours("08:00–17:20，16:50 停止入园", "08:00–17:20, last entry 16:50", [[480, 1040]], "verified", "南湾猴岛官网购票须知。", "Official ticketing notice on the park's site.", "pois.json nanwan-monkey-island", last_entry=1010),
-                   [cost("tickets", "门票（含往返缆车）", "Entry incl. return cable car", 154, 154, "verified", "门市价 154 元。学生优惠 110 元要到售票大厅 1–5 号窗口办，有效期到 2026-12-31。",
-                         "Window price ¥154. The ¥110 student price is sold at windows 1–5 in the ticket hall and is valid until 2026-12-31.", "costs.json tickets_student_policy[1] adult 154 student 110",
-                         student_save={"min": 44, "max": 44, "zh": "若学生优惠适用，可再省约 ¥44（外国学生证能否享受未核实）", "en": "If the student discount applies you'd save about ¥44 (not confirmed for foreign student cards)"})],
-                   "8:00 开门就进，缆车不排队。缆车正好从昨晚的渔排上空过去。岛上约 2.5 小时，返程缆车没有单独的末班公示，11:30 前回到岛上站。",
-                   "Be there at the 8:00 opening and skip the cable-car queue; the line passes right over last night's rafts. About 2.5 hours on the island. The return cable car has no separately published last run, so be at the island station by 11:30.",
+                   [cost("tickets", "门票（含往返缆车）", "Entry incl. return cable car", 154, 154, "verified", "成人参考价 ¥154；景区官方猴岛公园产品页列学生优惠价 ¥120（该页面为在线产品价，不等于窗口最终价）。优惠票须携本人身份证及相关优惠证件检票；外国护照及外国学生证是否适用未说明。",
+                         "Adult reference price ¥154; the park's official Monkey Island product page lists a ¥120 student fare (an online product price, not a confirmed counter price). Discount-ticket holders must show personal ID and the relevant certificate at inspection; foreign passport and foreign student-card eligibility are unspecified.", "官方猴岛公园产品页 detail/24：成人参考价154、学生优惠产品价120；成人预算仍按154",
+                         student_save={"min": 34, "max": 34, "zh": "若适用官方页面所列学生优惠产品价，相对成人参考价可少 ¥34；不计入预算，外国学生证资格及窗口价待核", "en": "The listed student product fare is ¥34 below the adult reference price if eligible; not counted in either cost tier. Foreign student-card eligibility and counter fare are unverified."})],
+                   "景区 08:00 开门，路线 08:00 到售票处，预留购票和候车时间后，约 08:45 登岛。缆车从昨晚的渔排上空经过。岛上约 2.5 小时，计划 11:30 前回到岛上缆车站。",
+                   "The park opens at 08:00. The route reaches the ticket hall at 08:00 and gets onto the island around 08:45, allowing time for tickets and queues. The cable car passes right over last night's rafts. Spend about 2.5 hours on the island and aim to be back at the island cable-car station by 11:30.",
                    "The cable car runs straight over last night's rafts; it's the best view of the whole lagoon. Then, monkeys. Zip your bag, hide anything edible, and don't stare them down. They win every argument.",
                    themes=["sea", "tanka"], poi_id="nanwan-monkey-island", sources=poi_sources("nanwan-monkey-island"), address=("南湾猴岛景区（新村镇望海大道 1 号售票处）", "Nanwan Monkey Island (ticket hall: 1 Wanghai Ave, Xincun)")))
     lg.append(water("L17", "S11", "G4", "monkey", "monkey_gate", [10, 25], 20, mode="cable", cost={"min": 0, "max": 0}, conf="likely",

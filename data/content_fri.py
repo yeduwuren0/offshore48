@@ -30,10 +30,10 @@ def friday():
                          "No published hours; assumed to match the county's Tanka Museum (09:00–17:00). Weekday daytime is the safest bet, hence Friday afternoon.",
                          "pois.json lingshui-ich-hall opening_hours null; analogue tanka-museum 09:00-17:00"),
                    [cost("tickets", "门票", "Entry", 0, 0, "likely", "报道说免费开放（2018 年的信息），以当天为准。", "Reported free, from a 2018 article. Confirm on the day.")],
-                   "展馆开放时间没公示，工作日下午最稳。黎锦那面墙多停十分钟。万一闭馆，楼下的规划展照常开，或者提前去潟湖。",
-                   "The hall doesn't publish its hours; weekday afternoons are the safest bet. Give the Li brocade wall ten extra minutes. If it's shut, the planning exhibition downstairs may be open, or head to the lagoon early.",
-                   "Li brocade lives on the third floor of a city-planning building, which is not where I'd have looked. Find the backstrap loom: the weaver's own body keeps the threads tight. Admission was reported free; check Friday's opening hours before you go.",
-                   themes=["li"], poi_id="lingshui-ich-hall", sources=poi_sources("lingshui-ich-hall"), address=("陵水城乡规划展览馆 3 楼（椰林镇）", "3/F, Lingshui Planning Exhibition Hall (Yelin Town)"),
+                   "出发前先确认城乡规划展览馆当周是否有黎锦展，以及入口和楼层。县博物馆是另一处场馆。若未开放，可提前去黎安潟湖。",
+                   "Check whether the planning exhibition hall has a Li brocade exhibit this week and confirm the entrance and floor. The county museum is a separate venue. If closed, continue to the lagoon.",
+                   "Can we see how a backstrap loom works? The weaver uses their body to tension the threads. Let’s ask whether the brocade exhibition is open before we go.",
+                   themes=["li"], poi_id="lingshui-ich-hall", sources=poi_sources("lingshui-ich-hall"), address=("陵水城乡规划展览馆（椰林镇，展厅待核）", "Lingshui Planning Exhibition Hall, Yelin Town (gallery to confirm)"),
                    culture_tag=tag("黎锦", "Li brocade", "Hand-woven textile of the Li people, Hainan's oldest residents. Li textile techniques were listed by UNESCO in 2009 as heritage in need of urgent safeguarding.")))
     lg.append(taxi("L03", "S01", "S02", "ich", "kayak", "目的地搜'黎安港码头'或'岭仔村'。", "Tell the driver 'Lí'ān Gǎng mǎtóu' (Li'an harbour pier)."))
     st.append(stop("S02", "stop", "kayak", "黎安港潟湖", "Li'an Harbour Lagoon", "黎安潟湖·日落", "Li'an lagoon sunset", *adv(80),

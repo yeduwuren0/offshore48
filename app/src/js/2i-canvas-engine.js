@@ -158,7 +158,7 @@ function compileMapPaths() {
     project(109.97588, 18.41227),
   ];
 
-  // 180 deterministic glowing Tanka raft lights across Xincun Lagoon floating clusters
+  // Water-filtered glowing Tanka raft lights across Xincun Lagoon floating clusters
   const rafts = [];
   let rSeed = 180248;
   const rRnd = () => { rSeed = (rSeed * 1664525 + 1013904223) >>> 0; return rSeed / 4294967296; };
@@ -172,7 +172,8 @@ function compileMapPaths() {
       const lng = clng + (rRnd() - 0.5) * 2 * rx;
       const lat = clat + (rRnd() - 0.5) * 2 * ry;
       const [px, py] = project(lng, lat);
-      rafts.push({ x: px, y: py, batch: i % 5, ph: rRnd() * 6.283 });
+      const ph = rRnd() * 6.283;
+      if (isWaterAt(px, py)) rafts.push({ x: px, y: py, batch: i % 5, ph });
     }
   }
   _cvState.raftLights = rafts;
@@ -233,12 +234,17 @@ function markCvDirty(force) {
 }
 
 function scheduleCvSettle() {
+  if (!_cvState.moving) svg.style.willChange = 'transform';
   _cvState.moving = true;
   if (_cvState.settleTimer) clearTimeout(_cvState.settleTimer);
   _cvState.settleTimer = setTimeout(() => {
     _cvState.settleTimer = 0;
     _cvState.moving = false;
-    _cvState.dirty = true;
+    svg.style.willChange = '';
+    const slot = _cvState.baseSlot;
+    const drift = Math.max(Math.abs(cam.cx-slot.cx),Math.abs(cam.cy-slot.cy))*cam.s;
+    markCvDirty(_tileDirty || drift > 32);
+    _tileDirty = false;
     if (typeof camKeyPrev !== 'undefined') camKeyPrev = '';
     if (typeof drawOverlay === 'function') drawOverlay();
     renderMapCanvas(performance.now());
@@ -272,44 +278,70 @@ function _toQuadKey(x, y, z) {
   }
   return q;
 }
-const FORCE_OFFLINE = /[?&]offline=1\b/.test(location.search) || /(^|&)offline=1(&|$)/.test(location.hash.slice(1));
+const FORCE_OFFLINE = PORTABLE_DEMO || /[?&]offline=1\b/.test(location.search) || /(^|&)offline=1(&|$)/.test(location.hash.slice(1));
+let _tileStatus = 'loading';
 function updateBasemapAttrib() {
   const elA = $('#attrib');
   if (!elA) return;
   const bm = state.basemap || 'sat';
   const off = FORCE_OFFLINE || (typeof navigator !== 'undefined' && navigator.onLine === false);
-  const pre = off ? (state.lang === 'en' ? 'Offline Mode · ' : '离线演示 · ') : '';
+  const status = bm === 'chart' ? 'chart' : off ? 'local' : _tileStatus;
+  const pre = tx(({local:['本地底图','Local map'],loading:['载入高清图','Loading tiles'],
+    hd:['在线高清','Online HD'],mixed:['分级影像','Mixed detail'],sea:['外海示意','Open sea illustration'],chart:['矢量海图','Vector chart']})[status]) + ' · ';
   const txt = bm === 'sat'
-    ? 'Imagery © Microsoft Bing Aerial · Vector © OpenStreetMap'
+    ? (status === 'sea' ? '' : tx(['外海示意','Illustrated offshore waters']) + ' · ') + 'Imagery © Microsoft Bing Aerial · Vector © OpenStreetMap'
     : bm === 'topo'
       ? 'Topographic © Esri · Vector © OpenStreetMap'
       : 'Chart © OpenStreetMap contributors · Relief © Esri';
-  elA.textContent = pre + txt;
+  if (elA.textContent !== pre + txt) elA.textContent = pre + txt;
 }
 const _TILE_URLS = {
   sat:  (z, x, y) => `https://ecn.t${(x + y) & 3}.tiles.virtualearth.net/tiles/a${_toQuadKey(x, y, z)}.jpeg?g=14326`,
   topo: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${x}`,
 };
 const _tileCache = new Map();
-const _TILE_MAX = 340;
-let _tileRaf = 0;
-let _tileDelay = 0;
+const _TILE_MAX = 520;
+window.addEventListener('online', () => {
+  if (FORCE_OFFLINE) return;
+  for (const [key, item] of _tileCache) if (item.state === 'err') _tileCache.delete(key);
+  _tileStatus = 'loading'; updateBasemapAttrib(); markCvDirty(true);
+});
+window.addEventListener('offline', updateBasemapAttrib);
+// Incoming tiles must not invalidate the whole overscan buffer mid-gesture.
+let _tileDelay = 0, _tileDirty = false;
 function _scheduleTileRedraw() {
-  const inMotion = _cvState.moving || (typeof CRUISE !== 'undefined' && CRUISE.on);
-  if (inMotion) {
-    if (_tileDelay) return;
-    _tileDelay = setTimeout(() => {
-      _tileDelay = 0;
-      markCvDirty(true);
-    }, 240);
-    return;
-  }
-  if (_tileRaf) return;
-  _tileRaf = requestAnimationFrame(() => {
-    _tileRaf = 0;
+  _tileDirty = true;
+  if (_cvState.moving || _tileDelay) return;
+  _tileDelay = setTimeout(() => {
+    _tileDelay = 0;
+    if (_cvState.moving || !_tileDirty) return;
+    _tileDirty = false;
     markCvDirty(true);
-  });
+  }, 110);
 }
+
+// A missing aerial tile may be HTTP 200 with a pale crossed-camera PNG.
+// Probe a small, isolated canvas once per decoded image, never the map itself.
+const _tileProbe = document.createElement('canvas');
+_tileProbe.width = _tileProbe.height = 32;
+const _probeCtx = _tileProbe.getContext('2d', {willReadFrequently:true});
+function _noAerialImage(img) {
+  const ctx = _probeCtx;
+  ctx.clearRect(0,0,32,32);
+  ctx.drawImage(img,0,0,32,32);
+  const data = ctx.getImageData(0,0,32,32).data;
+  if (data[3] === 0 && data[2115] === 0 && data[4095] === 0) return true;
+  if (Math.abs(data[0]-244)>6 || Math.abs(data[1]-241)>6 || Math.abs(data[2]-237)>6) return false;
+  let ink = 0;
+  for (let y=0; y<32; y++) for (let x=0; x<32; x++) {
+    const i = 4*(32*y+x);
+    if (x<10 || x>21 || y<10 || y>21) {
+      if (Math.abs(data[i]-data[0])+Math.abs(data[i+1]-data[1])+Math.abs(data[i+2]-data[2]) > 10) return false;
+    } else if (data[0]-data[i] > 8) ink++;
+  }
+  return ink >= 6;
+}
+
 function _lng2tile(lng, z) { return Math.floor(((lng + 180) / 360) * (1 << z)); }
 function _lat2tile(lat, z) {
   const r = (lat * Math.PI) / 180;
@@ -331,12 +363,86 @@ function _requestTile(bm, z, x, y) {
   }
   const img = new Image();
   img.crossOrigin = 'anonymous';
+  img.decoding = 'async';
   const entry = { img, state: 'loading', bm, z, x, y };
   _tileCache.set(key, entry);
-  img.onload = () => { entry.state = 'ok'; _scheduleTileRedraw(); };
-  img.onerror = () => { entry.state = 'err'; };
+  img.onload = () => {
+    try {
+      entry.state = bm === 'sat' && _noAerialImage(img) ? 'missing' : 'ok';
+    } catch {
+      // A failed decode or inaccessible image must never taint the displayed map.
+      _tileProbe.width = 32;
+      img.onerror();
+      return;
+    }
+    if (entry.state === 'missing') entry.img = null;
+    _scheduleTileRedraw();
+  };
+  img.onerror = () => { entry.state = 'err'; entry.retryAt = performance.now() + 30000; _scheduleTileRedraw(); };
   img.src = fn(z, x, y);
   return entry;
+}
+// One world-anchored sea layer for all satellite resolutions. The coastline,
+// lagoons and named rocks retain photographic detail, including in the local map.
+let _offshore = null;
+function _seaLayer() {
+  if (_offshore) return _offshore;
+  const cv = document.createElement('canvas');
+  const x = Math.floor(MAP_B0[0])-150, y = Math.floor(MAP_B0[1])-150;
+  const res = 2;
+  const w = cv.width = (Math.ceil(MAP_B1[0]-x)+150)*res;
+  const h = cv.height = (Math.ceil(MAP_B1[1]-y)+150)*res;
+  const ctx = cv.getContext('2d');
+  const water = ctx.createLinearGradient(0,0,w,h);
+  water.addColorStop(0,'#0B3843');
+  water.addColorStop(0.55,'#092A36');
+  water.addColorStop(1,'#071D2D');
+  ctx.fillStyle = water;
+  ctx.fillRect(0,0,w,h);
+  ctx.scale(res,res);
+  ctx.translate(-x,-y);
+  const coast = new Path2D(_cvState.landPath);
+  coast.addPath(_cvState.bayPath);
+  for (const mark of GEOLBL) {
+    if (mark.cls !== 'pen') continue;
+    const [mx,my] = project(...mark.at);
+    coast.moveTo(mx+1,my);
+    coast.arc(mx,my,1,0,2*Math.PI);
+  }
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // Keep surf and beaches visible, progressively neutralise glint over the water.
+  ctx.strokeStyle = '#0d5159';
+  ctx.globalAlpha = 0.055;
+  for (let r=13; r>1; r--) {
+    ctx.lineWidth = 2*r;
+    ctx.stroke(coast);
+  }
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.globalAlpha = 1;
+  ctx.fill(coast);
+  for (const [r,a] of [[8,0.01],[6,0.02],[4.5,0.03],[3.5,0.06],[3,0.10],[2.5,0.16],[2,0.30],[1.5,0.55],[1,1]]) {
+    ctx.globalAlpha = a;
+    ctx.lineWidth = 2*r;
+    ctx.stroke(coast);
+  }
+  // Summed area table for constant-time exclusion of fully covered tile boxes.
+  const data = ctx.getImageData(0,0,w,h).data, stride = w+1;
+  const sum = new Uint32Array(stride*(h+1));
+  for (let j=0; j<h; j++) {
+    let count=0;
+    for (let i=0; i<w; i++) {
+      if (data[(j*w+i)*4+3] < 255) count++;
+      sum[(j+1)*stride+i+1] = count + sum[j*stride+i+1];
+    }
+  }
+  function covers(p,q) {
+    const l=Math.floor((p[0]-x)*res)-1, t=Math.floor((p[1]-y)*res)-1;
+    const r=Math.ceil((q[0]-x)*res)+1, b=Math.ceil((q[1]-y)*res)+1;
+    return l>=0 && t>=0 && r<=w && b<=h &&
+      sum[b*stride+r]-sum[b*stride+l] === sum[t*stride+r]-sum[t*stride+l];
+  }
+  return _offshore = {cv,x,y,w:w/res,h:h/res,covers};
 }
 function _drawOnlineTiles(ctx, bm, c, w, h, opts) {
   if (FORCE_OFFLINE || (opts && opts.offlineOnly) || !_TILE_URLS[bm]) return;
@@ -344,53 +450,82 @@ function _drawOnlineTiles(ctx, bm, c, w, h, opts) {
   const s = c.s;
   const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
   const maxZ = bm === 'topo' ? 15 : 18;
-  const z = clamp(Math.ceil(Math.log2((360 * KX * s * dpr) / 256)), 11, maxZ);
+  let z = clamp(Math.ceil(Math.log2((360 * KX * s * dpr) / 256)), 11, maxZ);
+  // A very large screen must not keep evicting and requesting its own visible tiles.
+  while (z > 11) {
+    const span = 360 * KX * s / (1 << z);
+    if ((Math.ceil(w / span) + 2) * (Math.ceil(h / span) + 2) < _TILE_MAX - 24) break;
+    z--;
+  }
   const maxIdx = (1 << z) - 1;
   const [lonW, latN] = unproject(c.cx - w / (2 * s), c.cy - h / (2 * s));
   const [lonE, latS] = unproject(c.cx + w / (2 * s), c.cy + h / (2 * s));
   const x0 = clamp(_lng2tile(lonW, z), 0, maxIdx), x1 = clamp(_lng2tile(lonE, z), 0, maxIdx);
   const y0 = clamp(_lat2tile(latN, z), 0, maxIdx), y1 = clamp(_lat2tile(latS, z), 0, maxIdx);
   const pad = 0.5 / s;
-  let reqs = 0;
+  const sea = bm === 'sat' && _seaLayer();
+  const requests = new Map();
+  let visible = 0, ready = 0, failed = 0, parents = 0;
+  const now = performance.now();
   for (let ty = y0; ty <= y1; ty++) {
     const latTop = _tile2lat(ty, z), latBot = _tile2lat(ty + 1, z);
     for (let tx = x0; tx <= x1; tx++) {
       const lngL = _tile2lng(tx, z), lngR = _tile2lng(tx + 1, z);
       const p0 = project(lngL, latTop), p1 = project(lngR, latBot);
+      if (sea && sea.covers(p0,p1)) continue;
       const dw = p1[0] - p0[0] + pad, dh = p1[1] - p0[1] + pad;
       const key = `${bm}/${z}/${tx}/${ty}`;
       let entry = _tileCache.get(key);
+      const dx = Math.abs(((p0[0] + p1[0]) / 2 - c.cx) * s);
+      const dy = Math.abs(((p0[1] + p1[1]) / 2 - c.cy) * s);
+      const onScreen = dx < (W + dw * s) / 2 && dy < (H + dh * s) / 2;
+      if (entry?.state === 'err' && now > entry.retryAt) { _tileCache.delete(key); entry = null; }
+      if (onScreen) {
+        visible++;
+        if (entry?.state === 'ok') ready++;
+        if (entry?.state === 'err' || entry?.state === 'missing') failed++;
+      }
       if (entry && entry.state === 'ok') {
         _tileCache.delete(key);
         _tileCache.set(key, entry);
         ctx.drawImage(entry.img, p0[0], p0[1], dw, dh);
         continue;
       }
-      // Progressive parent-tile fallback while zooming so tiles never flash blank
-      let drewParent = false;
-      for (let pz = z - 1; pz >= Math.max(10, z - 3); pz--) {
+      // Only descend another level for known holes. Share one request across siblings.
+      const rank = dx*dx + dy*dy;
+      const canLoad = onScreen && !opts.fast;
+      let needParent = canLoad && entry?.state === 'missing';
+      for (let pz = z - 1; pz >= 11; pz--) {
         const dz = z - pz, px = tx >> dz, py = ty >> dz;
-        const pe = _tileCache.get(`${bm}/${pz}/${px}/${py}`);
+        const pk = [bm,pz,px,py].join('/');
+        const pe = _tileCache.get(pk);
+        if (needParent && (!pe || (pe.state === 'err' && now > pe.retryAt))) {
+          if (pe) _tileCache.delete(pk);
+          if (!requests.has(pk)) requests.set(pk,{tx:px,ty:py,z:pz,rank});
+        }
+        needParent = needParent && pe?.state === 'missing';
         if (pe && pe.state === 'ok' && pe.img.naturalWidth) {
+          if (onScreen) parents++;
           const split = 1 << dz;
           const sw = pe.img.naturalWidth / split, sh = pe.img.naturalHeight / split;
           const sx = (tx - (px << dz)) * sw, sy = (ty - (py << dz)) * sh;
           ctx.drawImage(pe.img, sx, sy, sw, sh, p0[0], p0[1], dw, dh);
-          drewParent = true;
           break;
         }
       }
-      if (!entry && !(opts && opts.fast) && reqs < 48) {
-        const sx0 = (p0[0] - c.cx) * s + w / 2, sy0 = (p0[1] - c.cy) * s + h / 2;
-        const sx1 = (p1[0] - c.cx) * s + w / 2, sy1 = (p1[1] - c.cy) * s + h / 2;
-        if (sx1 >= 0 && sx0 <= w && sy1 >= 0 && sy0 <= h) {
-          reqs++;
-          _requestTile(bm, z, tx, ty);
-        }
-      }
-      void drewParent;
+      if (!entry && canLoad) requests.set(key,{tx,ty,z,rank});
     }
   }
+  // Prioritise the viewport and bound concurrent downloads during camera movement.
+  let pending = 0;
+  for (const item of _tileCache.values()) if (item.state === 'loading') pending++;
+  for (const tile of [...requests.values()].sort((a,b) => a.rank - b.rank)) {
+    if (pending++ >= 20) break;
+    _requestTile(bm, tile.z, tile.tx, tile.ty);
+  }
+  const status = !visible ? 'sea' : ready === visible ? 'hd' :
+    ready + failed < visible ? 'loading' : ready || parents ? 'mixed' : 'local';
+  if (bm === state.basemap && status !== _tileStatus) { _tileStatus = status; updateBasemapAttrib(); }
 }
 function paintStopAerial(cv, s) {
   if (!cv || !s || !s.coord) return;
@@ -493,7 +628,7 @@ function _roadSpec(k, pal, s) {
 
 function _drawCanvasRoadLabels(ctx, w, h, c, bm, isNight, cultureTone) {
   const s = c.s, list = _cvState.roadLabels || [];
-  if (!list.length || s < 1.15 || cultureTone) return;
+  if (!list.length || s < (bm === 'sat' ? 5.25 : 1.15) || cultureTone) return;
   const satMode = bm === 'sat', dark = satMode || isNight;
   const placed = [];
   const collides = (r) => {
@@ -599,6 +734,8 @@ function drawBaseScene(ctx, pal, t, opts) {
     }
     _drawOnlineTiles(ctx, bm, c, w, h, opts);
     if (bm === 'sat') {
+      const sea = _seaLayer();
+      ctx.drawImage(sea.cv,sea.x,sea.y,sea.w,sea.h);
       const zMul = clamp(0.60 + Math.log2(Math.max(0.85, s)) * 0.34, 0.60, 2.2);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -880,12 +1017,13 @@ function drawBaseScene(ctx, pal, t, opts) {
 function _ensureSlotCache(slot, pal, t, w, h, opts) {
   const cruising = typeof CRUISE !== 'undefined' && CRUISE.on;
   const dragOrWheel = _cvState.moving && !cruising;
-  const cruiseActiveMove = cruising && performance.now() >= CRUISE.dwellUntil;
+  const cruiseActiveMove = cruising && _cvState.moving;
   const fastMove = dragOrWheel || cruiseActiveMove;
-  const padMul = dragOrWheel ? 1.85 : (cruiseActiveMove ? 1.75 : 1.45);
+  // Keep one backing-store size through pointer down, cruise and dwell.
+  const padMul = (window.devicePixelRatio || 1) > 1.25 ? 1.36 : 1.48;
   const cw = Math.max(1, Math.round(w * padMul));
   const ch = Math.max(1, Math.round(h * padMul));
-  const dpr = fastMove ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (!slot.cv) slot.cv = document.createElement('canvas');
   if (slot.cv.width !== Math.round(cw * dpr) || slot.cv.height !== Math.round(ch * dpr)) {
     slot.cv.width = Math.round(cw * dpr);
@@ -895,7 +1033,7 @@ function _ensureSlotCache(slot, pal, t, w, h, opts) {
   const k = cam.s / (slot.s || 1);
   const tx = w / 2 - (cam.cx - slot.cx) * cam.s - (cw * k) / 2;
   const ty = h / 2 - (cam.cy - slot.cy) * cam.s - (ch * k) / 2;
-  const zHi = dragOrWheel ? 2.05 : (cruiseActiveMove ? 1.48 : 1.10);
+  const zHi = dragOrWheel ? 1.55 : (cruiseActiveMove ? 1.48 : 1.10);
   const zLo = dragOrWheel ? 0.48 : (cruiseActiveMove ? 0.68 : 0.90);
   const outOfBounds = tx > 2 || ty > 2 || tx + cw * k < w - 2 || ty + ch * k < h - 2 || k > zHi || k < zLo;
   const bmNow = opts.basemap || state.basemap || 'chart';
@@ -906,7 +1044,7 @@ function _ensureSlotCache(slot, pal, t, w, h, opts) {
   const bmDiff = slot.bm !== bmKey;
   const tiltDiff = slot.tilt !== !!state.tilt;
   const dprUpgrade = !fastMove && slot.dpr !== dpr;
-  const fastUpgrade = !fastMove && !!slot.fast;
+  const fastUpgrade = !fastMove && (!!slot.fast || Math.abs(k - 1) > 0.002);
 
   if (outOfBounds || visDiff || modeDiff || bmDiff || tiltDiff || dprUpgrade || fastUpgrade || slot.w !== w || slot.h !== h) {
     slot.cx = cam.cx; slot.cy = cam.cy; slot.s = cam.s;
@@ -926,7 +1064,8 @@ function _ensureSlotCache(slot, pal, t, w, h, opts) {
   };
 }
 
-function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
+function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone, sceneCam) {
+  const view = sceneCam || cam;
   if (!cultureTone) {
     const bm = state.basemap || 'chart';
     const gA = pal.gold * (bm === 'chart' ? 0.17 : 0.15);
@@ -941,9 +1080,9 @@ function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
     }
   }
   const isNight = pal.dark > 0.45 && !cultureTone;
-  const sun = sunAt(t), s = cam.s;
+  const sun = sunAt(t), s = view.s;
   ctx.save();
-  ctx.translate(w / 2 - cam.cx * s, h / 2 - cam.cy * s);
+  ctx.translate(w / 2 - view.cx * s, h / 2 - view.cy * s);
   ctx.scale(s, s);
 
   // 1. Sleek animated ocean current & wind filaments
@@ -973,7 +1112,7 @@ function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
     ctx.stroke();
   }
 
-  // 2. Warm night village lights + 18:02 Tanka raft lights + rotating lighthouse beacon + OTA ferry counterfactual
+  // 2. Warm night village lights + 18:08 Tanka raft lights + rotating lighthouse beacon + OTA ferry counterfactual
   if ((isNight || sun.alt < 2) && s >= 4.2 && _cvState.bldPts.length) {
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.0022), ws = 1.8 / s;
     ctx.fillStyle = `rgba(255, 205, 112, ${(0.72 * pulse).toFixed(2)})`;
@@ -986,9 +1125,9 @@ function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
   }
   const mTod = tod(t), ssMin = sunSetOn(dayOf(t)), srMin = sunRiseOn(dayOf(t));
   if (!cultureTone && _cvState.raftLights.length && (mTod >= ssMin - 18 || mTod < srMin - 15)) {
-    const litFrac = mTod < srMin - 15 ? 1 : clamp((mTod - (ssMin - 18)) / 32, 0.15, 1);
+    const litFrac = mTod < srMin - 15 ? 1 : clamp((mTod - ssMin + 2) / 23, 0, 1);
     const maxBatch = Math.ceil(litFrac * 5);
-    const haloR = clamp(5.2 / s, 0.55, 4.8), coreS = clamp(2.2 / s, 0.28, 2.2);
+    const haloR = clamp(5.2 / s, 0.26, 4.8), coreS = clamp(2.2 / s, 0.12, 2.2);
     ctx.fillStyle = 'rgba(255, 188, 72, 0.24)';
     ctx.beginPath();
     for (let i = 0; i < _cvState.raftLights.length; i++) {
@@ -999,6 +1138,24 @@ function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
       ctx.arc(rf.x, rf.y, r, 0, Math.PI * 2);
     }
     ctx.fill();
+    // Reflections follow the lights, with shorter, broken ripples further below each lamp.
+    if (s >= 5) {
+      ctx.save();
+      ctx.lineWidth = 1 / s;
+      for (let row = 1; row <= 5; row++) {
+        ctx.strokeStyle = 'rgba(255,198,104,' + (0.42 / Math.sqrt(row)) + ')';
+        ctx.beginPath();
+        for (const rf of _cvState.raftLights) {
+          if (rf.batch >= maxBatch) continue;
+          const phase = rf.ph + now * .002 + row;
+          const dx = (1 + Math.sin(phase) * .5) * (6 - row) * .4 / s;
+          const x = rf.x + Math.cos(phase) / s, y = rf.y + (2 + row * 1.9) / s;
+          ctx.moveTo(x - dx, y); ctx.lineTo(x + dx, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     ctx.fillStyle = '#FFE599';
     ctx.beginPath();
     for (let i = 0; i < _cvState.raftLights.length; i++) {
@@ -1016,10 +1173,11 @@ function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
     ctx.fillStyle = bg;
     ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, beamLen, sweep - 0.28, sweep + 0.28); ctx.closePath(); ctx.fill();
   }
+  if (sceneCam) { ctx.restore(); return; }
   if (state.otaMode && !cultureTone) {
     const pier = project(110.17715, 18.58924), isl = project(110.19637, 18.57824);
     const away = project(110.228, 18.562), qsw = project(109.9759, 18.4123);
-    const gone = mTod >= 18 * 60 + 30;
+    const gone = mTod >= 18 * 60;
     ctx.save();
     ctx.setLineDash([5 / s, 4 / s]);
     ctx.lineWidth = 2.0 / s;
@@ -1031,7 +1189,7 @@ function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone) {
     ctx.beginPath(); ctx.moveTo(pier[0], pier[1]); ctx.lineTo(qsw[0], qsw[1]); ctx.stroke();
     ctx.setLineDash([]);
     if (gone) {
-      const drift = clamp((mTod - (18 * 60 + 30)) / 90, 0, 1);
+      const drift = clamp((mTod - (18 * 60)) / 90, 0, 1);
       const bx = isl[0] + (away[0] - isl[0]) * (0.15 + 0.85 * drift);
       const by = isl[1] + (away[1] - isl[1]) * (0.15 + 0.85 * drift);
       ctx.strokeStyle = 'rgba(255, 107, 74, 0.65)';
@@ -1128,7 +1286,8 @@ function renderMapCanvas(now) {
   const cv = document.getElementById('mapcv');
   if (!cv) return;
   const w = Math.max(1, Math.round(W)), h = Math.max(1, Math.round(H));
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // Keep only effects on the transparent front buffer.
+  const dpr = Math.min(state.lens ? 2 : 1.25, window.devicePixelRatio || 1);
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     _cvState.dirty = true;
@@ -1138,9 +1297,9 @@ function renderMapCanvas(now) {
   const anim = !_reduceMotion && !document.hidden;
   if (anim) _cvState.wavePhase += dt * (state.branch === 'alt' || state.preset === 'windy' ? 3.2 : 1.15);
 
-  const active = _cvState.dirty || _cvState.moving || (typeof CRUISE !== 'undefined' && CRUISE.on) || state.lens || _cvState.ripples.length || state.userLoc;
+  const active = _cvState.dirty || state.lens || _cvState.ripples.length || state.userLoc;
   if (!_cvState.dirty && now - _cvState.lastDraw < 8) return;
-  if (!active && (!anim || now - _cvState.lastDraw < 40)) return;
+  if (!active && (!anim || now - _cvState.lastDraw < 60)) return;
   _cvState.lastDraw = now;
   _cvState.dirty = false;
   if (!_cvState.built) compileMapPaths();
@@ -1148,7 +1307,19 @@ function renderMapCanvas(now) {
   const ctx = _cvState.ctx || (_cvState.ctx = cv.getContext('2d'));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const b = _ensureSlotCache(_cvState.baseSlot, pal, state.t, w, h, {});
-  ctx.drawImage(_cvState.baseSlot.cv, b.dx, b.dy, b.dw, b.dh);
+  // Move the cached raster on the compositor instead of copying millions of pixels per frame.
+  const slot = _cvState.baseSlot, surface = slot.cv;
+  if (!surface.isConnected) {
+    surface.className = 'map-surface';
+    surface.setAttribute('aria-hidden','true');
+    cv.before(surface);
+  }
+  if (surface.style.width !== slot.cw+'px') surface.style.width = slot.cw+'px';
+  if (surface.style.height !== slot.ch+'px') surface.style.height = slot.ch+'px';
+  const px = x => _cvState.moving ? x : Math.round(x * slot.dpr) / slot.dpr;
+  const transform = 'translate3d('+px(b.dx)+'px,'+px(b.dy)+'px,0) scale('+(b.dw/slot.cw)+')';
+  if (slot.transform !== transform) surface.style.transform = slot.transform = transform;
+  ctx.clearRect(0,0,w,h);
   drawDynamicAtmosphere(ctx, pal, state.t, w, h, now, _cvState.wavePhase, false);
   if (state.lens && typeof drawPortalOverlay === 'function') drawPortalOverlay(ctx, w, h, now, _cvState.wavePhase);
 }
@@ -1156,7 +1327,7 @@ function renderMapCanvas(now) {
 function startCanvasLoop() {
   if (_cvState.raf) return;
   const tick = (now) => {
-    renderMapCanvas(now);
+    if (!CRUISE.on && !filmOpen) renderMapCanvas(now);
     _cvState.raf = requestAnimationFrame(tick);
   };
   _cvState.raf = requestAnimationFrame(tick);

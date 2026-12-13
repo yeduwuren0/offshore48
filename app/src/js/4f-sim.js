@@ -3,8 +3,7 @@ let _delayOpen = false;
 let _labOpen = false;
 let _toastTimer = null;
 
-function computeBudget() {
-  const ch = chain();
+function computeBudget(ch = chain()) {
   const lean = { total: 0, by_cat: { transport: 0, food: 0, tickets: 0, lodging: 0 } };
   const comfort = { total: 0, by_cat: { transport: 0, food: 0, tickets: 0, lodging: 0 } };
   for (const it of ch) {
@@ -194,10 +193,11 @@ function renderMapbar() {
   if (typeof updateBasemapAttrib === 'function') updateBasemapAttrib();
   if (bar) {
     bar.innerHTML =
+      `<button id="mbEdit" class="mb">＋ ${tx(['编辑行程','Edit trip'])}</button>` +
       `<div class="mb-seg route-seg" role="group" aria-label="${tx(['选择路线', 'Select route'])}">` +
         `<button id="prClassic" class="mb${p === 'classic' ? ' on' : ''}" data-set-preset="classic">${tx(UI.routeClassic)}</button>` +
         `<button id="prLight" class="mb${p === 'lighthouse' ? ' on' : ''}" data-set-preset="lighthouse">${tx(UI.routeLight)}</button>` +
-        `<button id="mbBranch" class="mb${p === 'windy' || state.branch === 'alt' ? ' on alt' : ''}" data-set-preset="windy">${tx(UI.routeWindy)}</button>` +
+        `<button id="mbBranch" class="mb${p === 'windy' ? ' on alt' : ''}" data-set-preset="windy">${tx(UI.routeWindy)}</button>` +
         (p === 'custom' ? `<span class="mb-tag">${tx(UI.routeCustom)}</span>` : '') +
       `</div>` +
       `<div class="mb-seg bm-seg" id="mbBasemap" role="group" aria-label="${tx(['底图切换', 'Basemap'])}">` +
@@ -213,6 +213,8 @@ function renderMapbar() {
   if (rail) {
     rail.innerHTML =
       `<div class="lab-tray"${_labOpen ? '' : ' hidden'}>` +
+      `<button id="mbLoc" class="mb${state.userLoc ? ' on' : ''}" aria-pressed="${!!state.userLoc}" title="${tx(['定位我在哪（不在陵水时自动切换新村码头演示）', 'Locate me (falls back to Xincun Pier demo outside Lingshui)'])}">📍 ${tx(['我在现场', 'Locate'])}</button>` +
+      `<button id="mbTide" class="mb${state.sheet === 'tide' ? ' on' : ''}">${tx(UI.tideBtn)}</button>` +
         `<button id="mbLens" class="mb${state.lens ? ' on' : ''}" aria-pressed="${state.lens}">${gSplit}${tx(UI.lensBtn)}</button>` +
         `<button id="mbTilt" class="mb${state.tilt ? ' on' : ''}" aria-pressed="${state.tilt}">${tx(UI.tilt25d)}</button>` +
         `<button id="mbDelay" class="mb${state.delay || _delayOpen ? ' on' : ''}${misses ? ' warn' : ''}" aria-expanded="${_delayOpen}">${esc(delayLbl)}</button>` +
@@ -220,8 +222,7 @@ function renderMapbar() {
         `<button id="mbRuler" class="mb${state.ruler ? ' on' : ''}" aria-pressed="${state.ruler}">${tx(UI.rulerBtn)}</button>` +
         `<button id="mbSound" class="mb${state.sound ? ' on' : ''}" aria-pressed="${state.sound}">${tx(UI.soundBtn)}</button>` +
       `</div>` +
-      `<button id="mbLoc" class="mb${state.userLoc ? ' on' : ''}" aria-pressed="${!!state.userLoc}" title="${tx(['定位我在哪（不在陵水时自动切换新村码头演示）', 'Locate me (falls back to Xincun Pier demo outside Lingshui)'])}">📍 ${tx(['我在现场', 'Locate'])}</button>` +
-      `<button id="mbTide" class="mb${state.sheet === 'tide' ? ' on' : ''}">${tx(UI.tideBtn)}</button>` +
+      `<button id="mbFilm" class="mb">▶ ${tx(['沉浸短片', 'Film'])}</button>` +
       `<button id="mbSnap" class="mb">${gCard}${tx(UI.snapBtn)}</button>` +
       `<button id="labToggle" class="mb${_labOpen ? ' on' : ''}" aria-expanded="${_labOpen}">⚙ ${tx(['地图工具', 'Map Tools'])}</button>`;
   }
@@ -297,6 +298,9 @@ function bindSim() {
     } else if (b.id === 'mbRuler') {
       setRulerMode(!state.ruler);
       if (typeof sndTick === 'function') sndTick();
+    } else if (b.id === 'mbEdit') { _exploreOpen=false; _depOpen=false; _delayOpen=false; renderMapbar(); renderDepPop(); openRouteEditor();
+    } else if (b.id === 'mbFilm') {
+      startFilm();
     } else if (b.id === 'mbSound') {
       if (typeof toggleSound === 'function') toggleSound();
       renderMapbar();

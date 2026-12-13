@@ -1,0 +1,202 @@
+[
+  {
+    "id": "nasa-lagoons",
+    "title": "The Fish Farms of Hainan Island (ISS065-E-31198)",
+    "author": "Expedition 65 crew",
+    "author_url": "https://www.nasa.gov/mission/expedition-65/",
+    "source_url": "https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?frame=31198&mission=ISS065&roll=E",
+    "original_url": "https://eol.jsc.nasa.gov/DatabaseImages/EO/highres/ISS065/ISS065-E-31198.JPG",
+    "source_attribution_page": "https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?frame=31198&mission=ISS065&roll=E",
+    "license": "NASA public domain",
+    "license_url": "https://eol.jsc.nasa.gov/collections/earthfromspace/faq.htm",
+    "share_alike": false,
+    "taken_date": "2021-05-09",
+    "coordinates_lat_lon": null,
+    "web_px": [
+      1200,
+      800
+    ],
+    "web_bytes": 165186,
+    "file_web": "web/nasa-lagoons.webp",
+    "attribution_line_en": "Image courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center (ISS065-E-31198; resized and converted to WebP).",
+    "suggested_placement": "S02",
+    "cap_zh": "国际空间站实拍。画面中央偏下是黎安潟湖及入海口，左上可见部分新村潟湖。",
+    "cap_en": "Astronaut view from the ISS. Li’an Lagoon and its sea inlet sit near the lower centre, with part of Xincun Lagoon in the upper left.",
+    "flag_zh": "2021 年宇航员摄影",
+    "flag_en": "ISS photograph, 2021"
+  },
+  {
+    "id": "xincun-rafts-close-2013",
+    "title": "Lingshui Hainan - panoramio (22).jpg",
+    "author": "Tanya Dedyukhina",
+    "author_url": "https://web.archive.org/web/20161028141405/http://www.panoramio.com/user/2900405?with_photo_id=104185082",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_Hainan_-_panoramio_%2822%29.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Lingshui_Hainan_-_panoramio_%2822%29.jpg",
+    "source_attribution_page": "https://web.archive.org/web/20161028141351/http://www.panoramio.com/photo/104185082",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "share_alike": false,
+    "taken_date": "2013-02-01",
+    "coordinates_lat_lon": [
+      18.412747,
+      109.969121
+    ],
+    "web_px": [
+      960,
+      720
+    ],
+    "web_bytes": 219126,
+    "file_web": "web/xincun-rafts-close-2013.webp",
+    "attribution_line_en": "\"Lingshui Hainan - panoramio (22).jpg\" by Tanya Dedyukhina, CC BY 3.0; resized and converted to WebP.",
+    "suggested_placement": "S08 / S08a",
+    "cap_zh": "2013 年的新村港渔排近景，前景停着几艘渔船。",
+    "cap_en": "Fishing boats moored beside floating fish farms in Xincun Harbour, 2013.",
+    "flag_zh": "历史实拍",
+    "flag_en": "Historic photograph"
+  },
+  {
+    "id": "xincun-rafts-wide-2013",
+    "title": "Lingshui Hainan - panoramio (23).jpg",
+    "author": "Tanya Dedyukhina",
+    "author_url": "https://web.archive.org/web/20161028141428/http://www.panoramio.com/user/2900405?with_photo_id=104185085",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_Hainan_-_panoramio_%2823%29.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Lingshui_Hainan_-_panoramio_%2823%29.jpg",
+    "source_attribution_page": "https://web.archive.org/web/20161028141622/http://www.panoramio.com/photo/104185085",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "share_alike": false,
+    "taken_date": "2013-02-01",
+    "coordinates_lat_lon": [
+      18.412946,
+      109.968982
+    ],
+    "web_px": [
+      960,
+      720
+    ],
+    "web_bytes": 186470,
+    "file_web": "new_candidates/xincun-rafts-wide-2013.webp",
+    "attribution_line_en": "\"Lingshui Hainan - panoramio (23).jpg\" by Tanya Dedyukhina, CC BY 3.0; resized and converted to WebP.",
+    "suggested_placement": "S08 / S08a",
+    "cap_zh": "2013 年的新村港渔排远景，水面分布着成片船屋与鱼笼。",
+    "cap_en": "Floating homes and fish pens across Xincun Harbour, photographed in 2013.",
+    "flag_zh": "历史实拍",
+    "flag_en": "Historic photograph"
+  },
+  {
+    "id": "xincun-fishing-boats-2004",
+    "title": "LingShui Fishing Boats - panoramio.jpg",
+    "author": "Aaron Zhu",
+    "author_url": "https://web.archive.org/web/20161019033245/http://www.panoramio.com/user/76164?with_photo_id=19480032",
+    "source_url": "https://commons.wikimedia.org/wiki/File:LingShui_Fishing_Boats_-_panoramio.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/LingShui_Fishing_Boats_-_panoramio.jpg",
+    "source_attribution_page": "https://web.archive.org/web/20161019033248/http://www.panoramio.com/photo/19480032",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "share_alike": true,
+    "taken_date": "2004-01-23",
+    "coordinates_lat_lon": [
+      18.411378,
+      109.969711
+    ],
+    "web_px": [
+      960,
+      720
+    ],
+    "web_bytes": 171826,
+    "file_web": "new_candidates/xincun-fishing-boats-2004.webp",
+    "attribution_line_en": "\"LingShui Fishing Boats - panoramio.jpg\" by Aaron Zhu, CC BY-SA 3.0; resized and converted to WebP.",
+    "suggested_placement": "S08 / S08a",
+    "cap_zh": "2004 年的新村港渔船，照片右下角保留原片日期。",
+    "cap_en": "Fishing boats in Xincun Harbour in 2004. The original date stamp is visible at lower right.",
+    "flag_zh": "历史实拍",
+    "flag_en": "Historic photograph"
+  },
+  {
+    "id": "daidai-south",
+    "title": "South beach in Daidai island Lingshui Hainan.jpg",
+    "author": "Charlie fong",
+    "author_url": "https://commons.wikimedia.org/wiki/User:Charlie_fong",
+    "source_url": "https://commons.wikimedia.org/wiki/File:South_beach_in_Daidai_island_Lingshui_Hainan.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/South_beach_in_Daidai_island_Lingshui_Hainan.jpg",
+    "source_attribution_page": "https://commons.wikimedia.org/wiki/User:Charlie_fong",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "share_alike": true,
+    "taken_date": "2021-10-24",
+    "coordinates_lat_lon": [
+      18.386583,
+      109.982561
+    ],
+    "web_px": [
+      960,
+      640
+    ],
+    "web_bytes": 90292,
+    "file_web": "web/daidai-south.webp",
+    "attribution_line_en": "\"South beach in Daidai island Lingshui Hainan.jpg\" by Charlie fong, CC BY-SA 4.0; resized and converted to WebP.",
+    "suggested_placement": "daidai-island",
+    "cap_zh": "呆呆岛景区南岸沙滩，海岸线向远处的山脚延伸。",
+    "cap_en": "The south beach at Daidai, with the shoreline curving towards the hills.",
+    "flag_zh": "",
+    "flag_en": ""
+  },
+  {
+    "id": "daidai-sunrise",
+    "title": "Sunrise above the Daidai peninsula Lingshui.jpg",
+    "author": "Charlie fong",
+    "author_url": "https://commons.wikimedia.org/wiki/User:Charlie_fong",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sunrise_above_the_Daidai_peninsula_Lingshui.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/36/Sunrise_above_the_Daidai_peninsula_Lingshui.jpg",
+    "source_attribution_page": "https://commons.wikimedia.org/wiki/User:Charlie_fong",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "share_alike": true,
+    "taken_date": "2021-10-25",
+    "coordinates_lat_lon": [
+      18.386619,
+      109.980744
+    ],
+    "web_px": [
+      960,
+      540
+    ],
+    "web_bytes": 66984,
+    "file_web": "web/daidai-sunrise.webp",
+    "attribution_line_en": "\"Sunrise above the Daidai peninsula Lingshui.jpg\" by Charlie fong, CC BY-SA 4.0; resized and converted to WebP.",
+    "suggested_placement": "daidai-island",
+    "cap_zh": "呆呆岛南岸日出，晨光映在沙滩与海面。",
+    "cap_en": "Sunrise over Daidai’s south beach.",
+    "flag_zh": "日出",
+    "flag_en": "Sunrise"
+  },
+  {
+    "id": "lingshui-railway-2024",
+    "title": "Lingshui Railway Station 2024 02 08 001.jpg",
+    "author": "Slzkud",
+    "author_url": "https://commons.wikimedia.org/wiki/User:Slzkud",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_Railway_Station_2024_02_08_001.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Lingshui_Railway_Station_2024_02_08_001.jpg",
+    "source_attribution_page": "https://commons.wikimedia.org/wiki/User:Slzkud",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "share_alike": true,
+    "taken_date": "2024-02-08",
+    "coordinates_lat_lon": [
+      18.537616,
+      110.029282
+    ],
+    "web_px": [
+      960,
+      720
+    ],
+    "web_bytes": 81048,
+    "file_web": "web/lingshui-railway-2024.webp",
+    "attribution_line_en": "\"Lingshui Railway Station 2024 02 08 001.jpg\" by Slzkud, CC BY-SA 4.0; resized and converted to WebP.",
+    "suggested_placement": "lingshui-railway-station",
+    "cap_zh": "从站前广场望向陵水站站房，屋顶可见「陵水站」站名。",
+    "cap_en": "Lingshui Railway Station as seen from the forecourt, with the station name visible above the entrance.",
+    "flag_zh": "",
+    "flag_en": ""
+  }
+]

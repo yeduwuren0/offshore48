@@ -118,16 +118,16 @@ student_saves = [(s["id"], s["card_title_zh"], c["student_save"]) for s in stops
 save_lo = sum(x[2]["min"] for x in student_saves)
 save_hi = sum(x[2]["max"] for x in student_saves)
 
-formula_zh = ("轻装档 = 每一项取公开价的低端，不含可选项和水上项目，门票取成人公开价，住宿取步行范围内的具名样本。"
-              "舒适档 = 每一项取高端，含桨板等体验，住宿取舒适档。两人同行：打车均摊、住宿合住。")
-formula_en = ("Lean = the low end of every line, excluding optional items and water activities, with tickets at the adult public price and lodging at a walkable named sample. "
-              "Comfort = the high end of every line, including paddle boards and the like, with comfort-tier lodging. For two travellers: cab fares split, rooms shared.")
+formula_zh = ("轻装档取各项低端价和成人公开票价，不含可选项和水上项目。舒适档取各项高端价，含桨板等体验。"
+              "住宿按具名样本估算，订前请核实房价和步行距离。两人同行，车费均摊、住宿合住。")
+formula_en = ("Lean uses low-end prices and published adult fares, excluding optional and water activities. Comfort uses high-end prices and includes activities such as paddleboarding. "
+              "Lodging estimates use named properties. Confirm rates and walking distances before booking. For two travellers, cab fares are split and rooms are shared.")
 tiers = {
     "lean": {"label_zh": "轻装", "label_en": "Lean", "total": lean_total, "by_cat": lean_t, "rows": lean_rows},
     "comfort": {"label_zh": "舒适", "label_en": "Comfort", "total": comf_total, "by_cat": comf_t, "rows": comf_rows},
     "formula_zh": formula_zh, "formula_en": formula_en,
-    "student_note_zh": "若学生优惠适用，可再省约 ¥%d–%d（外国学生证能否享受没有结论，不计入档位）。" % (save_lo, save_hi),
-    "student_note_en": "If student discounts apply you could save about ¥%d–%d more (not confirmed for foreign student cards, so not counted in either tier)." % (save_lo, save_hi),
+    "student_note_zh": "若两站优惠都适用，按公开票价估算共省约 ¥%d–%d；猴岛官网产品页列学生优惠价 ¥120，相对成人参考价 ¥154 少 ¥34（非窗口确认价）。外国学生证资格待核，优惠不计入两档费用。" % (save_lo, save_hi),
+    "student_note_en": "If eligible at both parks, estimated savings based on public prices are ¥%d–%d. The Monkey Island official product page lists a ¥120 student fare, ¥34 below the ¥154 adult reference (not a confirmed counter fare). Foreign student-card eligibility is unverified; discounts are not counted in either cost tier." % (save_lo, save_hi),
     "student_saves": [{"ref": r, "title_zh": z, "min": c["min"], "max": c["max"]} for r, z, c in student_saves],
     "party_zh": "两人同行：打车均摊、住宿合住。", "party_en": "Two travellers: cab fares split, rooms shared.",
 }
@@ -150,10 +150,10 @@ firm = [f for f in facts if f[3] in ("verified", "likely")]
 open_items = [f for f in facts if f[3] not in ("verified", "likely")]
 verify = {"firm": len(firm), "open": len(open_items), "total": len(facts),
           "by_kind": {k: [sum(1 for f in facts if f[0] == k and f[3] in ("verified", "likely")), sum(1 for f in facts if f[0] == k)] for k in ("hours", "cost", "place", "fare")},
-          "line_zh": "%d 项有依据 · %d 项待电询" % (len(firm), len(open_items)),
-          "line_en": "%d items sourced · %d to confirm" % (len(firm), len(open_items)),
-          "definition_zh": "路线里每个营业时间、每笔费用、每个位置的精度、每段非步行车船费，共 %d 项。资料里写明来源并核对过的算'有依据'；其余是带依据的估计，列在出发前核实清单里。" % len(facts),
-          "definition_en": "Every opening time, every cost line, every place position and every non-walking fare on the route: %d items. Those with a stated source we checked count as sourced; the rest are reasoned estimates and appear in the pre-departure checklist." % len(facts)}
+          "line_zh": "%d 项有依据 · %d 项待核字段" % (len(firm), len(open_items)),
+          "line_en": "%d sourced fields · %d to verify" % (len(firm), len(open_items)),
+          "definition_zh": "主路线共计 %d 个字段，涵盖游览站营业时间与开销、地点坐标、非步行路费和住宿费用。标为「已核实」或「有出处」的计为有依据，标为「估计」或「待确认」的列入待核字段。" % len(facts),
+          "definition_en": "The main route tracks %d fields across stop hours and costs, map coordinates, non-walking fares and lodging prices. Verified and sourced fields count as sourced. Estimates and unconfirmed fields are listed for verification." % len(facts)}
 
 import checklist as CL  # noqa: E402
 vlist = CL.build(stops, legs, nights, alt_stops, VCHECK)
@@ -191,7 +191,7 @@ route = {
     "cost_summary": {"categories": summary, "total": total, "unit": "CNY per person"},
     "verify_checklist": vlist,
 }
-out = os.path.join(ROOT, "data", "route.json")
+out = os.environ.get("OFFSHORE_ROUTE_OUT", os.path.join(ROOT, "data", "route.json"))
 with open(out, "w", encoding="utf-8") as f:
     json.dump(route, f, ensure_ascii=False, indent=1)
 print("wrote", out, "stops", len([s for s in stops if s["kind"] == "stop"]), "legs", len(legs), "alt", len(alt_stops), "total", total,

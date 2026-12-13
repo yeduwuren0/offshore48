@@ -5,6 +5,8 @@
   "main": "index.js",
   "scripts": {
     "build": "node build.js",
+    "build:release": "node build.js --sync-docs",
+    "check:release": "node tools/check-release.js",
     "validate": "python ../data/validate_route.py",
     "test": "python ../data/validate_route.py && node build.js"
   },

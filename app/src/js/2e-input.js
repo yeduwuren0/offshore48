@@ -76,6 +76,7 @@ function bindMap() {
     if (typeof portalPointerDown === 'function' && portalPointerDown(e)) { e.preventDefault(); return; }
     if ((e.shiftKey || state.ruler) && typeof rulerDown === 'function') { e.preventDefault(); rulerDown(e); return; }
     if (e.target.closest('.mk,.night-mk,.epoi')) return;
+    if (camAnim) { cancelAnimationFrame(camAnim); camAnim = null; }
     pts.set(e.pointerId, [e.clientX, e.clientY]);
     wrap.setPointerCapture(e.pointerId);
     const now = performance.now();

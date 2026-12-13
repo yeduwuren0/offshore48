@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------- v9 Offshore Studio: Ferry Flipboard, OTA 22:00 Counterfactual, 18:02 Nightfall Theater, Dec Tide Calendar & Gauge, Student ID 3D Flip, Boarding Pass Tear
+// ---------------------------------------------------------------- v9 Offshore Studio: Ferry Flipboard, OTA 22:00 Counterfactual, 18:08 Nightfall Theater, Dec Tide Calendar & Gauge, Student ID 3D Flip, Boarding Pass Tear
 let _ferryOpen = false;
 let _otaReceipt = false;
 let _studioTimer = 0;
@@ -119,10 +119,10 @@ function applyRoommateMatch() {
     preset = me === 'sunset' ? 'lighthouse' : 'windy';
     tr = me === 'budget' ? 'bus' : 'taxi';
     noteZh = me === 'sunset'
-      ? '室友怕晕船 × 你想看日落 → 已切「灯塔慢游」，去清水湾灯塔看18:02日落，全程不上晃船'
+      ? '室友怕晕船 × 你想看日落 → 已切「灯塔慢游」，去清水湾灯塔看日落，全程不上晃船'
       : '室友怕晕船 → 已切「岸上吃货备选」，保留沿岸美食与人文，避开海上颠簸';
     noteEn = me === 'sunset'
-      ? 'Seasick mate × Sunset → Lighthouse shore loop for 18:02 Clearwater sunset, no rough boats'
+      ? 'Seasick mate × Sunset → Lighthouse shore loop for Clearwater sunset, no rough boats'
       : 'Seasick mate → Switched to Shoreline Plan B with coastal markets & zero boat swell';
   } else if (me === 'budget') {
     preset = 'classic'; tr = 'bus'; date = '2026-12-18'; time = '11:00';
@@ -130,10 +130,10 @@ function applyRoommateMatch() {
     noteEn = 'Budget priority → Local Bus mode from 11:00 with evening bus cutoff guardrails';
   } else if (me === 'sunset' && mate === 'photo') {
     preset = 'lighthouse'; tr = 'car'; date = '2026-12-20'; time = '09:00';
-    noteZh = '日落 × 拍大片 → 已切「大潮日自驾环游」，解锁岭仔海草礁石+灯塔黄金机位';
-    noteEn = 'Sunset × Scenic → Spring-tide rental car on Lighthouse route for reef & sunset shots';
+    noteZh = '日落 × 拍大片 → 已切「大潮日自驾环游」，经香水湾到清水湾灯塔拍日落';
+    noteEn = 'Sunset × Scenic → Spring-tide rental car on Lighthouse route for bay & sunset shots';
   } else if (me === 'market' || mate === 'noodles') {
-    preset = 'classic'; tr = 'ebike'; date = '2026-12-18'; time = '14:00';
+    preset = 'windy'; tr = 'ebike'; date = '2026-12-18'; time = '14:00';
     noteZh = '逛夜市 × 吃地道 → 已切「短途电瓶车+长途打车护航」，串联新村早晚市与酸粉老店';
     noteEn = 'Night markets × Foodie → E-bike short hops (+auto cab for >16km) across food alleys';
   } else {
@@ -150,7 +150,7 @@ function applyRoommateMatch() {
   if (typeof renderMapbar === 'function') renderMapbar();
   if (typeof sndBell === 'function') sndBell();
   if (typeof showMapToast === 'function') showMapToast(tx([noteZh, noteEn]));
-  if (typeof goStop === 'function') goStop(mate === 'seasick' ? (preset === 'lighthouse' ? 'P_qingshui-lighthouse' : 'S08a') : 'S08', true);
+  if (typeof goStop === 'function') goStop(preset === 'lighthouse' ? 'P_qingshui-lighthouse' : preset==='windy'?'S08a':'S08', true);
 }
 
 function depSummaryLine() {
@@ -219,7 +219,7 @@ function renderDepPop() {
       `<button type="button" class="${state.depTime === '14:00' ? 'on' : ''}" data-dep-t="14:00">14:00 ${tx(['经典', 'Default'])}</button>` +
       `<button type="button" class="${state.depTime === '16:00' ? 'on' : ''}" data-dep-t="16:00">16:00 ${tx(['傍晚', 'Late'])}</button>` +
     `</div>` +
-    `<div class="dp-sec mono">${tx(['出行方式与人数 (车房即时重算)', 'TRANSPORT & PARTY (LIVE AA)'])}</div>` +
+    `<div class="dp-sec mono">${tx(['出行方式与人数（车费与房费即时重算）', 'TRANSPORT & GROUP SIZE (COSTS UPDATE)'])}</div>` +
     `<div class="dp-chips d4">${trBtns}</div>` +
     `<div class="dp-chips d3">${paxBtns}</div>` +
     `<div class="dp-sec mono">${tx(['一键测试剧本', 'QUICK SCENARIOS'])}</div>` +
@@ -297,7 +297,15 @@ function driverCardSheet(stopId) {
       zh: `师傅您好，我们一共 ${pax} 位，请送到「${addr || nameZh}」，谢谢！`,
       en: `Hello driver, ${pax} of us going to "${nameZh}" (${addr || 'pinned address'}). Thank you!`,
     },
-    isFerry ? {
+    s.id === 'S08' ? {
+      tag_zh: '确认回程', tag_en: 'RETURN BOAT',
+      zh: `我们共 ${pax} 人。今晚 19:10 能接我们回岸吗？在哪个码头上船？往返怎么收费？`,
+      en: `There are ${pax} of us. Can you take us back at 7:10 pm? Which pier should we use, and how much is the round trip?`,
+    } : s.id === 'S07' ? {
+      tag_zh: '入馆预约', tag_en: 'MUSEUM ENTRY',
+      zh: '请问持外国护照怎么预约参观？到哪里验票？',
+      en: 'How do I book with a foreign passport, and where is the ticket check?',
+    } : isFerry ? {
       tag_zh: '码头/窗口核验', tag_en: 'PIER / TICKET COUNTER',
       zh: `请问去对岸的末班回程船（或缆车）今天几点停？我们 ${pax} 个人用护照和在读证明能现场买票吗？`,
       en: `What time is today's last return boat/cable? Can ${pax} of us buy tickets with a passport + student ID?`,
@@ -322,8 +330,13 @@ function driverCardSheet(stopId) {
   ];
   const g = s.coord ? s.coord.gcj02 : null;
   const amapUrl = g ? `https://uri.amap.com/marker?position=${g.lng},${g.lat}&name=${encodeURIComponent(addr || nameZh)}&src=offshore48&coordinate=gaode&callnative=1` : '';
-  const alertLine = isFerry
-    ? `<div class="dcard-warn">⚠ ${tx(['注意窗口硬红线：呆呆岛末班船 17:00 · 分界洲冬末班 18:30 · 猴岛 16:50 停入', 'Hard cutoffs: Daidai boat 17:00 · Fenjiezhou 18:30 · Monkey Is. gate 16:50'])}</div>`
+  if (s.id === 'S05') phrases.splice(2, 0, {
+    tag_zh: '先问配料', tag_en: 'CHECK INGREDIENTS',
+    zh: '这碗酸粉里有哪些配料？有沙虫干吗？可以分开放吗？',
+    en: 'What goes into the noodles? Are there dried sandworms? Could you put the toppings on the side?',
+  });
+  const alertLine = isFerry && !['S07','S08'].includes(s.id)
+    ? `<div class="dcard-warn">⚠ ${tx(['行程参考 · 呆呆岛末班 17:00 · 分界洲按 18:00 前离岛安排 · 南湾猴岛 16:50 停止入园', 'Planning times · Daidai last boat 17:00 · Leave Fenjiezhou by 18:00 · Nanwan Monkey Island last entry 16:50'])}</div>`
     : '';
   const phHtml = phrases.map((ph) =>
     `<div class="dcard-ph crop-card">` +
@@ -360,7 +373,7 @@ function drawerMissionStrip() {
     `<div class="dm-bar mono"><span>48H · ${DAYS[0]} ${DATES[0]} ${state.depTime} · ${tx([tmObj.shortZh, tmObj.shortEn])} ${state.party}${tx(['人', 'p'])}</span><button type="button" class="dm-dep" data-studio="dep">${tx(['改出发/交通', 'Trip Setup'])}</button></div>` +
     `<div class="dm-btns">` +
       `<button class="dm-btn" data-studio="ota">▶ ${tx(['OTA 22:00 避坑', 'OTA 22:00 Replay'])}</button>` +
-      `<button class="dm-btn" data-studio="night">🌆 ${tx(['18:02 渔排点灯', '18:02 Rafts'])}</button>` +
+      `<button class="dm-btn" data-studio="night">🌆 ${tx(['18:08 渔排点灯', '18:08 Rafts'])}</button>` +
       `<button class="dm-btn" data-studio="tide">🌊 ${tx(['潮汐与学生证', 'Tides & ID'])}</button>` +
     `</div>` +
     `<div class="dm-foot mono"><span>${esc(tideFoot)}</span><b>${td2 ? td2.range.toFixed(2) + 'm' : '48H'} ✦</b></div>` +
@@ -388,16 +401,16 @@ function renderFerryDock() {
   dock.hidden = false;
   if (wasHidden) syncFloatingTops();
   const m = tod(state.t);
-  const fGone = m >= hm('18:30'), dGone = m >= hm('17:00'), mGone = m >= hm('16:50');
+  const fGone = m >= hm('18:00'), dGone = m >= hm('17:00'), mGone = m >= hm('16:50');
   const key = [_ferryOpen ? 1 : 0, dGone ? 1 : 0, fGone ? 1 : 0, mGone ? 1 : 0, _otaReceipt ? 1 : 0, state.otaMode ? 1 : 0, state.lang, _ferryOpen ? fmtT(state.t) : ''].join('|');
   if (key === _lastFerryKey && !wasHidden) return;
   _lastFerryKey = key;
   if (!_ferryOpen) {
     dock.className = 'fd-mini';
     dock.innerHTML =
-      `<span class="fd-tag mono">LAST FERRY</span>` +
+      `<span class="fd-tag mono">${tx(['船班参考', 'FERRY PLANNER'])}</span>` +
       `<span class="fdm-st mono${dGone ? ' bad' : ''}">${tx(['呆呆', 'Daidai'])} 17:00 ${dGone ? '✕' : '✓'}</span>` +
-      `<span class="fdm-st mono${fGone ? ' bad' : ''}">${tx(['分界洲', 'Boundary'])} 18:30 ${fGone ? '✕' : '✓'}</span>` +
+      `<span class="fdm-st mono${fGone ? ' bad' : ''}">${tx(['分界洲 18:00（保守）', 'Fenjiezhou 18:00 plan'])} ${fGone ? '✕' : '✓'}</span>` +
       `<button class="fd-btn ota" data-ota-replay>▶ ${tx(['OTA 22:00对照', 'OTA Replay'])}</button>` +
       `<button class="fd-btn night" data-nightfall>🌆 ${tx(['渔排点灯', 'Nightfall'])}</button>` +
       `<button class="fd-btn" data-fd-expand>${tx(['展开 ▾', 'More ▾'])}</button>`;
@@ -405,40 +418,41 @@ function renderFerryDock() {
   }
   dock.className = 'fd-full';
   const rows = [
-    { name_zh: '南湾猴岛 · 停止入园', name_en: 'Monkey Island Gate', cut: hm('16:50'), cutStr: '16:50', gone_zh: '已停入 CLOSED', gone_en: 'CLOSED', ok_zh: '可入园 OPEN', ok_en: 'OPEN' },
-    { name_zh: '呆呆岛 · 末班离岛船', name_en: 'Daidai Last Boat', cut: hm('17:00'), cutStr: '17:00', gone_zh: '停航 GONE', gone_en: 'GONE', ok_zh: '正常开航 ON TIME', ok_en: 'ON TIME' },
-    { name_zh: '分界洲 · 冬季末班', name_en: 'Boundary Is. Ferry', cut: hm('18:30'), cutStr: '18:30', gone_zh: '停航 GONE', gone_en: 'GONE', ok_zh: '正常开航 ON TIME', ok_en: 'ON TIME' },
+    { name_zh: '南湾猴岛 · 停止入园', name_en: 'Nanwan Monkey Island · Last Entry', cut: hm('16:50'), cutStr: '16:50' },
+    { name_zh: '呆呆岛 · 末班离岛船', name_en: 'Daidai · Last Boat', cut: hm('17:00'), cutStr: '17:00' },
+    { name_zh: '分界洲 · 保守离岛时间', name_en: 'Fenjiezhou · Plan to Leave By', cut: hm('18:00'), cutStr: '18:00' },
   ];
   const anyGone = rows.some((r) => m >= r.cut);
   const flapRows = rows.map((r) => {
     const gone = m >= r.cut;
-    return `<div class="fd-row${gone ? ' gone' : ''}"><div class="fd-nm">${esc(state.lang === 'en' ? r.name_en : r.name_zh)}</div><div class="fd-tm mono">${r.cutStr}</div><div class="fd-st mono">${esc(state.lang === 'en' ? (gone ? r.gone_en : r.ok_en) : (gone ? r.gone_zh : r.ok_zh))}</div></div>`;
+    const status = gone ? tx(['已到参考时点', 'AT OR PAST']) : tx(['未到参考时点', 'BEFORE']);
+    return `<div class="fd-row${gone ? ' gone' : ''}"><div class="fd-nm">${esc(state.lang === 'en' ? r.name_en : r.name_zh)}</div><div class="fd-tm mono">${r.cutStr}</div><div class="fd-st mono">${esc(status)}</div></div>`;
   }).join('');
 
-  const advice = m >= hm('18:30')
-    ? tx(['分界洲 18:30 已收船（OTA 订票平台/旧攻略仍写 22:00）；此刻岸上只剩夜市、冷水滩与灯塔夜风。', 'Fenjiezhou ferry left at 18:30 (despite 22:00 on OTAs); stay on shore for night markets.'])
+  const advice = m >= hm('18:00')
+    ? tx(['已到分界洲 18:00 保守离岛参考时点。当天末班及开航情况请查景区公告。尚未上岛可改去夜市。', 'The timeline has reached our 18:00 target for leaving Fenjiezhou. Check the park notice for today’s last boat and service status. If you’re still on shore, try the night market.'])
     : m >= hm('17:00')
-      ? tx(['呆呆岛 17:00 末班已走，别按旧攻略登岛等日落；改去清水湾自由灯塔看 18:02 日落。', 'Daidai boat left at 17:00; head to Clearwater Bay for the 18:02 sunset instead.'])
-      : tx(['三班红线均在窗口内，拖动时间轴或点击下方实景对比。', 'All ferries running; scrub timeline or run counterfactual replay below.']);
+      ? tx(['时间轴已到呆呆岛 17:00 末班参考时点。尚未上岛可改去清水湾自由灯塔看日落。', 'The timeline has reached Daidai’s listed 17:00 last boat. If you’re still on shore, try the Freedom Lighthouse at Clearwater Bay for sunset.'])
+      : tx(['按时间轴对照上述参考时间。当天班次与入园时间请查景区公告。', 'Compare the selected time with the planning times above. Check park notices for today’s sailings and admission hours.']);
 
   const receipt = _otaReceipt ? `<div class="fd-receipt crop-card">
-    <div class="fdr-h"><span class="badge estimate">${tx(['旧攻略损失回执', 'OTA 22:00 LOSS RECEIPT'])}</span><span class="fdr-ok">${tx(['VS 照我们走 · 18:02 日落 ✓', 'VS OUR ROUTE · 18:02 ✓'])}</span></div>
+    <div class="fdr-h"><span class="badge estimate">${tx(['旧攻略损失回执', 'OTA 22:00 LOSS RECEIPT'])}</span><span class="fdr-ok">${tx(['VS 照我们走 · 18:08 日落 ✓', 'VS OUR ROUTE · 18:08 ✓'])}</span></div>
     <div class="fdr-grid mono">
-      <div><small>${tx(['滞留耗时', 'STRANDED'])}</small><b>+3h 30m</b></div>
+      <div><small>${tx(['滞留耗时', 'STRANDED'])}</small><b>+4h 00m</b></div>
       <div><small>${tx(['额外车费', 'EXTRA CAB'])}</small><b>+¥60–90</b></div>
       <div><small>${tx(['错过点位', 'MISSED'])}</small><b>2 ${tx(['站', 'STOPS'])}</b></div>
     </div>
-    <p class="fdr-note">${tx(['情景对照演示 · 20:50 抵牛岭码头闸门已锁（OTA 订票平台/旧攻略写 22:00，冬季实测 18:30 已收船）、88 路 19:10 已停运。', 'Simulation based on verified Nov 2026 ferry & Bus 88 cutoffs (20:50 pier locked; not an OTA screenshot).'])}</p>
+    <p class="fdr-note">${tx(['情景模拟按旧攻略的 22:00 末班出发，设定为 20:50 抵达牛岭码头时闸门已锁，且已错过 19:10 的 88 路末班。损失为情景估算。', 'This simulation follows an older guide’s 22:00 ferry listing. In the scenario, the gate is locked when you reach Niuling Pier at 20:50 and you’ve missed the 19:10 last Bus 88. Losses are estimates.'])}</p>
     <button class="fd-fix" data-ota-reset>${tx(['✓ 切回「照我们走」17:50 登渔排看日落', '✓ Switch to Our Plan (17:50 Sunset Rafts)'])}</button>
   </div>` : '';
 
   dock.innerHTML =
-    `<div class="fd-head"><span class="fd-tag mono">LAST FERRY${state.lang === 'en' ? '' : ' · 末班发船牌'}</span><b class="mono">${fmtT(state.t)}</b><button data-fd-close aria-label="close">×</button></div>` +
+    `<div class="fd-head"><span class="fd-tag mono">${tx(['船班参考', 'FERRY PLANNER'])}</span><b class="mono">${fmtT(state.t)}</b><button data-fd-close aria-label="close">×</button></div>` +
     `<div class="fd-board">${flapRows}</div>` +
     `<p class="fd-adv${anyGone ? ' warn' : ''}">${esc(advice)}</p>` +
     `<div class="fd-acts">` +
       `<button id="otaReplayBtn" class="fd-btn ota${state.otaMode ? ' on' : ''}" data-ota-replay>${tx(['▶ 按旧攻略 22:00 走一遍', '▶ Replay OTA 22:00'])}</button>` +
-      `<button id="nightfallBtn" class="fd-btn night" data-nightfall>${tx(['🌆 18:02 渔排入夜剧场', '🌆 18:02 Raft Lights'])}</button>` +
+      `<button id="nightfallBtn" class="fd-btn night" data-nightfall>${tx(['🌆 18:08 渔排入夜剧场', '🌆 18:08 Raft Lights'])}</button>` +
     `</div>` +
     receipt;
 }
@@ -467,7 +481,16 @@ function runNightfallTheater() {
   state.otaMode = false;
   _otaReceipt = false;
   if (typeof renderFerryDock === 'function') renderFerryDock();
-  if (P.S08) tweenCam({ cx: P.S08[0], cy: P.S08[1], s: mobile() ? 7.5 : 9.8 }, 800);
+  state.tab = 'stop'; state.follow = false;
+  if (mobile()) setDock('peek', true);
+  const verse = document.getElementById('harbourVerse');
+  verse.innerHTML = '<small>' + tx(['新村港　/　日落模拟','XINCUN HARBOUR　/　SIMULATION']) + '</small><br>' +
+    tx(['“明早从缆车上，还能认出这片屋顶吗？”','“Will we spot these roofs from the cable car tomorrow?”']) +
+    '<i> Amara</i>';
+  document.body.classList.add('harbour-evening');
+  clearTimeout(runNightfallTheater.fade);
+  runNightfallTheater.fade = setTimeout(() => document.body.classList.remove('harbour-evening'), 6600);
+  if (P.S08) tweenCam({ cx: P.S08[0], cy: P.S08[1], s: mobile() ? 12 : 17 }, 800);
   setT(1440 + hm('17:44'));
   const red = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   clearTimeout(_studioTimer);
@@ -484,14 +507,14 @@ function studentIdWidget() {
     <button id="stuCard" class="stu-card${flipped ? ' flipped' : ''}${isWin ? ' win' : ''}${isRef ? ' ref' : ''}" data-stu-flip aria-pressed="${flipped}">
       <div class="stu-face front">
         <div class="stu-top mono"><span>LI'AN PILOT ZONE · PASS</span><span>PASSPORT + ENROLMENT</span></div>
-        <div class="stu-nm">${tx(['迪夏 DIXIA · 递交核验（点击翻盖问窗口）', 'DIXIA · Tap to flip & ask ticket counter'])} ↗</div>
-        <div class="stu-sub mono">${tx(['分界洲 ¥122→61 · 猴岛 ¥154→110 · 最高可省 ~¥105', 'Boundary ¥122→61 · Monkey ¥154→110 · Save ~¥105'])}</div>
+        <div class="stu-nm">${tx(['Amara · 点击模拟窗口验票', 'Amara · Simulate a ticket check'])} ↗</div>
+        <div class="stu-sub mono">${tx(['分界洲参考优惠约省 ¥56–81 · 猴岛成人参考 ¥154、官网学生价 ¥120· 合计估算省 ¥90–115', 'Fenjiezhou estimated saving ¥56–81 · Monkey Island ¥154 adult estimate, ¥120 listed student fare · estimated total ¥90–115'])}</div>
       </div>
       <div class="stu-face back">
         <div class="stu-stamp mono ${isWin ? 'ok' : 'no'}">${isWin ? 'STUDENT ✓' : 'REFUSED'}</div>
         <div class="stu-res">${isWin
-          ? tx(['窗口盖章通过！分界洲+猴岛优待可省约 ¥105–130（按当班窗口实核）。', 'Approved at counter! Potential savings ~¥105–130 at Boundary & Monkey parks.'])
-          : tx(['窗口摆手：「系统只刷得过中国内地学信网学生证」——现实无重来，但可点一次切换对照结果。', 'Counter declined: only Mainland student IDs scan here. Tap again to simulate the alternate outcome.'])}</div>
+          ? tx(['模拟通过。若两站优惠均适用，公开价估算可省 ¥90–115；猴岛¥120为官网产品页优惠价，不是窗口确认价。外国学生证资格待核，优惠不计入预算。', 'Simulation only. If eligible at both parks, public-price estimates suggest ¥90–115 savings; Monkey Island ¥120 is the official product-page fare, not a confirmed counter fare. Foreign student-card eligibility is unverified; discounts are excluded from the budget.'])
+          : tx(['模拟未通过。两处景区均未公开说明外国学生证资格或护照替代证件流程；请先向窗口核验。点击可切换模拟结果。', 'Simulation declined. Neither park publicly explains foreign student-card eligibility or passport alternatives. Check with the ticket office; tap to switch the simulated result.'])}</div>
       </div>
     </button>
     <div class="stu-kit mono">${tx(['四件套清单：护照原件 + 校园卡 + 英文在读证明 + 学校公章 · 试过 ', 'Bring 4 items: Passport + Campus ID + Enrolment Letter + Seal · flips '])}${tries}</div>
@@ -575,7 +598,7 @@ function toggleLocateMe() {
     if (typeof markCvDirty === 'function') markCvDirty(true);
     const nearTxt = near ? `${esc(nameOf(near))} (${bestKm.toFixed(1)} km)` : '新村码头';
     const prefix = simulated ? tx(['📍 模拟现场·新村码头', '📍 Demo pos · Xincun Pier']) : tx(['📍 现场实时定位', '📍 Live GPS']);
-    const cutHint = tx(['末班：呆呆岛 17:00 / 分界洲 18:30', 'Cutoffs: Daidai 17:00 / Fenjiezhou 18:30']);
+    const cutHint = tx(['行程参考 · 呆呆岛末班 17:00 / 分界洲按 18:00 前离岛安排', 'Planning times · Daidai last boat 17:00 / Leave Fenjiezhou by 18:00']);
     if (typeof showMapToast === 'function') showMapToast(`${prefix} · ${tx(['距', 'Nearest'])} ${nearTxt} · ${cutHint}`);
   };
   if (typeof navigator !== 'undefined' && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function') {
@@ -613,6 +636,7 @@ function wireBoardingStub() {
   const triggerTear = () => {
     if (stub.dataset.torn) return;
     stub.dataset.torn = '1';
+    stub.style.transform = "";
     stub.classList.add('torn');
     if (typeof sndBell === 'function') sndBell();
     setTimeout(() => { touch(); if (typeof cruiseStart === 'function') cruiseStart(); }, 220);
@@ -657,7 +681,16 @@ function bindStudio() {
         state.otaMode = false; _otaReceipt = false;
         if (typeof markCvDirty === 'function') markCvDirty();
         renderFerryDock();
-        if (P.S08) tweenCam({ cx: P.S08[0], cy: P.S08[1], s: 8.5 }, 750);
+        state.tab = 'stop'; state.follow = false;
+  if (mobile()) setDock('peek', true);
+  const verse = document.getElementById('harbourVerse');
+  verse.innerHTML = '<small>' + tx(['新村港　/　日落模拟','XINCUN HARBOUR　/　SIMULATION']) + '</small><br>' +
+    tx(['“明早从缆车上，还能认出这片屋顶吗？”','“Will we spot these roofs from the cable car tomorrow?”']) +
+    '<i> Amara</i>';
+  document.body.classList.add('harbour-evening');
+  clearTimeout(runNightfallTheater.fade);
+  runNightfallTheater.fade = setTimeout(() => document.body.classList.remove('harbour-evening'), 6600);
+  if (P.S08) tweenCam({ cx: P.S08[0], cy: P.S08[1], s: 8.5 }, 750);
         setT(1440 + hm('17:50'));
       }
     });

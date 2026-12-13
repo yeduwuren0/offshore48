@@ -1,0 +1,578 @@
+[
+  {
+    "id": "lagoon-1",
+    "place_id": "lagoon",
+    "file_web": "web/lagoon-1.webp",
+    "file_raw": "raw/lagoon-1.jpg",
+    "title": "Hainan Coastal Scenic Highway, Li'an Town segment (海南环岛旅游公路·陵水县黎安镇段)",
+    "author": "VentiHEK",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:%E6%B5%B7%E5%8D%97%E7%8E%AF%E5%B2%9B%E6%97%85%E6%B8%B8%E5%85%AC%E8%B7%AF-%E9%99%B5%E6%B0%B4%E5%8E%BF%E9%BB%8E%E5%AE%89%E9%95%87%E6%AE%B5.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/59/%E6%B5%B7%E5%8D%97%E7%8E%AF%E5%B2%9B%E6%97%85%E6%B8%B8%E5%85%AC%E8%B7%AF-%E9%99%B5%E6%B0%B4%E5%8E%BF%E9%BB%8E%E5%AE%89%E9%95%87%E6%AE%B5.jpg",
+    "taken_date": "2024-07-02",
+    "gps": null,
+    "why_this_place": "Description: 海南环岛旅游公路陵水县黎安镇段，摄于富力水上乐园附近 — Li'an Town, Lingshui, on the coastal highway next to the lagoon area. No GPS embedded. NOTE: this shows the access road/approach, not the lagoon water itself.",
+    "attribution_line_en": "Photo: VentiHEK, CC BY-SA 4.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "likely",
+    "web_px": [
+      1200,
+      810
+    ],
+    "bytes_web": 52384,
+    "bytes_raw": 2394364
+  },
+  {
+    "id": "fjz-1",
+    "place_id": "fjz",
+    "file_web": "web/fjz-1.webp",
+    "file_raw": "raw/fjz-1.jpg",
+    "title": "分界洲岛风光 (Fenjiezhou / Boundary Island scenery)",
+    "author": "江上清风1961",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:%E5%88%86%E7%95%8C%E6%B4%B2%E5%B2%9B%E9%A3%8E%E5%85%89_-_panoramio_(1).jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/3b/%E5%88%86%E7%95%8C%E6%B4%B2%E5%B2%9B%E9%A3%8E%E5%85%89_-_panoramio_%281%29.jpg",
+    "taken_date": "2015-06-17",
+    "gps": {
+      "lat": 18.578293,
+      "lng": 110.194093
+    },
+    "why_this_place": "Commons category 'Beaches of Boundary Island' + GPS 18.578,110.194 inside Lingshui range.",
+    "attribution_line_en": "Photo: 江上清风1961, CC BY 3.0, via Wikimedia Commons",
+    "share_alike": false,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      800
+    ],
+    "bytes_web": 41002,
+    "bytes_raw": 5214091
+  },
+  {
+    "id": "fjz-2",
+    "place_id": "fjz",
+    "file_web": "web/fjz-2.webp",
+    "file_raw": "raw/fjz-2.jpg",
+    "title": "分界洲岛风光 (Fenjiezhou / Boundary Island scenery)",
+    "author": "江上清风1961",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:%E5%88%86%E7%95%8C%E6%B4%B2%E5%B2%9B%E9%A3%8E%E5%85%89_-_panoramio.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/d/db/%E5%88%86%E7%95%8C%E6%B4%B2%E5%B2%9B%E9%A3%8E%E5%85%89_-_panoramio.jpg",
+    "taken_date": "2015-06-17",
+    "gps": {
+      "lat": 18.580628,
+      "lng": 110.19621
+    },
+    "why_this_place": "Commons category 'Boundary Island' + GPS 18.581,110.196 inside Lingshui range.",
+    "attribution_line_en": "Photo: 江上清风1961, CC BY 3.0, via Wikimedia Commons",
+    "share_alike": false,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      800
+    ],
+    "bytes_web": 106620,
+    "bytes_raw": 7289054
+  },
+  {
+    "id": "fjz-3",
+    "place_id": "fjz",
+    "file_web": "web/fjz-3.webp",
+    "file_raw": "raw/fjz-3.jpg",
+    "title": "夜间的分界洲 (Fenjiezhou at night, seen from Xiangshui Bay shore)",
+    "author": "Zhangmoon618",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Fenjiezhou_in_night.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Fenjiezhou_in_night.jpg",
+    "taken_date": "2013-02-11",
+    "gps": null,
+    "why_this_place": "Description: 夜间的分界洲，拍摄于香水湾岸边 + Commons category 'Boundary Island'.",
+    "attribution_line_en": "Photo: Zhangmoon618, CC BY-SA 3.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      748
+    ],
+    "bytes_web": 10120,
+    "bytes_raw": 1540021
+  },
+  {
+    "id": "xincun-rafts-1",
+    "place_id": "xincun-rafts",
+    "file_web": "web/xincun-rafts-1.webp",
+    "file_raw": "raw/xincun-rafts-1.jpg",
+    "title": "疍家渔排（陵水新村镇） (Tanka floating rafts, Xincun Town, Lingshui)",
+    "author": "Whisper of the heart",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:%E7%96%8D%E5%AE%B6%E6%B8%94%E6%8E%92%EF%BC%88%E9%99%B5%E6%B0%B4%E6%96%B0%E6%9D%91%E9%95%87%EF%BC%89.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/5e/%E7%96%8D%E5%AE%B6%E6%B8%94%E6%8E%92%EF%BC%88%E9%99%B5%E6%B0%B4%E6%96%B0%E6%9D%91%E9%95%87%EF%BC%89.jpg",
+    "taken_date": "2025-03-23",
+    "gps": {
+      "lat": 18.411592,
+      "lng": 109.967589
+    },
+    "why_this_place": "Description names 疍家人在陵水新村镇海面修建的渔排 + GPS 18.412,109.968 inside Lingshui range.",
+    "attribution_line_en": "Photo: Whisper of the heart, CC BY-SA 4.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      900
+    ],
+    "bytes_web": 135558,
+    "bytes_raw": 4647534
+  },
+  {
+    "id": "xincun-rafts-2",
+    "place_id": "xincun-rafts",
+    "file_web": "web/xincun-rafts-2.webp",
+    "file_raw": "raw/xincun-rafts-2.jpg",
+    "title": "Dan Jia Yu Pai (疍家渔排, Tanka raft houses)",
+    "author": "Hbcs16",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Dan_Jia_Yu_Pai.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/63/Dan_Jia_Yu_Pai.jpg",
+    "taken_date": "2016-09-19",
+    "gps": null,
+    "why_this_place": "Title 'Dan Jia Yu Pai' = 疍家渔排 (Tanka rafts); Commons category 'Lingshui Li Autonomous County'. No embedded GPS.",
+    "attribution_line_en": "Photo: Hbcs16, CC BY-SA 4.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "likely",
+    "web_px": [
+      1200,
+      900
+    ],
+    "bytes_web": 52152,
+    "bytes_raw": 3298368
+  },
+  {
+    "id": "suanfen-1",
+    "place_id": "suanfen",
+    "file_web": "web/suanfen-1.webp",
+    "file_raw": "raw/suanfen-1.jpg",
+    "title": "陵水酸粉 (Lingshui suanfen rice noodles) at Chiling, Lingshui",
+    "author": "N509FZ",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_Suanfen_at_Chiling,_Lingshui_(20230328123712).jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/9/95/Lingshui_Suanfen_at_Chiling%2C_Lingshui_%2820230328123712%29.jpg",
+    "taken_date": "2023-03-28",
+    "gps": {
+      "lat": 18.387836,
+      "lng": 109.819847
+    },
+    "why_this_place": "Description: Sold for CNY 10 at a Tanka bistro in Chiling Village, Lingshui + GPS 18.388,109.820 inside Lingshui range; Commons category 'Rice noodle dishes of Hainan'.",
+    "attribution_line_en": "Photo: N509FZ, CC BY-SA 4.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      800
+    ],
+    "bytes_web": 115070,
+    "bytes_raw": 6607605
+  },
+  {
+    "id": "suanfen-2",
+    "place_id": "suanfen",
+    "file_web": "web/suanfen-2.webp",
+    "file_raw": "raw/suanfen-2.jpg",
+    "title": "陵水酸粉 (Lingshui suanfen rice noodles) at Chiling, Lingshui",
+    "author": "N509FZ",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_Suanfen_at_Chiling,_Lingshui_(20230328123841).jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/8/8d/Lingshui_Suanfen_at_Chiling%2C_Lingshui_%2820230328123841%29.jpg",
+    "taken_date": "2023-03-28",
+    "gps": {
+      "lat": 18.387856,
+      "lng": 109.819861
+    },
+    "why_this_place": "Description: Tanka bistro in Chiling Village, Lingshui + GPS 18.388,109.820 inside Lingshui range.",
+    "attribution_line_en": "Photo: N509FZ, CC BY-SA 4.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      800
+    ],
+    "bytes_web": 112296,
+    "bytes_raw": 8793688
+  },
+  {
+    "id": "li-brocade-1",
+    "place_id": "li-brocade",
+    "file_web": "web/li-brocade-1.webp",
+    "file_raw": "raw/li-brocade-1.jpg",
+    "title": "椰田古寨 (Yethian Ancient Village), Li/Miao cultural site, Lingshui",
+    "author": "江上清风1961",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:%E6%A4%B0%E7%94%B0%E5%8F%A4%E5%AF%A8%E9%A3%8E%E5%85%89_-_panoramio.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/%E6%A4%B0%E7%94%B0%E5%8F%A4%E5%AF%A8%E9%A3%8E%E5%85%89_-_panoramio.jpg",
+    "taken_date": "2015-06-17",
+    "gps": {
+      "lat": 18.439237,
+      "lng": 109.847343
+    },
+    "why_this_place": "Title 椰田古寨 is a Li/Miao cultural-tourism village in Yingzhou, Lingshui; GPS 18.439,109.847 inside Lingshui range. RISK: Commons categories oddly say 'Buildings/Visitors in Sanya' — treated as uploader miscategorisation, hence only 'likely'.",
+    "attribution_line_en": "Photo: 江上清风1961, CC BY 3.0, via Wikimedia Commons",
+    "share_alike": false,
+    "confidence": "likely",
+    "web_px": [
+      1200,
+      800
+    ],
+    "bytes_web": 120784,
+    "bytes_raw": 7618289
+  },
+  {
+    "id": "li-brocade-2",
+    "place_id": "li-brocade",
+    "file_web": "web/li-brocade-2.webp",
+    "file_raw": "raw/li-brocade-2.jpg",
+    "title": "椰田古寨 (Yethian Ancient Village), Li/Miao cultural site, Lingshui",
+    "author": "江上清风1961",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:%E6%A4%B0%E7%94%B0%E5%8F%A4%E5%AF%A8%E9%A3%8E%E5%85%89_-_panoramio_(1).jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/63/%E6%A4%B0%E7%94%B0%E5%8F%A4%E5%AF%A8%E9%A3%8E%E5%85%89_-_panoramio_%281%29.jpg",
+    "taken_date": "2015-06-17",
+    "gps": {
+      "lat": 18.438795,
+      "lng": 109.847488
+    },
+    "why_this_place": "Title 椰田古寨 (Li/Miao cultural village, Yingzhou, Lingshui) + GPS 18.439,109.847 inside Lingshui range. Same Sanya-category caveat as li-brocade-1.",
+    "attribution_line_en": "Photo: 江上清风1961, CC BY 3.0, via Wikimedia Commons",
+    "share_alike": false,
+    "confidence": "likely",
+    "web_px": [
+      1000,
+      667
+    ],
+    "bytes_web": 159370,
+    "bytes_raw": 489924
+  },
+  {
+    "id": "monkey-island-1",
+    "place_id": "monkey-island",
+    "file_web": "web/monkey-island-1.webp",
+    "file_raw": "raw/monkey-island-1.jpg",
+    "title": "Nanwan Monkey Island – rhesus macaque (南湾猴岛·猕猴)",
+    "author": "Tanya Dedyukhina",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:%D0%9E%D1%81%D1%82%D1%80%D0%BE%D0%B2_%D0%BE%D0%B1%D0%B5%D0%B7%D1%8C%D1%8F%D0%BD_Lingshui_Island_of_monkeys_-_panoramio_%282%29.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/%D0%9E%D1%81%D1%82%D1%80%D0%BE%D0%B2_%D0%BE%D0%B1%D0%B5%D0%B7%D1%8C%D1%8F%D0%BD_Lingshui_Island_of_monkeys_-_panoramio_%282%29.jpg",
+    "taken_date": "2013-02-01",
+    "gps": {
+      "lat": 18.398052,
+      "lng": 109.979882
+    },
+    "why_this_place": "Commons categories 'Nanwan Monkey Island' + 'Macaca mulatta in China' + GPS 18.398,109.980 inside Lingshui range.",
+    "attribution_line_en": "Photo: Tanya Dedyukhina, CC BY 3.0, via Wikimedia Commons",
+    "share_alike": false,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      900
+    ],
+    "bytes_web": 141978,
+    "bytes_raw": 349786
+  },
+  {
+    "id": "monkey-island-2",
+    "place_id": "monkey-island",
+    "file_web": "web/monkey-island-2.webp",
+    "file_raw": "raw/monkey-island-2.jpg",
+    "title": "Nanwan Monkey Island gondola lift over the bay (南湾猴岛缆车)",
+    "author": "Tanya Dedyukhina",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_Hainan_-_panoramio_(10).jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/0/01/Lingshui_Hainan_-_panoramio_%2810%29.jpg",
+    "taken_date": "2013-02-01",
+    "gps": {
+      "lat": 18.410218,
+      "lng": 109.967844
+    },
+    "why_this_place": "Commons category 'Nanwan Monkey Island gondola lift' + GPS 18.410,109.968 inside Lingshui range.",
+    "attribution_line_en": "Photo: Tanya Dedyukhina, CC BY 3.0, via Wikimedia Commons",
+    "share_alike": false,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      820
+    ],
+    "bytes_web": 157170,
+    "bytes_raw": 389561
+  },
+  {
+    "id": "monkey-island-3",
+    "place_id": "monkey-island",
+    "file_web": "web/monkey-island-3.webp",
+    "file_raw": "raw/monkey-island-3.jpg",
+    "title": "Nanwan Monkey Island – bay and marina (南湾猴岛)",
+    "author": "Lucius Kwok",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Nanwan_Monkey_Island_02.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Nanwan_Monkey_Island_02.jpg",
+    "taken_date": "2009-03-09",
+    "gps": null,
+    "why_this_place": "Description 'Nanwan Monkey Island, Hainan Province' + Commons category 'Nanwan Monkey Island'/'Marinas in Hainan'. Original from Flickr.",
+    "attribution_line_en": "Photo: Lucius Kwok, CC BY-SA 2.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      740
+    ],
+    "bytes_web": 87710,
+    "bytes_raw": 217624
+  },
+  {
+    "id": "binhe-night-market-1",
+    "place_id": "binhe-night-market",
+    "file_web": "web/binhe-night-market-1.webp",
+    "file_raw": "raw/binhe-night-market-1.jpg",
+    "title": "Lingshui county town – Binhe riverside at night (陵水县城·滨河夜色)",
+    "author": "Gege Circle",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_hainan_china_by_gegecircle_dj3tmzi.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Lingshui_hainan_china_by_gegecircle_dj3tmzi.jpg",
+    "taken_date": "2025-02-02",
+    "gps": {
+      "lat": 18.516626,
+      "lng": 110.030632
+    },
+    "why_this_place": "GPS 18.517,110.031 inside Lingshui county town on the Binhe riverfront (the night-market area); no description of specific subject, so content limited to what metadata supports.",
+    "attribution_line_en": "Photo: Gege Circle, CC BY-SA 3.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      674
+    ],
+    "bytes_web": 26244,
+    "bytes_raw": 91879
+  },
+  {
+    "id": "binhe-night-market-2",
+    "place_id": "binhe-night-market",
+    "file_web": "web/binhe-night-market-2.webp",
+    "file_raw": "raw/binhe-night-market-2.jpg",
+    "title": "Lingshui county town – Binhe south bank (陵水县城·滨河南岸)",
+    "author": "Zhangmoon618",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_County,_Hainan.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/2/26/Lingshui_County%2C_Hainan.jpg",
+    "taken_date": "2013-02-11",
+    "gps": null,
+    "why_this_place": "Description: 海南陵水县滨河南岸… (Lingshui, Binhe south bank) + Commons category 'Buildings in Lingshui'. No embedded GPS.",
+    "attribution_line_en": "Photo: Zhangmoon618, CC BY-SA 3.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "likely",
+    "web_px": [
+      1200,
+      800
+    ],
+    "bytes_web": 126848,
+    "bytes_raw": 296847
+  },
+  {
+    "id": "binhe-night-market-3",
+    "place_id": "binhe-night-market",
+    "file_web": "web/binhe-night-market-3.webp",
+    "file_raw": "raw/binhe-night-market-3.jpg",
+    "title": "Lingshui county town street scene (陵水县城街景)",
+    "author": "Zhangmoon618",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_County_in_Hainan.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Lingshui_County_in_Hainan.jpg",
+    "taken_date": "2013-02-11",
+    "gps": {
+      "lat": 18.499634,
+      "lng": 110.022039
+    },
+    "why_this_place": "Description 海南省陵水县 + GPS 18.500,110.022 inside Lingshui county town; Commons category 'Buildings in Lingshui'.",
+    "attribution_line_en": "Photo: Zhangmoon618, CC BY-SA 3.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "verified",
+    "web_px": [
+      1200,
+      829
+    ],
+    "bytes_web": 159660,
+    "bytes_raw": 390045
+  },
+  {
+    "id": "regional-1",
+    "place_id": "regional",
+    "file_web": "web/regional-1.webp",
+    "file_raw": "raw/regional-1.jpg",
+    "title": "Li brocade weaving (黎锦制作), Baoting, Hainan — NOT Lingshui",
+    "author": "FradonStar",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:20260128_%E9%BB%8E%E9%94%A6%E5%88%B6%E4%BD%9C_01.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/5b/20260128_%E9%BB%8E%E9%94%A6%E5%88%B6%E4%BD%9C_01.jpg",
+    "taken_date": "2026-01-28",
+    "gps": {
+      "lat": 18.400884,
+      "lng": 109.66045
+    },
+    "why_this_place": "Description: 正在编织黎锦的黎族妇女，摄于海南省保亭黎族苗族自治县 — Baoting, Hainan, NOT Lingshui (GPS 109.660 is west of the Lingshui bbox). Kept in 'regional' as a Hainan-wide Li-brocade reference only; do not present as Lingshui.",
+    "attribution_line_en": "Photo: FradonStar, CC BY-SA 4.0, via Wikimedia Commons",
+    "share_alike": true,
+    "confidence": "likely",
+    "web_px": [
+      900,
+      1200
+    ],
+    "bytes_web": 155056,
+    "bytes_raw": 736706
+  },
+  {
+    "id": "nasa-lagoons",
+    "file_web": "web/nasa-lagoons.webp",
+    "title": "The Fish Farms of Hainan Island (ISS065-E-31198)",
+    "author": "Expedition 65 crew",
+    "author_url": "https://www.nasa.gov/mission/expedition-65/",
+    "license": "NASA public domain",
+    "license_url": "https://eol.jsc.nasa.gov/collections/earthfromspace/faq.htm",
+    "source_url": "https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?frame=31198&mission=ISS065&roll=E",
+    "original_url": "https://eol.jsc.nasa.gov/DatabaseImages/EO/highres/ISS065/ISS065-E-31198.JPG",
+    "taken_date": "2021-05-09",
+    "attribution_line_en": "Image courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center (ISS065-E-31198; resized and converted to WebP).",
+    "share_alike": false,
+    "web_px": [
+      1200,
+      800
+    ],
+    "source_attribution_page": "https://eol.jsc.nasa.gov/SearchPhotos/photo.pl?frame=31198&mission=ISS065&roll=E",
+    "place_id": "S02",
+    "gps": null,
+    "why_this_place": "NASA astronaut photo ISS065-E-31198. Li'an Lagoon identified by its narrow sea inlet and western wooded projection against the project basemap and DOI 10.3390/rs14102373, figure 1.",
+    "confidence": "verified",
+    "bytes_web": 165186
+  },
+  {
+    "id": "xincun-rafts-close-2013",
+    "file_web": "web/xincun-rafts-close-2013.webp",
+    "title": "Lingshui Hainan - panoramio (22).jpg",
+    "author": "Tanya Dedyukhina",
+    "author_url": "https://web.archive.org/web/20161028141405/http://www.panoramio.com/user/2900405?with_photo_id=104185082",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_Hainan_-_panoramio_%2822%29.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Lingshui_Hainan_-_panoramio_%2822%29.jpg",
+    "taken_date": "2013-02-01",
+    "attribution_line_en": "\"Lingshui Hainan - panoramio (22).jpg\" by Tanya Dedyukhina, CC BY 3.0; resized and converted to WebP.",
+    "share_alike": false,
+    "web_px": [
+      960,
+      720
+    ],
+    "source_attribution_page": "https://web.archive.org/web/20161028141351/http://www.panoramio.com/photo/104185082",
+    "place_id": "S08a",
+    "gps": {
+      "lat": 18.412747,
+      "lng": 109.969121
+    },
+    "why_this_place": "Panoramio camera coordinates near Xincun Harbour, matched to the visible floating fish farms and fishing boats. Historic view from 2013.",
+    "confidence": "verified",
+    "bytes_web": 219126
+  },
+  {
+    "id": "daidai-south",
+    "file_web": "web/daidai-south.webp",
+    "title": "South beach in Daidai island Lingshui Hainan.jpg",
+    "author": "Charlie fong",
+    "author_url": "https://commons.wikimedia.org/wiki/User:Charlie_fong",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:South_beach_in_Daidai_island_Lingshui_Hainan.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/South_beach_in_Daidai_island_Lingshui_Hainan.jpg",
+    "taken_date": "2021-10-24",
+    "attribution_line_en": "\"South beach in Daidai island Lingshui Hainan.jpg\" by Charlie fong, CC BY-SA 4.0; resized and converted to WebP.",
+    "share_alike": true,
+    "web_px": [
+      960,
+      640
+    ],
+    "source_attribution_page": "https://commons.wikimedia.org/wiki/User:Charlie_fong",
+    "place_id": "P_daidai-island",
+    "gps": {
+      "lat": 18.386583,
+      "lng": 109.982561
+    },
+    "why_this_place": "Commons description identifies the south beach at Daidai. EXIF camera coordinates agree.",
+    "confidence": "verified",
+    "bytes_web": 90292
+  },
+  {
+    "id": "daidai-sunrise",
+    "file_web": "web/daidai-sunrise.webp",
+    "title": "Sunrise above the Daidai peninsula Lingshui.jpg",
+    "author": "Charlie fong",
+    "author_url": "https://commons.wikimedia.org/wiki/User:Charlie_fong",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sunrise_above_the_Daidai_peninsula_Lingshui.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/36/Sunrise_above_the_Daidai_peninsula_Lingshui.jpg",
+    "taken_date": "2021-10-25",
+    "attribution_line_en": "\"Sunrise above the Daidai peninsula Lingshui.jpg\" by Charlie fong, CC BY-SA 4.0; resized and converted to WebP.",
+    "share_alike": true,
+    "web_px": [
+      960,
+      540
+    ],
+    "source_attribution_page": "https://commons.wikimedia.org/wiki/User:Charlie_fong",
+    "place_id": "P_daidai-island",
+    "gps": {
+      "lat": 18.386619,
+      "lng": 109.980744
+    },
+    "why_this_place": "Commons description identifies dawn from Daidai beach, and EXIF coordinates agree. This image shows sunrise.",
+    "confidence": "verified",
+    "bytes_web": 66984
+  },
+  {
+    "id": "lingshui-railway-2024",
+    "file_web": "web/lingshui-railway-2024.webp",
+    "title": "Lingshui Railway Station 2024 02 08 001.jpg",
+    "author": "Slzkud",
+    "author_url": "https://commons.wikimedia.org/wiki/User:Slzkud",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Lingshui_Railway_Station_2024_02_08_001.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Lingshui_Railway_Station_2024_02_08_001.jpg",
+    "taken_date": "2024-02-08",
+    "attribution_line_en": "\"Lingshui Railway Station 2024 02 08 001.jpg\" by Slzkud, CC BY-SA 4.0; resized and converted to WebP.",
+    "share_alike": true,
+    "web_px": [
+      960,
+      720
+    ],
+    "source_attribution_page": "https://commons.wikimedia.org/wiki/User:Slzkud",
+    "place_id": "P_lingshui-railway-station",
+    "gps": {
+      "lat": 18.537616,
+      "lng": 110.029282
+    },
+    "why_this_place": "Commons description, camera coordinates and station name visible above the entrance identify Lingshui Railway Station.",
+    "confidence": "verified",
+    "bytes_web": 81048
+  }
+]

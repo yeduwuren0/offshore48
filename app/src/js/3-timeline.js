@@ -130,6 +130,8 @@ function drawTimeline() {
 function drawCursor() {
   if (!cursorG) return;
   const x = tx2x(state.t), w = 74, bx = clamp(x - w / 2, 0, TW - w);
+  track.setAttribute('aria-valuenow', Math.round(state.t));
+  track.setAttribute('aria-valuetext', fmtT(state.t));
   tlCurLine.setAttribute('x1', x.toFixed(1)); tlCurLine.setAttribute('x2', x.toFixed(1));
   tlCurRect.setAttribute('x', bx.toFixed(1)); tlCurRect.setAttribute('width', w);
   tlCurText.setAttribute('x', (bx + w / 2).toFixed(1)); tlCurText.textContent = fmtT(state.t);
@@ -152,7 +154,7 @@ function drawCursor() {
 // then it is a tap and jumps to the stop (Sol M1).
 let tlDrag = null;
 function tFromEvent(e) {
-  const r = track.getBoundingClientRect(), x = e.clientX - r.left;
+  const x = e.clientX - (tlDrag ? tlDrag.left : track.getBoundingClientRect().left);
   let t = x2t(x);
   // snap to the nearest arrival only inside a narrow window: 4 px of screen, never more than 12 minutes
   let best = null;
@@ -166,7 +168,8 @@ function tFromEvent(e) {
 function startTlDrag(e, stopId) {
   stopTimeAnim(); touch();
   const hv = $('#tlHover'); if (hv) hv.hidden = true;
-  tlDrag = { x: e.clientX, y: e.clientY, id: e.pointerId, stopId: stopId || null, moved: false, locked: stopId ? false : true };
+  if (CRUISE.on) cruiseStop();
+  tlDrag = { left: track.getBoundingClientRect().left, x: e.clientX, y: e.clientY, id: e.pointerId, stopId: stopId || null, moved: false, locked: stopId ? false : true };
   track.setPointerCapture(e.pointerId);
   state.tab = 'stop';
   if (!stopId) setT(tFromEvent(e));
@@ -206,12 +209,24 @@ function bindTimeline() {
       tlDrag.moved = true;
       if (Math.abs(dy) > Math.abs(dx) * 1.4 && tlDrag.stopId) { tlDrag = null; return; }
     }
-    if (tlDrag.moved || tlDrag.locked) setT(tFromEvent(e));
+    if (tlDrag.moved || tlDrag.locked) {
+      const d = tlDrag;
+      d.target = tFromEvent(e);
+      if (!d.frame) d.frame = requestAnimationFrame(() => {
+        d.frame = 0;
+        if (d === tlDrag && d.target !== state.t) setT(d.target);
+      });
+    }
   });
   track.addEventListener('pointerleave', hideHover);
   const end = (e) => {
     if (!tlDrag || e.pointerId !== tlDrag.id) return;
-    const d = tlDrag; tlDrag = null;
+    const d = tlDrag;
+    if (d.frame) cancelAnimationFrame(d.frame);
+    if (d.timer) clearTimeout(d.timer);
+    const target = e.type === 'pointerup' && d.moved ? tFromEvent(e) : d.target;
+    tlDrag = null;
+    if (d.moved || d.locked) setT(target ?? state.t);
     if (d.stopId && !d.moved) goStop(d.stopId, true);
     else if (state.follow) tweenCam(focusCam(focusItem().id));
   };

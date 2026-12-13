@@ -27,6 +27,7 @@ function ensureAudio() {
     lfo.connect(lfoG); lfoG.connect(_surfFilter.frequency);
     src.connect(_surfFilter); _surfFilter.connect(_surfGain); _surfGain.connect(_ctx.destination);
     src.start(); lfo.start();
+    loadAmbience(_ctx);
     document.addEventListener('visibilitychange', () => {
       if (!_ctx) return;
       if (document.hidden) _ctx.suspend().catch(() => {});
@@ -44,10 +45,12 @@ function toggleSound() {
       if (c) {
         if (c.state === 'suspended') c.resume().catch(() => {});
         _surfGain.gain.setTargetAtTime(0.024, c.currentTime, 0.25);
+        syncAmbience();
         sndTick();
       }
     } else if (_ctx && _surfGain) {
       _surfGain.gain.setTargetAtTime(0, _ctx.currentTime, 0.18);
+      syncAmbience();
     }
   } catch (_) {}
 }
@@ -56,6 +59,8 @@ function sndUpdate(it) {
   if (!state.sound || !_ctx || !_surfGain) return;
   try {
     const ferry = it && it.type === 'leg' && it.x.mode === 'ferry';
+    if (_lastFerrySound === ferry) return;
+    _lastFerrySound = ferry;
     _surfGain.gain.setTargetAtTime(ferry ? 0.048 : 0.024, _ctx.currentTime, 0.35);
     if (_surfFilter) _surfFilter.frequency.setTargetAtTime(ferry ? 560 : 380, _ctx.currentTime, 0.35);
   } catch (_) {}
@@ -126,4 +131,38 @@ function speakStop(id, lang) {
   } catch (_) {
     _speakingKey = '';
   }
+}
+
+
+// Field recordings from Shenzhen and Wan Chai, CC0. Keep the synthesised bed
+// available on browsers which cannot decode MP3. No network or autoplay.
+const fieldTracks = [];
+let lastAmbience = -2, _lastFerrySound = null;
+async function loadAmbience(ac) {
+  await Promise.all((window.FIELD_AUDIO || []).map(async (raw,i) => {
+    try {
+      const audio = await ac.decodeAudioData(Uint8Array.from(atob(raw), c=>c.charCodeAt(0)).buffer);
+      const n = ac.createBufferSource(), g = ac.createGain();
+      g.gain.value = 0; n.buffer = audio; n.loop = true;
+      n.connect(g); g.connect(ac.destination); n.start();
+      fieldTracks[i] = g;
+    } catch { /* The procedural track can play alone. */ }
+  }));
+  lastAmbience = -2;
+  syncAmbience();
+}
+function syncAmbience() {
+  if (!_ctx) return;
+  const at = filmOpen ? '' : focusItem().id;
+  const market = filmOpen ? filmIndex === 1 : ['S03','S04','S05','S09','S10','S12','S08b'].includes(at);
+  const high = filmOpen ? filmIndex===4 : at==='S11' || at==='G3' || at==='G4';
+  const active = !state.sound || (filmOpen && filmPaused) ? -1 : market ? 1 : high ? 2 : 0;
+  if (lastAmbience === active) return;
+  lastAmbience = active;
+  fieldTracks.forEach((g,i) => {
+    g.gain.cancelScheduledValues(_ctx.currentTime);
+    g.gain.setTargetAtTime(i === active ? (i ? .19 : 1.05) : active===2 && !i ? .35 : 0, _ctx.currentTime, .14);
+  });
+  _surfFilter.frequency.setTargetAtTime(high ? 940 : 380, _ctx.currentTime,.3);
+  _surfGain.gain.setTargetAtTime(active < 0 ? 0 : high ? .15 : .024, _ctx.currentTime,.15);
 }

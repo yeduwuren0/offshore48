@@ -177,7 +177,7 @@ function cruiseFrame(now) {
   if (key !== CRUISE.itemKey) {
     CRUISE.itemKey = key;
     if (it.type === 'stop') {
-      if (typeof stampStop === 'function') stampStop(it.x.id, false);
+      if (typeof stampStop === 'function' && STAMP_CODES[it.x.id]) stampStop(it.x.id, false);
       if ((it.x.view_sunset || ['S00', 'S06', 'S08', 'S11', 'S13'].includes(it.x.id)) && typeof sndBell === 'function') sndBell();
     }
   }
@@ -197,9 +197,17 @@ function cruiseFrame(now) {
     }
   }
   if (!camMoved && typeof drawOverlay === 'function') drawOverlay();
+  // Paint the base and SVG using the same camera and timestamp.
+  renderMapCanvas(now);
   if (typeof sndUpdate === 'function') sndUpdate(it, state.t);
   renderCruiseHud();
-  if (state.t >= END) { cruiseStop(); return; }
+  if (state.t >= END) {
+    cruiseStop();
+    state.follow = false; state.tab = 'stop'; lastDrawerKey = '';
+    if (mobile()) setDock('half', true);
+    setT(END); tweenCam(fitAll(), 850);
+    return;
+  }
   CRUISE.raf = requestAnimationFrame(cruiseFrame);
 }
 function cruiseStart() {
@@ -218,7 +226,7 @@ function cruiseStart() {
   camKeyPrev = '';
   if (state.t >= END - 1) setT(START);
   state.tab = 'stop'; state.follow = true; state.navFollow = true; state.selectedPoi = null;
-  if (mobile() && state.dock === 'peek') setDock('half');
+  if (mobile() && state.dock === 'peek' && innerHeight >= 770) setDock('half');
   CRUISE.on = true; CRUISE.itemKey = null;
   CRUISE.last = performance.now(); CRUISE.dwellUntil = CRUISE.last + 800;
   hashLock = true;
@@ -271,6 +279,7 @@ function bindCruise() {
     }
   }, { capture: true, passive: true });
   window.addEventListener('keydown', (e) => {
+    if (filmOpen || e.target.closest('input,textarea,select')) return;
     if (e.key === 'p' || e.key === 'P') { if (state.sheet) return; e.preventDefault(); cruiseToggle(); return; }
     if (CRUISE.on && !mine(e)) cruiseStop();
   }, true);

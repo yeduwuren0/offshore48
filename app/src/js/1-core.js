@@ -1,4 +1,6 @@
 // ---------------------------------------------------------------- core: data, time, chain, status, sun, palette, projection
+const PORTABLE_DEMO = document.documentElement.hasAttribute('data-portable-demo');
+const DEMO_MODE = PORTABLE_DEMO || document.documentElement.hasAttribute('data-demo') || new URLSearchParams(location.search).get('demo') === '1';
 const R = window.ROUTE, G = window.GEO, POIS = window.POIS || [], M = R.meta;
 const $ = (s) => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
@@ -261,7 +263,7 @@ function evalScheduleAlerts() {
     if (it.type !== 'stop') continue;
     const s = it.x;
     if (s.kind !== 'stop' || state.skipped.has(s.id) || !s.hours) continue;
-    const st = stopStatus(s, s.arrive);
+    const st = stopStatus(s, s.visitStart ?? s.arrive);
     if (st.kind === 'closed' || st.kind === 'lastEntry') {
       const wd = M.weekday_by_day[dayOf(s.arrive)];
       const monClosed = (s.hours.closed_weekdays || []).includes(wd);
@@ -292,8 +294,9 @@ function evalScheduleAlerts() {
 }
 function setTransport(mode, opts) {
   if (!TRANSPORT_MODES[mode]) return;
+  const previous = state.transport;
   state.transport = mode;
-  applyDeparture(state.depDate, state.depTime, { keepT: true, silent: opts && opts.silent });
+  if (applyDeparture(state.depDate, state.depTime, { previous, keepT: true, silent: opts && opts.silent })===false) return;
   if (!opts || !opts.silent) {
     if (typeof sndTick === 'function') sndTick();
     if (typeof showMapToast === 'function' && typeof computeBudget === 'function') {
@@ -318,6 +321,9 @@ function setParty(n, opts) {
   }
 }
 function applyDeparture(dateStr, timeStr, opts) {
+  const savedDays = opts?.saved || (state.preset==='custom' ? getEditableDayLists() : null);
+  restoreRoutePoints();
+  state.customChain=null;
   const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '').trim());
   const d0 = dm ? new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])) : new Date(Date.UTC(2026, 11, 18));
   const iso0 = `${d0.getUTCFullYear()}-${pad(d0.getUTCMonth() + 1)}-${pad(d0.getUTCDate())}`;
@@ -392,15 +398,22 @@ function applyDeparture(dateStr, timeStr, opts) {
   chains.main = buildChain('main');
   chains.alt = buildChain('alt');
   let depOptMsg = '';
-  if (state.customChain && typeof buildCustomChain === 'function') {
-    if (state.preset === 'lighthouse' && typeof LIGHTHOUSE_DAY_STOPS !== 'undefined') buildCustomChain(LIGHTHOUSE_DAY_STOPS, 'lighthouse');
-    else if (typeof getEditableDayLists === 'function') buildCustomChain(getEditableDayLists(), state.preset || 'custom');
-  } else if ((depMin !== _BASE_START || M.weekday_by_day[0] === 1) && typeof optimizeDay1Chains === 'function') {
+  if (depMin !== _BASE_START || M.weekday_by_day[0] === 1) {
     const optRes = optimizeDay1Chains(depMin);
-    if (optRes && optRes.changed && (!opts || !opts.silent)) depOptMsg = tx([optRes.zh, optRes.en]);
-  } else if (!state.customChain && depMin === _BASE_START && (!opts || !opts.silent) && (prevDate !== iso0 || prevTime !== cleanTime)) {
-    depOptMsg = tx(['已恢复 14:00 默认经典路线', 'Restored default 14:00 classic route']);
+    if (optRes?.changed && !opts?.silent && state.preset==='classic') depOptMsg=tx([optRes.zh,optRes.en]);
   }
+  const result = savedDays ? planRoute(savedDays) : presetPlan(state.preset,state.branch);
+  if (result.error && !opts?.rollback) {
+    state.transport = opts?.previous || state.transport;
+    applyDeparture(prevDate,prevTime,{rollback:true,saved:savedDays,keepT:true});
+    showMapToast(result.error);
+    return false;
+  }
+  if (result.out) {
+    installRoute(result,state.preset);
+    if (result.omitted?.length) depOptMsg=tx(['时段不合已略过 ','Skipped due to hours '])+result.omitted.join('、');
+  }
+  if (!opts?.rollback) routeHistory.length=0;
   if (typeof SEGS !== 'undefined') {
     SEGS = segsOf();
     UTOT = SEGS.reduce((s, g) => s + g.w, 0);
@@ -482,7 +495,9 @@ function applyPalette(t) {
   if (key === lastPal) return p;
   lastPal = key;
   const st = document.documentElement.style;
-  for (const k of KEYS) st.setProperty('--' + k, p[k]);
+  // Keep foreground and paper together while the sea and sky fade through twilight.
+  const ui = p.dark > 0 ? (p.dark >= .5 ? PAL.night : (p.gold ? PAL.golden : PAL.dawn)) : p;
+  for (const k of KEYS) st.setProperty('--' + k, ['shallow','deep','coast','roads'].includes(k) ? p[k] : ui[k]);
   st.setProperty('--gold', p.gold.toFixed(3));
   st.setProperty('--dark', p.dark.toFixed(3));
   document.documentElement.dataset.dark = p.dark > 0.5 ? '1' : '0';

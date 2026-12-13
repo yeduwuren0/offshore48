@@ -8,3 +8,21 @@ ops/tmp/
 *.log
 .DS_Store
 Thumbs.db
+
+research/photos/raw/
+research/photos/__pycache__/
+research/photos/_*.py
+
+# Large generated release packages & finals media (back up externally / release attachments)
+离岸48小时-决赛预览包.zip
+finals/*.html
+finals/*.pptx
+finals/**/*.mp4
+finals/**/*.pdf
+finals/**/*.png
+finals/**/*.docx
+app/shots/out/
+
+# Transient build/script marker files
+*.done
+*.err

@@ -1,0 +1,40 @@
+{
+  "_note": "Curated photo plan. build.js inlines ONLY the ids listed here (WebP from research/photos/web, never raw/). Captions must say what the photo actually shows; see research/photos/manifest.json why_this_place. Not used on purpose: lagoon-1 (car windscreen road), fjz-3 (black night shot), regional-1 (Baoting, not Lingshui), li-brocade-1/2 (Yetian village, closed since 2022: no honest 'can go' placement).",
+  "stops": {
+    "S03": [
+      { "id": "binhe-night-market-1", "cap_zh": "滨河南岸夜景（亮灯的桥）", "cap_en": "Binhe riverside at night (a lit-up bridge)", "flag_zh": "非夜市摊位实拍", "flag_en": "Not a photo of the night-market stalls" },
+      { "id": "binhe-night-market-2", "cap_zh": "滨河南岸，白天", "cap_en": "Binhe riverside (south bank), daytime", "flag_zh": "非夜市摊位实拍", "flag_en": "Not a photo of the night-market stalls" },
+      { "id": "binhe-night-market-3", "cap_zh": "陵水县城街景", "cap_en": "A street in Lingshui county town", "flag_zh": "非夜市摊位实拍", "flag_en": "Not a photo of the night-market stalls" }
+    ],
+    "S05": [
+      { "id": "suanfen-1", "cap_zh": "陵水酸粉（示例，摄于赤岭村疍家小馆）", "cap_en": "Lingshui suanfen (example, from a Tanka bistro in Chiling Village)", "flag_zh": "示例照片，不是胡仕光店内", "flag_en": "Example photo, not from Hu Shiguang's shop" },
+      { "id": "suanfen-2", "cap_zh": "陵水酸粉（示例，摄于赤岭村疍家小馆）", "cap_en": "Lingshui suanfen (example, from a Tanka bistro in Chiling Village)", "flag_zh": "示例照片，不是胡仕光店内", "flag_en": "Example photo, not from Hu Shiguang's shop" }
+    ],
+    "S06": [
+      { "id": "fjz-1", "cap_zh": "分界洲岛的海滩与防波石堤，远处是山", "cap_en": "Beach and breakwater at Fenjiezhou Island, hills beyond" },
+      { "id": "fjz-2", "cap_zh": "分界洲岛上的牌楼式建筑与广场", "cap_en": "Pavilion-style gate buildings and a plaza at Fenjiezhou Island" }
+    ],
+    "S08": [
+      { "id": "xincun-rafts-1", "cap_zh": "俯瞰新村海面上的疍家渔排群", "cap_en": "Tanka fishing rafts on the water off Xincun, seen from above", "flag_zh": "渔排概貌，不是具体某家餐厅", "flag_en": "General view, not a specific restaurant" },
+      { "id": "xincun-rafts-2", "cap_zh": "陵水疍家渔排：木屋与渔船（具体位置未标注）", "cap_en": "Raft houses and boats at a Tanka fishing raft in Lingshui (exact spot not recorded)", "flag_zh": "渔排概貌，不是具体某家餐厅", "flag_en": "General view, not a specific restaurant" }
+    ],
+    "S11": [
+      { "id": "monkey-island-1", "cap_zh": "南湾猴岛的一只猕猴", "cap_en": "A rhesus macaque at Nanwan Monkey Island" },
+      { "id": "monkey-island-2", "cap_zh": "南湾猴岛一带跨海缆车的缆线与海湾", "cap_en": "Cable-car line over the bay near Nanwan Monkey Island" },
+      { "id": "monkey-island-3", "cap_zh": "山脚下的海湾、渔排与船只，南湾猴岛一带", "cap_en": "Bay, floating rafts and boats below the hill at Nanwan Monkey Island" }
+    ],
+    "S02": [
+      {"id": "nasa-lagoons", "cap_zh": "国际空间站实拍。画面中央偏下是黎安潟湖及入海口，左上可见部分新村潟湖。", "cap_en": "Astronaut view from the ISS. Li’an Lagoon and its sea inlet sit near the lower centre, with part of Xincun Lagoon in the upper left.", "flag_zh": "2021 年宇航员摄影", "flag_en": "ISS photograph, 2021"}
+    ],
+    "S08a": [
+      {"id": "xincun-rafts-close-2013", "cap_zh": "2013 年的新村港渔排近景，前景停着几艘渔船。", "cap_en": "Fishing boats moored beside floating fish farms in Xincun Harbour, 2013.", "flag_zh": "历史实拍", "flag_en": "Historic photograph"}
+    ],
+    "P_daidai-island": [
+      {"id": "daidai-south", "cap_zh": "呆呆岛景区南岸沙滩，海岸线向远处的山脚延伸。", "cap_en": "The south beach at Daidai, with the shoreline curving towards the hills."},
+      {"id": "daidai-sunrise", "cap_zh": "呆呆岛南岸日出，晨光映在沙滩与海面。", "cap_en": "Sunrise over Daidai’s south beach.", "flag_zh": "日出", "flag_en": "Sunrise"}
+    ],
+    "P_lingshui-railway-station": [
+      {"id": "lingshui-railway-2024", "cap_zh": "从站前广场望向陵水站站房，屋顶可见「陵水站」站名。", "cap_en": "Lingshui Railway Station as seen from the forecourt, with the station name visible above the entrance."}
+    ]
+  }
+}
