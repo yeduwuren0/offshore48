@@ -355,8 +355,9 @@ function TripSettingsContent() {
           <span>{tx(L, ['交通方式', 'Transport'])}:</span>
           {([
             ['taxi', ['打车', 'Taxi']],
-            ['ebike', ['小电驴', 'E-bike']],
             ['car', ['自驾', 'Car']],
+            ['bus', ['公交', 'Bus']],
+            ['ebike', ['小电驴', 'E-bike']],
           ] as [TransportMode, [string, string]][]).map(([mode, lbl]) => (
             <button
               key={mode}

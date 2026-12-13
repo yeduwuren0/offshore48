@@ -1,9 +1,10 @@
 import type { UnpackedGeo } from './types';
 import { WaterIndex, haversineKm } from './geo';
 
-const GRID_CELL = 0.009; // ~1 km spatial bucket
+const GRID_CELL = 0.003; // ~330 m spatial bucket for fast lookups on HD graph
 const NAME_CELL = 0.004;
-const SNAP_CELL = 0.0009; // ~95 m node snap
+const SNAP_CELL = 0.00012; // ~12 m node snap (preserves road centerlines accurately)
+const EDGE_STRIDE = 1048576;
 
 function cellKey(gx: number, gy: number): number {
   return (gx + 32768) * 65536 + (gy + 32768);
@@ -75,7 +76,7 @@ export class RoadRouter {
         const a = pts[i - 1], b = pts[i];
         const u = nodeAt(a[0], a[1]), v = nodeAt(b[0], b[1]);
         if (u === v) continue;
-        const eKey = u < v ? u * 131072 + v : v * 131072 + u;
+        const eKey = u < v ? u * EDGE_STRIDE + v : v * EDGE_STRIDE + u;
         if (nm && nm !== '规划路') this.edgeNames.set(eKey, nm);
         const km = haversineKm(this.nodes[u][0], this.nodes[u][1], this.nodes[v][0], this.nodes[v][1]);
         this.adj[u].push([v, km * w, km, nm]);
@@ -103,9 +104,10 @@ export class RoadRouter {
       list.push(i);
     }
 
-    // Only bridge genuinely tiny on-land road-snap gaps (<= 0.25 km) that NEVER cross sea/lagoons.
+    // Only bridge genuinely tiny on-land dead-end snap gaps (<= 0.18 km) that NEVER cross sea/lagoons.
     let bridges = 0;
     for (let i = 0; i < N; i++) {
+      if (this.adj[i].length > 2) continue;
       const ni = this.nodes[i];
       const gx = Math.floor(ni[0] / GRID_CELL);
       const gy = Math.floor(ni[1] / GRID_CELL);
@@ -117,9 +119,9 @@ export class RoadRouter {
             const j = list[m];
             if (j <= i || find(i) === find(j)) continue;
             const nj = this.nodes[j];
-            if (Math.abs(ni[0] - nj[0]) > 0.003 || Math.abs(ni[1] - nj[1]) > 0.003) continue;
+            if (Math.abs(ni[0] - nj[0]) > 0.0022 || Math.abs(ni[1] - nj[1]) > 0.0022) continue;
             const km = haversineKm(ni[0], ni[1], nj[0], nj[1]);
-            if (km <= 0.25 && !water.segmentCrossesWater(ni, nj)) {
+            if (km <= 0.18 && !water.segmentCrossesWater(ni, nj)) {
               this.adj[i].push([j, km * 1.25, km, '']);
               this.adj[j].push([i, km * 1.25, km, '']);
               union(i, j);
@@ -166,9 +168,9 @@ export class RoadRouter {
     const gy = Math.floor(lat / GRID_CELL);
     let best = -1;
     let bestKm = maxKm;
-    const maxR = Math.ceil(maxKm / 0.9) + 1;
+    const maxR = Math.ceil(maxKm / 0.3) + 1;
     for (let r = 0; r <= maxR; r++) {
-      if (r > 1 && (r - 1) * 0.92 > bestKm) break;
+      if (r > 1 && (r - 1) * 0.3 > bestKm) break;
       for (let dx = -r; dx <= r; dx++) {
         for (let dy = -r; dy <= r; dy++) {
           if (r > 0 && Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
@@ -224,7 +226,7 @@ export class RoadRouter {
 
   routeBetween(aLngLat: [number, number], bLngLat: [number, number], mode: string): RouteQueryResult {
     const straightKm = haversineKm(aLngLat[0], aLngLat[1], bLngLat[0], bLngLat[1]);
-    if (mode === 'ferry' || mode === 'cable' || (mode === 'walk' && straightKm < 0.7)) {
+    if (mode === 'ferry' || mode === 'cable' || (mode === 'walk' && straightKm < 0.2)) {
       return { coords: [aLngLat, bLngLat], km: straightKm, routed: true, streets: [] };
     }
     const s = this.nearestNode(aLngLat[0], aLngLat[1]).id;
@@ -326,7 +328,7 @@ export class RoadRouter {
     const streets: string[] = [];
     for (let i = 1; i < nids.length; i++) {
       const u = nids[i - 1], v = nids[i];
-      const nm = this.edgeNames.get(u < v ? u * 131072 + v : v * 131072 + u);
+      const nm = this.edgeNames.get(u < v ? u * EDGE_STRIDE + v : v * EDGE_STRIDE + u);
       if (nm && !streets.includes(nm)) {
         streets.push(nm);
         if (streets.length >= 3) break;

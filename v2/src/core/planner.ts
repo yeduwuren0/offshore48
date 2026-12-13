@@ -195,6 +195,8 @@ export class RoutePlanner {
   readonly router: RoadRouter;
   readonly points = new Map<string, Stop | Night>();
   readonly stayMap = new Map<string, number>();
+  private readonly baseLegs: Leg[];
+  private readonly baseAltLegs: Leg[];
   private readonly baseLegsByPair = new Map<string, Leg>();
   private readonly legCache = new Map<string, Leg>();
 
@@ -217,7 +219,26 @@ export class RoutePlanner {
       const minStay = s.minStay || 45;
       this.stayMap.set(s.id, Math.min(p.visit_minutes?.max || 90, Math.round(minStay * 1.3)));
     }
-    for (const l of [...route.legs, ...route.alt_legs]) {
+    // Snap pre-baked road/walk legs onto the 4m HD OSM road network while preserving verified times & fares
+    const snapBaseLeg = (l: Leg): Leg => {
+      if (l.mode === 'ferry' || l.mode === 'cable') return l;
+      const a = this.points.get(l.from);
+      const b = this.points.get(l.to);
+      if (!a || !b) return l;
+      const r = this.router.routeBetween(this.coordOf(a), this.coordOf(b), l.mode);
+      if (r.routed && r.coords.length >= 3) {
+        return {
+          ...l,
+          coords: r.coords,
+          streets: l.streets?.length ? l.streets : r.streets,
+          routed: true,
+        };
+      }
+      return l;
+    };
+    this.baseLegs = route.legs.map(snapBaseLeg);
+    this.baseAltLegs = route.alt_legs.map(snapBaseLeg);
+    for (const l of [...this.baseLegs, ...this.baseAltLegs]) {
       const key = `${l.from}->${l.to}`;
       if (!this.baseLegsByPair.has(key)) this.baseLegsByPair.set(key, l);
     }
@@ -356,8 +377,8 @@ export class RoutePlanner {
       if (cp.to === 'S13') cp.arrive = cal.end;
       return cp;
     };
-    const mainLegs = this.route.legs.map(scaleLeg);
-    const altLegs = this.route.alt_legs.map(scaleLeg);
+    const mainLegs = this.baseLegs.map(scaleLeg);
+    const altLegs = this.baseAltLegs.map(scaleLeg);
     const lToN1 = mainLegs.find((l) => l.to === 'N1');
     const n1 = nightById.get('N1');
     if (n1 && lToN1) n1.start = Math.min(n1.end - 60, lToN1.arrive);

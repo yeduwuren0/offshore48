@@ -108,6 +108,8 @@ function main() {
   const extCoastPath = path.join(ROOT, 'app/fonts/ext-coast.json');
   const extCoast = fs.existsSync(extCoastPath) ? JSON.parse(rd(extCoastPath)) : null;
   const detailGeo = JSON.parse(rd(path.join(ROOT, 'app/fonts/detail-geo.json')));
+  const hdRoadsPath = path.join(V2, 'scripts/hd-roads.json');
+  const hdRoads = fs.existsSync(hdRoadsPath) ? JSON.parse(rd(hdRoadsPath)) : null;
   const westGeoPath = path.join(V2, 'scripts/west-geo.json');
   const westGeo = fs.existsSync(westGeoPath) ? JSON.parse(rd(westGeoPath)) : null;
 
@@ -135,10 +137,18 @@ function main() {
   if (extCoast && Array.isArray(extCoast.islands)) {
     for (const isl of extCoast.islands) geo.land.push({ k: 'island', n: null, r: [ring(isl)] });
   }
-  for (const f of roads.features) {
-    const p = f.properties;
-    const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
-    for (const ln of lines) (p.layer === 'rail' ? geo.rail : geo.roads).push({ k: p.kind, c: ring(ln) });
+  if (hdRoads) {
+    // Prefer 4m-precision unsimplified OSM road/street/rail network over coarse roads.geojson
+    for (const r of hdRoads.roads || []) geo.roads.push({ k: r.k, c: ring(r.c) });
+    for (const r of hdRoads.rail || []) geo.rail.push({ k: r.k, c: ring(r.c) });
+    detailGeo.streets = (hdRoads.streets || []).map((s) => ({ ...s, c: ring(s.c) }));
+    detailGeo.roadNames = (hdRoads.roadNames || []).map((r) => ({ ...r, c: ring(r.c) }));
+  } else {
+    for (const f of roads.features) {
+      const p = f.properties;
+      const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
+      for (const ln of lines) (p.layer === 'rail' ? geo.rail : geo.roads).push({ k: p.kind, c: ring(ln) });
+    }
   }
   if (Array.isArray(detailGeo.extRoads)) {
     for (const r of detailGeo.extRoads) geo.roads.push({ k: r.k, c: r.c });

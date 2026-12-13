@@ -114,6 +114,8 @@ export function App() {
           addRulerPoint([poi.wgs84.lng, poi.wgs84.lat], lang.value === 'en' ? poi.name_en : poi.name_zh);
           return;
         }
+        if (poiCategory.value !== 'all' && poiCategory.value !== poi.category) poiCategory.value = 'all';
+        if (poiQuery.value) poiQuery.value = '';
         selectedPoiId.value = poiId;
         tab.value = 'explore';
         engine.flyToCoord([poi.wgs84.lng, poi.wgs84.lat], 14.2);
@@ -209,9 +211,13 @@ export function App() {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         stepStop(1);
+        const stp = focusStop.value;
+        engine.flyToCoord([stp.coord.wgs84.lng, stp.coord.wgs84.lat], 13.6);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         stepStop(-1);
+        const stp = focusStop.value;
+        engine.flyToCoord([stp.coord.wgs84.lng, stp.coord.wgs84.lat], 13.6);
       } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         cruise.toggle();

@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import photosRaw from '../generated/photos.json';
 import { COPY, range, tx } from '../i18n/dict';
 import { dayOf, hhmm, stopStatus } from '../core/time';
@@ -51,6 +52,15 @@ export function Drawer({ onFocusStop }: { onFocusStop: (coord: [number, number])
   const isStamped = stampedStops.value.has(s.id);
   const stampInfo = getStampInfo(s);
   const activeStopIds = new Set(editableDays.value.flat());
+  const selPoi = selectedPoiId.value;
+
+  useEffect(() => {
+    if (activeTab !== 'explore' || !selPoi) return;
+    const el = document.querySelector(`[data-poi-card="${selPoi}"]`);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [activeTab, selPoi]);
 
   const q = poiQuery.value.trim().toLowerCase();
   const catFilter = poiCategory.value;

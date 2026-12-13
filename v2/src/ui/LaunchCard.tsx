@@ -51,7 +51,7 @@ export function LaunchCard({ onSail }: { onSail: () => void }) {
               key={key}
               type="button"
               class={`pill-btn ${p === key ? 'on' : ''}`}
-              onClick={() => selectPresetAction(key)}
+              onClick={() => selectPresetAction(key, true)}
             >
               {tx(L, label)}
             </button>

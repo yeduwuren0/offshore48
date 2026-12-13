@@ -174,11 +174,33 @@ export function buildRouteGeoJson(
   const legFeatures: Feature<LineString>[] = [];
   const stopFeatures: Feature<Point>[] = [];
 
+  // Determine the single active leg so it is ALWAYS highlighted on the top-most layer:
+  // 1) If currently in transit on a leg, highlight that leg.
+  // 2) If currently dwelling at a stop/gate/night, highlight its incoming leg (or outgoing leg at origin).
+  let activeLegId = '';
+  for (const it of chain) {
+    if (it.type === 'leg' && t >= it.x.depart && t < it.x.arrive) {
+      activeLegId = it.x.id;
+      break;
+    }
+  }
+  if (!activeLegId) {
+    const curItem = chain.find((c) => t >= c.a && t < c.b) ?? chain[chain.length - 1];
+    if (curItem && curItem.type !== 'leg') {
+      const id = curItem.x.id;
+      const incoming = chain.find((c) => c.type === 'leg' && c.x.to === id);
+      const outgoing = chain.find((c) => c.type === 'leg' && c.x.from === id);
+      const picked = incoming ?? outgoing;
+      if (picked && picked.type === 'leg') activeLegId = picked.x.id;
+    }
+  }
+
   for (const it of chain) {
     if (it.type === 'leg' && it.x.coords.length >= 2) {
       const l = it.x;
       const wet = l.mode === 'ferry' || l.mode === 'cable';
       const straightEst = l.routed === false && !wet;
+      const isActive = l.id === activeLegId;
       legFeatures.push({
         type: 'Feature',
         properties: {
@@ -187,8 +209,8 @@ export function buildRouteGeoJson(
           wet: wet ? 1 : 0,
           straightEst: straightEst ? 1 : 0,
           passed: t >= l.arrive ? 1 : 0,
-          active: t >= l.depart && t < l.arrive ? 1 : 0,
-          sameDay: dayOf(l.depart) === curDay ? 1 : 0,
+          active: isActive ? 1 : 0,
+          sameDay: isActive || dayOf(l.depart) === curDay ? 1 : 0,
         },
         geometry: { type: 'LineString', coordinates: l.coords },
       });

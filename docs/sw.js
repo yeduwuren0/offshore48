@@ -1,7 +1,7 @@
-// Generated precache Service Worker (offshore48-v2-dd41eddab2)
+// Generated precache Service Worker (offshore48-v2-75750d6425)
 const CACHE_PREFIX = 'offshore48-v2-';
-const CACHE_NAME = CACHE_PREFIX + 'dd41eddab2';
-const PRECACHE_URLS = ["./","./assets/index-BcYoKvrs.js","./assets/index-CkWXptrt.css","./assets/maplibre-Dj2n75st.js","./index.html","./media/basemaps/sat-core.webp","./media/basemaps/sat-fjz.webp","./media/basemaps/sat-hub.webp","./media/basemaps/sat-lingshui.webp","./media/basemaps/sat-qingshui.webp","./media/basemaps/sat-town.webp","./media/basemaps/topo-core.webp","./media/basemaps/topo-lingshui.webp","./media/fonts.css","./media/fonts/ibm-plex-mono-400.woff2","./media/fonts/ibm-plex-mono-500.woff2","./media/fonts/newsreader-normal.woff2","./media/fonts/noto-sans-sc-sub.woff2","./media/photos/binhe-night-market-1.webp","./media/photos/binhe-night-market-2.webp","./media/photos/binhe-night-market-3.webp","./media/photos/daidai-south.webp","./media/photos/daidai-sunrise.webp","./media/photos/fjz-1.webp","./media/photos/fjz-2.webp","./media/photos/lingshui-railway-2024.webp","./media/photos/monkey-island-1.webp","./media/photos/monkey-island-2.webp","./media/photos/monkey-island-3.webp","./media/photos/nasa-lagoons.webp","./media/photos/suanfen-1.webp","./media/photos/suanfen-2.webp","./media/photos/xincun-rafts-1.webp","./media/photos/xincun-rafts-2.webp","./media/photos/xincun-rafts-close-2013.webp"];
+const CACHE_NAME = CACHE_PREFIX + '75750d6425';
+const PRECACHE_URLS = ["./","./assets/index-292wrAEM.js","./assets/index-BVQOmluN.css","./assets/maplibre-Dj2n75st.js","./index.html","./media/basemaps/sat-core.webp","./media/basemaps/sat-fjz.webp","./media/basemaps/sat-hub.webp","./media/basemaps/sat-lingshui.webp","./media/basemaps/sat-qingshui.webp","./media/basemaps/sat-town.webp","./media/basemaps/topo-core.webp","./media/basemaps/topo-lingshui.webp","./media/fonts.css","./media/fonts/ibm-plex-mono-400.woff2","./media/fonts/ibm-plex-mono-500.woff2","./media/fonts/newsreader-normal.woff2","./media/fonts/noto-sans-sc-sub.woff2","./media/photos/binhe-night-market-1.webp","./media/photos/binhe-night-market-2.webp","./media/photos/binhe-night-market-3.webp","./media/photos/daidai-south.webp","./media/photos/daidai-sunrise.webp","./media/photos/fjz-1.webp","./media/photos/fjz-2.webp","./media/photos/lingshui-railway-2024.webp","./media/photos/monkey-island-1.webp","./media/photos/monkey-island-2.webp","./media/photos/monkey-island-3.webp","./media/photos/nasa-lagoons.webp","./media/photos/suanfen-1.webp","./media/photos/suanfen-2.webp","./media/photos/xincun-rafts-1.webp","./media/photos/xincun-rafts-2.webp","./media/photos/xincun-rafts-close-2013.webp"];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('./index.html', { ignoreSearch: true }))
+      fetch(req, { cache: 'no-cache' }).catch(() => caches.match('./index.html', { ignoreSearch: true }))
     );
     return;
   }

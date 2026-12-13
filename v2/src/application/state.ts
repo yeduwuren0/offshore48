@@ -194,7 +194,7 @@ export function pushUndo(): void {
   undoStack.value = next;
 }
 
-export function selectPresetAction(name: Exclude<PresetName, 'custom'>): void {
+export function selectPresetAction(name: Exclude<PresetName, 'custom'>, keepLaunch = false): void {
   const res = PLANNER.presetPlan(name, settings.value, 'main', lang.value);
   if (!res.ok) {
     showToast(res.error);
@@ -208,7 +208,7 @@ export function selectPresetAction(name: Exclude<PresetName, 'custom'>): void {
     skipped.value = new Set();
     currentTime.value = calendar.value.start;
     tab.value = 'log';
-    launched.value = true;
+    if (!keepLaunch) launched.value = true;
   });
   syncUrlHash();
   const stopsCount = res.days.flat().length;

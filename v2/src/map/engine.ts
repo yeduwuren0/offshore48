@@ -176,9 +176,13 @@ export class OffshoreMapEngine {
       ? ['match', ['get', 'kind'], 'sea', '#9bd2e3', 'water', '#b6e6f5', '#f7f2e8']
       : ['match', ['get', 'kind'], 'sea', '#2e6980', 'water', '#25667d', 'peak', '#5a6354', '#33424c']);
     this.map.setPaintProperty('place-labels', 'text-halo-color', isSat ? 'rgba(8,22,32,0.86)' : 'rgba(248,245,238,0.92)');
-    this.map.setPaintProperty('legs-casing', 'line-color', isSat ? 'rgba(8,22,32,0.72)' : 'rgba(255,255,255,0.78)');
-    this.map.setPaintProperty('legs-road', 'line-color', ['case', ['==', ['get', 'active'], 1], '#e65532', ['==', ['get', 'passed'], 1], '#d95d39', isSat ? '#ffe999' : '#2e5769']);
+    this.map.setPaintProperty('legs-other-casing', 'line-color', isSat ? 'rgba(8,22,32,0.55)' : 'rgba(255,255,255,0.65)');
+    this.map.setPaintProperty('legs-other', 'line-color', ['case', ['==', ['get', 'wet'], 1], isSat ? '#5ff0f0' : '#0e7c7b', isSat ? '#ffe999' : '#2e5769']);
+    this.map.setPaintProperty('legs-casing', 'line-color', isSat ? 'rgba(8,22,32,0.78)' : 'rgba(255,255,255,0.86)');
+    this.map.setPaintProperty('legs-road', 'line-color', ['case', ['==', ['get', 'passed'], 1], '#d96b43', isSat ? '#ffe999' : '#2e5769']);
     this.map.setPaintProperty('legs-wet', 'line-color', isSat ? '#5ff0f0' : '#0e7c7b');
+    this.map.setPaintProperty('legs-active-glow', 'line-opacity', isSat ? 0.34 : 0.24);
+    this.map.setPaintProperty('legs-active-wet', 'line-color', isSat ? '#38f8f8' : '#0891b2');
     this.map.setPaintProperty('stops-label', 'text-color', isSat ? '#fff9ee' : '#182b36');
     this.map.setPaintProperty('stops-label', 'text-halo-color', isSat ? 'rgba(9,22,32,0.92)' : 'rgba(255,253,248,0.94)');
     this.map.setPaintProperty('pois-label', 'text-color', isSat ? '#f2ede0' : '#2a3d49');
@@ -248,7 +252,7 @@ export class OffshoreMapEngine {
       ? [[minLng, minLat], [maxLng, maxLat]]
       : [[109.84, 18.36], [110.22, 18.61]];
     this.map.fitBounds(bounds, {
-      padding: { top: 64, bottom: 72, left: 48, right: 48 },
+      padding: { top: 72, bottom: 86, left: 48, right: 48 },
       duration: animate ? 650 : 0,
       maxZoom: 12.2,
     });
