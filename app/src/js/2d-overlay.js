@@ -20,6 +20,10 @@ const GEOLBL = [
   { zh: '石梅湾', en: 'Shimei Bay', at: [110.305, 18.675], cls: 'water', minS: 1.2 },
   { zh: '大洲岛', en: 'Dazhou Island', at: [110.478, 18.672], cls: 'pen' },
   { zh: '▲ 吊罗山', en: 'Diaoluoshan', at: [109.895, 18.725], cls: 'peak', minS: 1.0 },
+  { zh: '▲ 牛岭', en: 'Niuling Ridge', at: [110.175, 18.604], cls: 'peak', minS: 3.6 },
+  { zh: '陵水河', en: 'Lingshui River', at: [110.036, 18.506], cls: 'water', minS: 4.2 },
+  { zh: '新村港出海口', en: 'Xincun Inlet', at: [109.969, 18.404], cls: 'water', minS: 4.8 },
+  { zh: '黎安港出海口', en: "Li'an Inlet", at: [110.049, 18.419], cls: 'water', minS: 4.8 },
   ...((G.detail && G.detail.peaks) || []).map((pk) => ({ zh: '▲ ' + pk.n + (pk.ele ? ' ' + pk.ele + 'm' : ''), en: '', at: pk.c, cls: 'peak', minS: 3.2 })),
 ];
 function buildGeoLabels() {
@@ -60,7 +64,7 @@ function drawOverlay(cameraOnly = false) {
   if (camChanged) {
     const [mLng0, mLat1] = unproject(...toMap(-W * 0.25, -H * 0.25));
     const [mLng1, mLat0] = unproject(...toMap(W * 1.25, H * 1.25));
-    const gStep = cam.s >= 5.5 ? 0.02 : 0.05;
+    const gStep = cam.s >= 12 ? 0.01 : cam.s >= 5.5 ? 0.02 : 0.05;
     let gi = 0;
     for (let lng = Math.ceil(mLng0 / gStep) * gStep; lng <= mLng1; lng += gStep) {
       const [x] = screen(project(lng, LAT1));
@@ -81,7 +85,16 @@ function drawOverlay(cameraOnly = false) {
       const lk = state.lang + '|' + (showEn ? 1 : 0);
       if (L._lblKey !== lk) {
         L._lblKey = lk;
-        L.txtEl.innerHTML = (showZh ? esc(L.zh) : '') + (showEn ? `<tspan class="${showZh ? 'sub' : ''}" x="0" dy="${showZh ? '1.25em' : 0}">${esc(L.en)}</tspan>` : '');
+        L._mKey = '';
+        L.txtEl.textContent = '';
+        if (showZh) L.txtEl.appendChild(document.createTextNode(L.zh));
+        if (showEn && L.en) {
+          const ts = document.createElementNS(NS, 'tspan');
+          if (showZh) { ts.setAttribute('class', 'sub'); ts.setAttribute('dy', '1.25em'); }
+          ts.setAttribute('x', '0');
+          ts.textContent = L.en;
+          L.txtEl.appendChild(ts);
+        }
       }
     });
   }
@@ -209,8 +222,9 @@ function drawSolar() {
 }
 function drawScale() {
   const kmPerPx = KM_PER_UNIT / cam.s, target = 90 * kmPerPx;
-  const nice = [0.2, 0.5, 1, 2, 3, 5, 10, 20].reduce((b, v) => (v <= target ? v : b), 0.2);
+  const nice = [0.05, 0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 20].reduce((b, v) => (v <= target ? v : b), 0.05);
   $('#scale .bar').style.width = (nice / kmPerPx).toFixed(0) + 'px';
-  const label = $('#scale span'), text = '0 — ' + nice + ' km';
+  const label = $('#scale span');
+  const text = nice < 1 ? '0 — ' + Math.round(nice * 1000) + ' m' : '0 — ' + nice + ' km';
   if (label.textContent !== text) label.textContent = text;
 }

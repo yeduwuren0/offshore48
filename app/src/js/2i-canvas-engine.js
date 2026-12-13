@@ -195,16 +195,17 @@ function compileMapPaths() {
     { pt: project(110.055, 18.640), rx: 20, ry: 12, ang: 0.4 },
   ];
 
-  // 80 sleek ocean current & monsoon filaments
+  // 80 pure-water ocean current & monsoon filaments (strictly water-filtered so flows never drift over land)
   const flows = [];
   let seed = 481218;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 80; i++) {
-    const inBay = i % 4 === 0;
+  for (let tries = 0; tries < 420 && flows.length < 80; tries++) {
+    const inBay = flows.length % 4 === 0;
     const lng = inBay ? 109.95 + rnd() * 0.14 : 109.72 + rnd() * 0.62;
     const lat = inBay ? 18.385 + rnd() * 0.045 : 18.23 + rnd() * 0.185;
     const [fx, fy] = project(lng, lat);
-    flows.push({ x: fx, y: fy, len: 7 + rnd() * 10, spd: 0.75 + rnd() * 0.6, ph: rnd() * 6.283, tier: i % 2 });
+    if (!isWaterAt(fx, fy) || !isWaterAt(fx + 6, fy + 2)) continue;
+    flows.push({ x: fx, y: fy, len: 7 + rnd() * 10, spd: 0.75 + rnd() * 0.6, ph: rnd() * 6.283, tier: flows.length % 2 });
   }
   _cvState.flowPts = flows;
   if (!_cvState.paperPat) {
@@ -647,8 +648,8 @@ function _roadSpec(k, pal, s) {
 
 function _drawCanvasRoadLabels(ctx, w, h, c, bm, isNight, cultureTone) {
   const s = c.s, list = _cvState.roadLabels || [];
-  if (!list.length || s < (bm === 'sat' ? 5.25 : 1.15) || cultureTone) return;
-  const satMode = bm === 'sat', dark = satMode || isNight;
+  if (!list.length || s < (bm === 'chart' ? 1.15 : 2.1) || cultureTone) return;
+  const satMode = bm === 'sat', topoMode = bm === 'topo', dark = satMode || isNight;
   const placed = [];
   const collides = (r) => {
     if (r[2] < 0 || r[0] > w || r[3] < 0 || r[1] > h) return true;
@@ -663,8 +664,11 @@ function _drawCanvasRoadLabels(ctx, w, h, c, bm, isNight, cultureTone) {
   const fsStreet = clamp(8.8 + Math.log2(Math.max(1, s)) * 1.35, 8.8, 14.5);
   for (const rl of list) {
     if (rl.tier === 0) {
-      if (rl.txt === 'G223' && s < 1.65) continue;
-      if (rl.txt === '环岛旅游公路' && s < 1.85) continue;
+      if (rl.txt === 'G223' && s < (satMode || topoMode ? 2.2 : 1.65)) continue;
+      if (rl.txt === '环岛旅游公路' && s < (satMode || topoMode ? 2.3 : 1.85)) continue;
+    } else if (satMode || topoMode) {
+      if (rl.tier === 1 && s < 4.8) continue;
+      if (rl.tier > 1 && s < 6.0) continue;
     } else if (rl.tier === 1) {
       if (s < 2.1) continue;
     } else if (s < 4.4) continue;
@@ -758,6 +762,15 @@ function drawBaseScene(ctx, pal, t, opts) {
       const zMul = clamp(0.60 + Math.log2(Math.max(0.85, s)) * 0.34, 0.60, 2.2);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+      // Progressive secondary coastal roads at close zoom so pier approaches stay crisp on offline basemap too
+      if (s >= 3.6 && _cvState.roadPaths.secondary) {
+        ctx.strokeStyle = 'rgba(10, 20, 28, 0.42)';
+        ctx.lineWidth = (2.1 * zMul) / s;
+        ctx.stroke(_cvState.roadPaths.secondary);
+        ctx.strokeStyle = 'rgba(255, 250, 236, 0.48)';
+        ctx.lineWidth = (1.05 * zMul) / s;
+        ctx.stroke(_cvState.roadPaths.secondary);
+      }
       for (const k of ['primary', 'motorway']) {
         const p = _cvState.roadPaths[k];
         if (!p) continue;
@@ -768,15 +781,30 @@ function drawBaseScene(ctx, pal, t, opts) {
         ctx.lineWidth = ((k === 'motorway' ? 2.2 : 1.45) * zMul) / s;
         ctx.stroke(p);
       }
+      if (s >= 2.2 && _cvState.railPath) {
+        ctx.strokeStyle = 'rgba(18, 30, 38, 0.65)'; ctx.lineWidth = 2.1 / s; ctx.stroke(_cvState.railPath);
+        ctx.save(); ctx.setLineDash([4.5 / s, 4.5 / s]);
+        ctx.strokeStyle = 'rgba(232, 240, 244, 0.78)'; ctx.lineWidth = 1.05 / s; ctx.stroke(_cvState.railPath);
+        ctx.restore();
+      }
+      if (s >= 4.2 && _cvState.piers) {
+        if (_cvState.piers.closed) { ctx.fillStyle = 'rgba(246, 236, 212, 0.62)'; ctx.fill(_cvState.piers.closed); }
+        if (_cvState.piers.open) { ctx.strokeStyle = 'rgba(246, 236, 212, 0.72)'; ctx.lineWidth = 1.5 / s; ctx.stroke(_cvState.piers.open); }
+      }
+    } else if (bm === 'topo' && s >= 2.0 && _cvState.railPath) {
+      ctx.strokeStyle = 'rgba(72, 66, 56, 0.55)'; ctx.lineWidth = 1.9 / s; ctx.stroke(_cvState.railPath);
+      ctx.save(); ctx.setLineDash([4 / s, 4 / s]);
+      ctx.strokeStyle = 'rgba(248, 244, 236, 0.85)'; ctx.lineWidth = 1.0 / s; ctx.stroke(_cvState.railPath);
+      ctx.restore();
     }
     ctx.restore();
-    if (bm === 'sat' && !opts.fast) _drawCanvasRoadLabels(ctx, w, h, c, bm, isNight, cultureTone);
+    if ((bm === 'sat' || bm === 'topo') && !opts.fast) _drawCanvasRoadLabels(ctx, w, h, c, bm, isNight, cultureTone);
 
     // Subtle coastal graticule hairlines over raster map
     ctx.save();
     const [lonA, latB] = unproject((0 - w / 2) / s + c.cx, (0 - h / 2) / s + c.cy);
     const [lonB, latA] = unproject((w - w / 2) / s + c.cx, (h - h / 2) / s + c.cy);
-    const gStep = s >= 5.5 ? 0.02 : 0.05;
+    const gStep = s >= 12 ? 0.01 : s >= 5.5 ? 0.02 : 0.05;
     ctx.strokeStyle = bm === 'sat' || isNight ? 'rgba(255, 255, 255, 0.14)' : 'rgba(20, 62, 82, 0.11)';
     ctx.lineWidth = 0.75;
     ctx.beginPath();
@@ -828,7 +856,7 @@ function drawBaseScene(ctx, pal, t, opts) {
     ctx.lineWidth = 0.9 / s; ctx.stroke(_cvState.rhumb.maj);
   }
 
-  // 4. 3-tier graduated tropical coral-shelf bathymetry (soft round joins)
+  // 4. 3-tier graduated tropical coral-shelf bathymetry + dashed nautical isobath contour
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   const bathy = [[34, 0.14], [14, 0.28], [4, 0.54]];
@@ -839,6 +867,14 @@ function drawBaseScene(ctx, pal, t, opts) {
     ctx.stroke(_cvState.landPath);
   }
   ctx.globalAlpha = 1;
+  if (!opts.fast) {
+    ctx.save();
+    ctx.setLineDash([4.5 / s, 3.5 / s]);
+    ctx.strokeStyle = cultureTone ? 'rgba(130, 102, 68, 0.22)' : 'rgba(42, 118, 142, 0.26)';
+    ctx.lineWidth = 0.85 / s;
+    ctx.stroke(_cvState.landPath);
+    ctx.restore();
+  }
 
   // 5. 2.5D stacked paper-cut depth slabs
   if (state.tilt) {
@@ -918,6 +954,11 @@ function drawBaseScene(ctx, pal, t, opts) {
   if (_cvState.beachPath) {
     ctx.fillStyle = isNight ? 'rgba(204, 182, 126, 0.26)' : '#F6DEAA';
     ctx.fill(_cvState.beachPath);
+    if (s >= 2.2) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.44)';
+      ctx.lineWidth = 0.7 / s;
+      ctx.stroke(_cvState.beachPath);
+    }
   }
   if (_cvState.bayPath) {
     ctx.fillStyle = shallowBg;
@@ -927,6 +968,11 @@ function drawBaseScene(ctx, pal, t, opts) {
     ctx.strokeStyle = cultureTone ? '#8D7356' : isNight ? pal.coast : '#6FA9C2';
     ctx.lineWidth = 0.78 / s;
     ctx.stroke(_cvState.bayPath);
+    if (s >= 2.2 && !cultureTone) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+      ctx.lineWidth = 0.45 / s;
+      ctx.stroke(_cvState.bayPath);
+    }
   }
   if (_cvState.resPath) {
     ctx.fillStyle = shallowBg;
@@ -1010,7 +1056,7 @@ function drawBaseScene(ctx, pal, t, opts) {
   ctx.save();
   const [lonA, latB] = unproject((0 - w / 2) / s + c.cx, (0 - h / 2) / s + c.cy);
   const [lonB, latA] = unproject((w - w / 2) / s + c.cx, (h - h / 2) / s + c.cy);
-  const gStep = s >= 5.5 ? 0.02 : 0.05;
+  const gStep = s >= 12 ? 0.01 : s >= 5.5 ? 0.02 : 0.05;
   ctx.strokeStyle = isNight ? 'rgba(116, 182, 206, 0.14)' : 'rgba(20, 62, 82, 0.08)';
   ctx.lineWidth = 0.75;
   ctx.beginPath();
@@ -1187,10 +1233,26 @@ function drawDynamicAtmosphere(ctx, pal, t, w, h, now, wavePhase, cultureTone, s
   if ((isNight || sun.alt < 3) && _cvState.lmList.length) {
     const [lx, ly] = _cvState.lmList[0], sweep = now * 0.0014, beamLen = 52 / s;
     const bg = ctx.createRadialGradient(lx, ly, 1 / s, lx, ly, beamLen);
-    bg.addColorStop(0, 'rgba(255, 224, 140, 0.58)');
+    bg.addColorStop(0, 'rgba(255, 224, 140, 0.62)');
     bg.addColorStop(1, 'rgba(255, 224, 140, 0)');
     ctx.fillStyle = bg;
-    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, beamLen, sweep - 0.28, sweep + 0.28); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, beamLen, sweep - 0.26, sweep + 0.26); ctx.closePath(); ctx.fill();
+    // Classic twin-lobe lighthouse optics (subtle counter-beam)
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, beamLen * 0.68, sweep + Math.PI - 0.20, sweep + Math.PI + 0.20); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFF3C4';
+    ctx.beginPath(); ctx.arc(lx, ly, Math.max(1.4, 2.2) / s, 0, Math.PI * 2); ctx.fill();
+    // Subtle maritime harbor entrance beacons at Li'an Inlet & Xincun Pier at dusk/night
+    if (s >= 2.2) {
+      for (let bi = 2; bi < _cvState.lmList.length; bi++) {
+        const [bx, by] = _cvState.lmList[bi];
+        const blink = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.0024 + bi * 2.1), 2);
+        const br = (5.5 + 3.5 * blink) / s;
+        ctx.fillStyle = bi === 2 ? `rgba(110, 231, 183, ${(0.24 * blink).toFixed(3)})` : `rgba(253, 224, 71, ${(0.28 * blink).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = bi === 2 ? '#A7F3D0' : '#FEF08A';
+        ctx.beginPath(); ctx.arc(bx, by, 1.4 / s, 0, Math.PI * 2); ctx.fill();
+      }
+    }
   }
   if (sceneCam) { ctx.restore(); return; }
   if (state.otaMode && !cultureTone) {

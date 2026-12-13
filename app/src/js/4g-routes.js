@@ -110,7 +110,7 @@ function makeRoadLeg(id, a, b, dep) {
   const cMax = mode === 'walk' ? 0 : mode === 'ferry' ? 40 : Math.max(8, Math.round((r.km * 3.2) / 2));
   const stTxt = r.streets && r.streets.length ? `沿 ${r.streets.join(' → ')}，` : '';
   const outLeg = {
-    id, from: a.id, to: b.id, mode,
+    id, from: a.id, to: b.id, mode, routed: !!r.routed,
     mode_zh: mode === 'walk' ? '步行' : mode === 'ferry' ? '渡船' : '网约车',
     mode_en: mode === 'walk' ? 'Walk' : mode === 'ferry' ? 'Ferry' : 'Ride-hail',
     depart: dep, arrive: dep + mins, planned_min: mins, coords: r.coords, streets: r.streets || [],

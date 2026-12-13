@@ -1273,10 +1273,21 @@ body.cruising :is(#mapbar,#ferrydock,#toolrail,#stampbar){visibility:hidden}
 
 /* Keep the itinerary readable over satellite imagery. */
 body.cruising .explore-pois{display:none}
+body[data-bm=sat] .leg.hl{stroke:rgba(8,22,32,.62);opacity:.68;stroke-width:4.4}
+body[data-bm=sat] .legg.dim .leg.hl{opacity:.18}
 body[data-bm=sat] .leg.base{stroke:#fff7ce;opacity:.92;stroke-width:2}
 body[data-bm=sat] .leg.done{stroke:#ff6642;stroke-width:3}
 body[data-bm=sat] .leg.hit{stroke:transparent}
 body[data-bm=sat] .mk .lbl .l2{font-size:12px}
+.leg-dir{fill:none;stroke:var(--ink2);stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;opacity:.72;pointer-events:none;vector-effect:non-scaling-stroke}
+.leg-dir.passed{stroke:var(--accent);opacity:.95}
+.leg-dir.wet{stroke:var(--teal)}
+.legg.dim .leg-dir{opacity:0}
+body[data-bm=sat] .leg-dir{stroke:#fff7ce;opacity:.9}
+body[data-bm=sat] .leg-dir.passed{stroke:#ff7a59}
+body[data-bm=sat] .leg-dir.wet{stroke:#73ffff}
+.legg.straight-est .leg.base{opacity:.78}
+.harbour-evening #mapwrap .leg-dir{visibility:hidden}
 @media(min-width:801px){
  #storybar{bottom:27px}
  #attrib{left:16px;bottom:5px}

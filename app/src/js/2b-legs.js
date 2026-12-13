@@ -13,21 +13,23 @@ const LEGSTYLE = {
 const allLegs = () => [...legs, ...altLegs, ...customLegs];
 function buildOneLeg(l) {
   if (legEls[l.id]) return;
-  const g = el('g', { class: 'legg mode-' + l.mode + (altLegs.includes(l) ? ' alt' : '') }, gLegs);
+  const straightEst = l.routed === false && l.mode !== 'ferry' && l.mode !== 'cable';
+  const g = el('g', { class: 'legg mode-' + l.mode + (altLegs.includes(l) ? ' alt' : '') + (straightEst ? ' straight-est' : '') }, gLegs);
   const hl = el('path', { class: 'leg hl' }, g);
   const base = el('path', { class: 'leg base' }, g);
   const done = el('path', { class: 'leg done' }, g);
+  const dir = el('path', { class: 'leg-dir', d: 'M-3.4 -2.5 L2.4 0 L-3.4 2.5' }, g);
   const hit = el('path', { class: 'leg hit' }, g);
   const st = LEGSTYLE[l.mode] || LEGSTYLE.taxi;
-  base.setAttribute('stroke-dasharray', st.dash);
+  base.setAttribute('stroke-dasharray', straightEst ? '2.5 5' : st.dash);
   base.setAttribute('stroke-width', st.w0);
   done.setAttribute('stroke-width', st.w1);
-  if (l.mode === 'ferry' || l.mode === 'cable') { base.classList.add('wet'); done.classList.add('wet'); }
+  if (l.mode === 'ferry' || l.mode === 'cable') { base.classList.add('wet'); done.classList.add('wet'); dir.classList.add('wet'); }
   hit.addEventListener('pointerenter', (e) => showTip(l, e, hl));
   hit.addEventListener('pointermove', moveTip);
   hit.addEventListener('pointerleave', () => hideTip(hl));
   hit.addEventListener('click', (e) => { e.stopPropagation(); goStop(l.to, true); });
-  legEls[l.id] = { g, base, done, hit, hl, len: 0, pts: l.coords.map(([x, y]) => project(x, y)) };
+  legEls[l.id] = { g, base, done, dir, hit, hl, len: 0, pts: l.coords.map(([x, y]) => project(x, y)) };
 }
 function buildLegs() {
   for (const l of allLegs()) buildOneLeg(l);
@@ -108,9 +110,19 @@ function drawLegs(pos, relayout, fastTransform, xform) {
       E.hl.setAttribute('d', d);
       E.base.setAttribute('stroke-width', (st.w0 * legMul).toFixed(2));
       E.done.setAttribute('stroke-width', (st.w1 * legMul).toFixed(2));
+      if (E.dir) {
+        if (E.len >= 58) {
+          const mid = sampleLegPt(E, E.len * 0.52);
+          E.dir.style.display = '';
+          E.dir.setAttribute('transform', `translate(${mid.x.toFixed(1)} ${mid.y.toFixed(1)}) rotate(${mid.ang.toFixed(1)})`);
+        } else {
+          E.dir.style.display = 'none';
+        }
+      }
     }
     const p = legProgress(l, state.t);
     E.p = p;
+    if (E.dir) E.dir.classList.toggle('passed', p >= 0.52);
     if (p <= 0) {
       E.done.style.display = 'none';
     } else {
@@ -133,7 +145,8 @@ wrap.appendChild(tip);
 function legTip(l) {
   const c = l.cost, est = c.confidence === 'estimate' ? '≈' : '';
   const cost = c.max === 0 ? tx(['免费', 'free']) : est + range(c.min, c.max) + tx(['/人', ' pp']);
-  return `${state.lang === 'en' ? l.mode_en : l.mode_zh} · ${tx(UI.planned)} ${l.planned_min} min · ${cost}`;
+  const straightTag = l.routed === false && l.mode !== 'ferry' && l.mode !== 'cable' ? tx([' · 直线估算', ' · straight-line est.']) : '';
+  return `${state.lang === 'en' ? l.mode_en : l.mode_zh} · ${tx(UI.planned)} ${l.planned_min} min · ${cost}${straightTag}`;
 }
 function showTip(l, e, hl) {
   tip.innerHTML = `<div class="tip-meta mono">${esc(legTip(l))}</div>`;
