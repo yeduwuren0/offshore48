@@ -99,7 +99,36 @@ function sndBell() {
   } catch (_) {}
 }
 
-let _speakingKey = '';
+let _speakingKey = '', _speechVoices = [];
+function _refreshSpeechVoices() {
+  try {
+    if (window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function') {
+      _speechVoices = window.speechSynthesis.getVoices() || [];
+    }
+  } catch (_) { _speechVoices = []; }
+  return _speechVoices;
+}
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  _refreshSpeechVoices();
+  if ('onvoiceschanged' in window.speechSynthesis) {
+    window.speechSynthesis.addEventListener('voiceschanged', _refreshSpeechVoices);
+  }
+}
+function pickSpeechVoice(lang) {
+  if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+    return { ok: false, reason: 'unsupported', voice: null };
+  }
+  const voices = _refreshSpeechVoices();
+  if (!voices.length) return { ok: true, voice: null };
+  const target = (lang || 'zh-CN').toLowerCase();
+  const prefix = target.split('-')[0];
+  const norm = (v) => String(v.lang || '').toLowerCase().replace('_', '-');
+  const exact = voices.find((v) => norm(v) === target);
+  if (exact) return { ok: true, voice: exact };
+  const match = voices.find((v) => norm(v).startsWith(prefix));
+  if (match) return { ok: true, voice: match };
+  return { ok: false, reason: 'no-voice', voice: null };
+}
 function stopVoice() {
   _speakingKey = '';
   try {
@@ -116,13 +145,22 @@ function speakStop(id, lang) {
     ? (s.one_liner_en || s.guide_en || s.name_en || '')
     : ((s.name_zh || '') + '。' + (s.one_liner_zh || '') + (s.guide_zh || ''));
   if (!text) return;
-  try {
-    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
-      if (typeof showMapToast === 'function') showMapToast(tx(['当前浏览器不支持本地语音合成', 'Local speech synthesis unavailable']));
-      return;
+  const targetLang = lang === 'en' ? 'en-US' : 'zh-CN';
+  const picked = pickSpeechVoice(targetLang);
+  if (!picked.ok) {
+    if (typeof showMapToast === 'function') {
+      showMapToast(picked.reason === 'no-voice'
+        ? (lang === 'en'
+          ? tx(['当前设备未安装英文系统语音包，请直接阅读文字', 'No English system voice installed on this device'])
+          : tx(['当前设备未安装中文系统语音包，请直接阅读文字或放大递卡', 'No Chinese system voice installed on this device']))
+        : tx(['当前浏览器不支持本地语音合成', 'Local speech synthesis unavailable']));
     }
+    return;
+  }
+  try {
     const u = new SpeechSynthesisUtterance(text.slice(0, 260));
-    u.lang = lang === 'en' ? 'en-US' : 'zh-CN';
+    u.lang = targetLang;
+    if (picked.voice) u.voice = picked.voice;
     u.rate = 1.05;
     _speakingKey = key;
     u.onend = u.onerror = () => { _speakingKey = ''; const dr = $('#drawer'); if (dr) dr.querySelectorAll('.voice-btn.on').forEach((b) => b.classList.remove('on')); };

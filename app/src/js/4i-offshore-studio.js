@@ -255,14 +255,22 @@ function renderDepPop() {
 }
 
 function speakPhraseZh(txt, btn) {
-  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-    if (typeof showMapToast === 'function') showMapToast(tx(['当前浏览器暂不支持语音朗读，可直接点击「放大递卡」给司机/老板看', 'Voice unavailable in this browser — tap Large Text to show directly']));
+  const picked = typeof pickSpeechVoice === 'function'
+    ? pickSpeechVoice('zh-CN')
+    : { ok: ('speechSynthesis' in window) && typeof SpeechSynthesisUtterance !== 'undefined', reason: 'unsupported', voice: null };
+  if (!picked.ok) {
+    if (typeof showMapToast === 'function') {
+      showMapToast(picked.reason === 'no-voice'
+        ? tx(['当前设备未安装中文系统语音包，可直接点击「放大递卡」给司机/老板看', 'No Chinese system voice on this device — tap Large Text to show directly'])
+        : tx(['当前浏览器暂不支持语音朗读，可直接点击「放大递卡」给司机/老板看', 'Voice unavailable in this browser — tap Large Text to show directly']));
+    }
     return;
   }
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(txt);
     u.lang = 'zh-CN';
+    if (picked.voice) u.voice = picked.voice;
     u.rate = 0.92;
     if (btn) {
       btn.classList.add('speaking');

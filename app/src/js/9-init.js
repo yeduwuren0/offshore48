@@ -42,9 +42,17 @@ function init() {
   if (h.get('b') === 'alt') state.branch = 'alt';
   if (h.get('tr') && typeof TRANSPORT_MODES !== 'undefined' && TRANSPORT_MODES[h.get('tr')]) state.transport = h.get('tr');
   if (h.get('pax') && /^[1-8]$/.test(h.get('pax'))) state.party = +h.get('pax');
-  if (h.get('dep') || state.transport !== 'taxi' || state.party !== 2) {
-    const dp = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(h.get('dep') || '');
-    if (typeof applyDeparture === 'function') applyDeparture(dp ? dp[1] : state.depDate, dp ? dp[2] : state.depTime, { silent: true });
+  const dpRaw = h.get('dep') || '';
+  const dp = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(dpRaw);
+  const validDep = dp && (() => {
+    const [yy, mm, dd] = dp[1].split('-').map(Number);
+    const [hh, mi] = dp[2].split(':').map(Number);
+    if (yy < 2020 || yy > 2035 || mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59) return false;
+    const chk = new Date(Date.UTC(yy, mm - 1, dd));
+    return chk.getUTCFullYear() === yy && chk.getUTCMonth() === mm - 1 && chk.getUTCDate() === dd;
+  })();
+  if (validDep || state.transport !== 'taxi' || state.party !== 2) {
+    if (typeof applyDeparture === 'function') applyDeparture(validDep ? dp[1] : state.depDate, validDep ? dp[2] : state.depTime, { silent: true });
   }
   restoreRouteHash(h);
   const dockQ = h.get('dock'); if (['peek', 'half', 'full'].includes(dockQ)) state.dock = dockQ;
@@ -52,26 +60,45 @@ function init() {
   const q = new URLSearchParams(location.search);
   const liveParam = !PORTABLE_DEMO && (q.get('live') === '1' || h.get('live') === '1');
   const nowDt = new Date();
-  const todayIso = `${nowDt.getFullYear()}-${pad(nowDt.getMonth() + 1)}-${pad(nowDt.getDate())}`;
+  const bjNow = (() => {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Shanghai',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      }).formatToParts(nowDt);
+      const get = (k) => (parts.find((p) => p.type === k) || {}).value || '00';
+      const hh = Number(get('hour')) % 24, mm = Number(get('minute'));
+      return { iso: `${get('year')}-${get('month')}-${get('day')}`, minutes: hh * 60 + mm };
+    } catch (_) {
+      const u8 = new Date(nowDt.getTime() + 8 * 3600000);
+      return {
+        iso: `${u8.getUTCFullYear()}-${pad(u8.getUTCMonth() + 1)}-${pad(u8.getUTCDate())}`,
+        minutes: u8.getUTCHours() * 60 + u8.getUTCMinutes(),
+      };
+    }
+  })();
+  const todayIso = bjNow.iso;
   const tripStart = new Date(state.depDate + 'T00:00:00Z');
   const tripDates = [0, 1, 2].map((k) => {
     const d = new Date(tripStart.getTime() + k * 86400000);
     return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   });
   const liveDayIdx = tripDates.indexOf(todayIso);
-  const isLiveToday = !h.get('t') && !h.get('s') && (liveParam || (!DEMO_MODE && liveDayIdx >= 0));
+  // Only auto-enter Live Trip-Day Mode when explicitly requested (?live=1 / #live=1)
+  // or when the user set a custom departure date matching today (never skip the launch ticket on bare default visits).
+  const isLiveToday = !h.get('t') && !h.get('s') && (liveParam || (!DEMO_MODE && validDep && liveDayIdx >= 0));
   if (isLiveToday) {
     const dIdx = liveDayIdx >= 0 ? liveDayIdx : 1;
-    const nowMin = nowDt.getHours() * 60 + nowDt.getMinutes();
-    t = clamp(dIdx * 1440 + nowMin, START, END);
+    t = clamp(dIdx * 1440 + bjNow.minutes, START, END);
     state.touched = true;
     state.tab = 'stop';
   }
   if (h.get('s') && byId[h.get('s')]) { const x = byId[h.get('s')]; t = x.arrive != null ? x.arrive : x.start + 30; state.tab = 'stop'; }
   if (h.get('t') && parseT(h.get('t')) != null) { t = parseT(h.get('t')); state.tab = 'stop'; }
-  if (h.get('tab')) state.tab = h.get('tab');
+  if (['log', 'stop'].includes(h.get('tab'))) state.tab = h.get('tab');
   if (h.get('tier') === 'comfort') state.tier = 'comfort';
-  if (h.get('t') || h.get('s') || h.get('p') || h.get('dep')) state.touched = true;
+  if (h.get('t') || h.get('s') || h.get('p') || validDep) state.touched = true;
   if (['cost', 'check', 'pass', 'tide', 'postcard', 'photos'].includes(h.get('p'))) state.touched = true;
   renderTop(); renderLaunch();
   if (typeof renderMapbar === 'function') renderMapbar();
@@ -83,16 +110,32 @@ function init() {
   if ((h.get('s') || h.get('cam') === 'follow' || isLiveToday) && h.get('cam') !== 'fit' && f !== 'S00' && f !== 'S13') { state.follow = true; setCam(focusCam(f)); } else setCam(fitAll());
   lastDrawerKey = ''; setT(t);
   if (isLiveToday && typeof showMapToast === 'function') {
-    const m = nowDt.getHours() * 60 + nowDt.getMinutes();
+    const m = bjNow.minutes;
     const nearFerry = dayOf(t) === 1 && m >= 16 * 60 + 30 && m <= 18 * 60 + 5;
     showMapToast(nearFerry
       ? tx(['⏰ 分界洲离岛按 18:00 保守安排。当天末班及开航情况请查景区公告。', '⏰ Plan to leave Fenjiezhou by 18:00. Check the park notice for today’s last boat and service status.'])
-      : tx([`📍 当天实时模式：已定位至 ${fmtT(t)}`, `📍 Live Trip-Day Mode active: ${fmtT(t)}`]));
+      : tx([`📍 当天实时模式（北京时间）：已定位至 ${fmtT(t)}`, `📍 Live Trip-Day Mode (Beijing time): ${fmtT(t)}`]));
   }
   if (['cost', 'check', 'pass', 'tide', 'postcard', 'photos'].includes(h.get('p'))) { openSheet(h.get('p')); if (h.get('p') === 'pass') paintPassPreview(); if (h.get('p') === 'postcard' && typeof renderPostcardCanvas === 'function') renderPostcardCanvas(); }
   hashLock = false;
+  window.__OFFSHORE_READY = true;
+  const splash = $('#bootSplash');
+  if (splash) splash.remove();
   let rz = null;
-  window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { setDock(state.dock, true); layout(); if (!state.follow) setCam(fitAll()); if (typeof syncFloatingTops === 'function') syncFloatingTops(); }, 80); });
+  const onLayoutResize = () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => {
+      setDock(state.dock, true);
+      layout();
+      if (!state.follow) setCam(fitAll());
+      if (typeof syncFloatingTops === 'function') syncFloatingTops();
+    }, 80);
+  };
+  if (typeof ResizeObserver !== 'undefined' && $('#mapwrap')) {
+    const ro = new ResizeObserver(onLayoutResize);
+    ro.observe($('#mapwrap'));
+  }
+  window.addEventListener('resize', onLayoutResize);
   document.fonts && document.fonts.ready.then(() => { drawTimeline(); camKeyPrev = ''; requestOverlay(); });
 }
 if (DEMO_MODE) {

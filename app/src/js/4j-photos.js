@@ -1,9 +1,19 @@
 // ---------------------------------------------------------------- place photos (Wikimedia Commons and NASA)
-// Data comes from build.js (window.PHOTOS), which inlines only the ids listed in app/photo-captions.json.
-const PH = window.PHOTOS || { total: 0, stops: {}, items: {} };
+// Data comes from build.js (#photosData JSON block or window.PHOTOS), parsed lazily on first use.
+let _phCache = null;
+function getPH() {
+  if (_phCache) return _phCache;
+  if (window.PHOTOS) { _phCache = window.PHOTOS; return _phCache; }
+  const node = document.getElementById('photosData');
+  if (node && node.textContent) {
+    try { _phCache = window.PHOTOS = JSON.parse(node.textContent); return _phCache; } catch (_) {}
+  }
+  _phCache = { total: 0, stops: {}, items: {} };
+  return _phCache;
+}
 const _phIdx = {};
-const phList = (sid) => (PH.stops[sid] || []).map((id) => PH.items[id]).filter(Boolean);
-const phUsed = () => Object.keys(PH.items).length;
+const phList = (sid) => (getPH().stops[sid] || []).map((id) => getPH().items[id]).filter(Boolean);
+const phUsed = () => Object.keys(getPH().items).length;
 const phLicense = (p) => p.nasa ? tx(['NASA 公共领域', 'NASA public domain']) : p.lic;
 const phTitle = (sid) => byId[sid] || POIS.find((p) => 'P_' + p.id === sid);
 const phCap = (p) => {
@@ -84,12 +94,13 @@ function photoSheet() {
   out += '<p class="phc-note">'+tx(['环境声来自异地现场录音，均经剪辑循环（CC0）。','Ambient recordings from other cities, edited and looped (CC0).'])+
     ' <a href="https://freesound.org/people/Archos/sounds/521602/" target="_blank" rel="noopener">Archos · Shenzhen</a> / '+
     '<a href="https://freesound.org/people/polymorpheva/sounds/91392/" target="_blank" rel="noopener">polymorpheva · Wan Chai</a></p>';
-  for (const [sid, ids] of Object.entries(PH.stops)) {
+  const phData = getPH();
+  for (const [sid, ids] of Object.entries(phData.stops)) {
     const s = phTitle(sid);
     if (!s || !ids.length) continue;
     out += `<h4 class="phc-h"><span class="mono">${esc(s.no || '')}</span> ${esc(L === 'en' ? s.name_en : s.name_zh)}</h4><ul class="phc-list">`;
     for (const [i, id] of ids.entries()) {
-      const p = PH.items[id], flag = phFlag(p);
+      const p = phData.items[id], flag = phFlag(p);
       out += `<li class="phc-item"><button type="button" class="phc-open" data-ph-open="${esc(sid)}" data-ph-index="${i}" aria-haspopup="dialog" aria-label="${esc(tx(['查看大图', 'Enlarge photo']) + ' · ' + tx([p.cz, p.ce]))}"><img class="phc-th" src="${p.u}" width="${p.w}" height="${p.h}" alt="" decoding="async" loading="lazy"></button><div class="phc-tx">` +
         `<div class="phc-cap">${phCap(p)}</div>` +
         (flag ? `<div class="ph-flag">${esc(flag)}</div>` : '') +

@@ -1,10 +1,10 @@
 // Run after node app/build.js. Expose planner state only in a test page held in memory.
-const {chromium}=require('playwright-core');
+const { launchBrowser } = require('./lib/browser');
 const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
 const src=fs.readFileSync(path.resolve(__dirname,'../dist/index.html'),'utf8').replace(/\ninit\(\);\s*\}\)\(\);/,()=>
   '\nwindow.appTest={state,chain,setT,stopView,legInto,routeWindow,previewPreset,routePoints,selectPreset,getEditableDayLists,byId,applyDeparture,computeBudget,editCustomStop,planRoute,presetPlan,parsePoiHours,hhmm,setParty,setTransport,insertRoutePoint,undoRoute,openRouteEditor,START:()=>START,END:()=>END};init();})();');
 async function main(){
-  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+  const browser=await launchBrowser();
   try {
     for(const [width,height] of [[1280,800],[390,844],[320,640]]) {
       const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});

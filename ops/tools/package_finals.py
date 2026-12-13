@@ -2,6 +2,8 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -32,6 +34,9 @@ class Links(HTMLParser):
 
 
 def package():
+    checker = root / "ops/tools/check_doc_consistency.py"
+    if checker.is_file() and (root / "app/dist/build-stats.json").is_file():
+        subprocess.run([sys.executable, "-B", "-X", "utf8", str(checker)], check=True)
     for p in files:
         if p.suffix.lower() not in allowed or not p.resolve().is_relative_to(folder):
             raise ValueError(f"Unexpected file {p}, keep participant records separate")

@@ -1,7 +1,41 @@
 // ---------------------------------------------------------------- core: data, time, chain, status, sun, palette, projection
 const PORTABLE_DEMO = document.documentElement.hasAttribute('data-portable-demo');
 const DEMO_MODE = PORTABLE_DEMO || document.documentElement.hasAttribute('data-demo') || new URLSearchParams(location.search).get('demo') === '1';
-const R = window.ROUTE, G = window.GEO, POIS = window.POIS || [], M = R.meta;
+function _decodePoly(str) {
+  const out = [];
+  let idx = 0, x = 0, y = 0;
+  while (idx < str.length) {
+    let b, shift = 0, res = 0;
+    do { b = str.charCodeAt(idx++) - 63; res |= (b & 31) << shift; shift += 5; } while (b >= 32);
+    x += (res & 1) ? ~(res >> 1) : (res >> 1);
+    shift = 0; res = 0;
+    do { b = str.charCodeAt(idx++) - 63; res |= (b & 31) << shift; shift += 5; } while (b >= 32);
+    y += (res & 1) ? ~(res >> 1) : (res >> 1);
+    out.push([x / 1e5, y / 1e5]);
+  }
+  return out;
+}
+function _unpackGeo(raw) {
+  if (!raw || !raw.enc) return raw;
+  const decRing = (v) => typeof v === 'string' ? _decodePoly(v) : v;
+  const decPolyList = (arr) => (arr || []).map((f) => ({ ...f, r: (f.r || []).map(decRing) }));
+  const decLineList = (arr) => (arr || []).map((f) => ({ ...f, c: decRing(f.c) }));
+  const dt = raw.detail || {};
+  const detail = {
+    ...dt,
+    beaches: (dt.beaches || []).map(decRing),
+    greens: (dt.greens || []).map(decRing),
+    urban: (dt.urban || []).map(decRing),
+    aqua: (dt.aqua || []).map(decRing),
+    buildings: (dt.buildings || []).map(decRing),
+    rivers: decLineList(dt.rivers),
+    piers: decLineList(dt.piers),
+    streets: decLineList(dt.streets),
+    roadNames: decLineList(dt.roadNames),
+  };
+  return { bbox: raw.bbox, land: decPolyList(raw.land), water: decPolyList(raw.water), roads: decLineList(raw.roads), rail: decLineList(raw.rail), detail };
+}
+const R = window.ROUTE, G = _unpackGeo(window.GEO), POIS = window.POIS || [], M = R.meta;
 const $ = (s) => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 function el(tag, attrs, parent) {

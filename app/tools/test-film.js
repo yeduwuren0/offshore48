@@ -1,10 +1,10 @@
 // Offline regression for the final single-file entry points and the anonymised trial form.
-const {chromium}=require('playwright-core');
+const { launchBrowser } = require('./lib/browser');
 const path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const url=file=>pathToFileURL(path.resolve(__dirname,'../../finals',file)).href;
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ const browser=await launchBrowser();
  try {
   const problems=[];
   for(const width of [1440,390,320]){

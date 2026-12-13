@@ -1,0 +1,320 @@
+{
+  "generated_at": "2026-12-13T07:20:09.065Z",
+  "bytes": {
+    "total": 5807208,
+    "limit": 6291456,
+    "headroom": 484248,
+    "fonts_css": 756576,
+    "css_raw": 111217,
+    "css_min": 107614,
+    "js_raw": 496923,
+    "js_min": 408912,
+    "geo_raw": 458355,
+    "geo_packed": 140498,
+    "route": 128459,
+    "pois": 39452,
+    "basemaps": 1618106,
+    "photos": 2523857,
+    "audio": 75903
+  },
+  "classic": {
+    "reference_weekend": {
+      "fri": "2026-12-18",
+      "sat": "2026-12-19",
+      "sun": "2026-12-20",
+      "note_zh": "以 12-18（周五）起算的周末为参考。门票和营业时间在其他周末可能不同。",
+      "note_en": "Built for the weekend starting Friday 18 December. Prices and opening hours may differ on other weekends."
+    },
+    "numbered_stops": 12,
+    "gates": 4,
+    "legs": 19,
+    "nights": 2,
+    "budget_pp": {
+      "categories": {
+        "transport": {
+          "label_zh": "交通",
+          "label_en": "Transport",
+          "min": 121,
+          "max": 239,
+          "items": [
+            {
+              "ref": "L01",
+              "label_zh": "网约车 · S00→S14",
+              "label_en": "Ride-hail",
+              "min": 10,
+              "max": 17,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "L02",
+              "label_zh": "网约车 · S14→S01",
+              "label_en": "Ride-hail",
+              "min": 9,
+              "max": 15,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "L03",
+              "label_zh": "网约车 · S01→S02",
+              "label_en": "Ride-hail",
+              "min": 14,
+              "max": 22,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "L04",
+              "label_zh": "网约车 · S02→S03",
+              "label_en": "Ride-hail",
+              "min": 14,
+              "max": 23,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "L07",
+              "label_zh": "网约车 · S05→G1",
+              "label_en": "Ride-hail",
+              "min": 21,
+              "max": 34,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "L10",
+              "label_zh": "网约车 · G2→S07",
+              "label_en": "Ride-hail",
+              "min": 34,
+              "max": 55,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "L11",
+              "label_zh": "公交船 · S07→S08",
+              "label_en": "Water bus",
+              "min": 0,
+              "max": 2,
+              "confidence": "likely",
+              "optional": false
+            },
+            {
+              "ref": "L12",
+              "label_zh": "餐厅接送艇 · S08→S09",
+              "label_en": "Restaurant shuttle boat",
+              "min": 0,
+              "max": 40,
+              "confidence": "likely",
+              "optional": false
+            },
+            {
+              "ref": "L18",
+              "label_zh": "网约车 · G4→S12",
+              "label_en": "Ride-hail",
+              "min": 19,
+              "max": 31,
+              "confidence": "estimate",
+              "optional": false
+            }
+          ]
+        },
+        "food": {
+          "label_zh": "餐饮",
+          "label_en": "Food",
+          "min": 224,
+          "max": 631,
+          "items": [
+            {
+              "ref": "S03",
+              "label_zh": "滨河南夜市 · 夜市晚饭",
+              "label_en": "Binhe South market · Night-market dinner",
+              "min": 40,
+              "max": 90,
+              "confidence": "likely",
+              "optional": false
+            },
+            {
+              "ref": "S05",
+              "label_zh": "胡仕光酸粉 · 酸粉早餐",
+              "label_en": "Hu Shiguang suanfen · Suanfen breakfast",
+              "min": 16,
+              "max": 24,
+              "confidence": "verified",
+              "optional": false
+            },
+            {
+              "ref": "S06",
+              "label_zh": "分界洲岛 · 岛上午饭",
+              "label_en": "Fenjiezhou Island · Lunch on the island",
+              "min": 40,
+              "max": 90,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "S08",
+              "label_zh": "疍家渔排·晚饭 · 渔排海鲜晚饭",
+              "label_en": "Tanka rafts dinner · Seafood dinner on the rafts",
+              "min": 80,
+              "max": 312,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "S09",
+              "label_zh": "清补凉 · 清补凉",
+              "label_en": "Qingbuliang dessert · Qingbuliang",
+              "min": 10,
+              "max": 20,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "S10",
+              "label_zh": "新村港早市 · 码头早餐粉",
+              "label_en": "Xincun dawn market · Noodle breakfast by the pier",
+              "min": 8,
+              "max": 15,
+              "confidence": "likely",
+              "optional": false
+            },
+            {
+              "ref": "S12",
+              "label_zh": "Vibes 餐吧 · 午饭",
+              "label_en": "Vibes student diner · Lunch",
+              "min": 30,
+              "max": 80,
+              "confidence": "estimate",
+              "optional": false
+            }
+          ]
+        },
+        "tickets": {
+          "label_zh": "门票与体验",
+          "label_en": "Tickets & activities",
+          "min": 276,
+          "max": 528,
+          "items": [
+            {
+              "ref": "S14",
+              "label_zh": "黎安海归小镇 · 街区免费；园内电动车可选",
+              "label_en": "Li'an Returnee Town · Streets free; in-park e-cart optional",
+              "min": 0,
+              "max": 30,
+              "confidence": "likely",
+              "optional": true
+            },
+            {
+              "ref": "S01",
+              "label_zh": "非遗馆·黎锦 · 门票",
+              "label_en": "Li brocade hall · Entry",
+              "min": 0,
+              "max": 0,
+              "confidence": "likely",
+              "optional": false
+            },
+            {
+              "ref": "S02",
+              "label_zh": "黎安潟湖·日落 · 桨板或拉地笼体验（可选）",
+              "label_en": "Li'an lagoon sunset · Paddle board or trap-hauling (optional)",
+              "min": 0,
+              "max": 200,
+              "confidence": "estimate",
+              "optional": true
+            },
+            {
+              "ref": "S06",
+              "label_zh": "分界洲岛 · 门船票（含往返船）",
+              "label_en": "Fenjiezhou Island · Entry incl. return ferry",
+              "min": 122,
+              "max": 144,
+              "confidence": "likely",
+              "optional": false
+            },
+            {
+              "ref": "S07",
+              "label_zh": "疍家博物馆 · 门票（需实名预约）",
+              "label_en": "Tanka Museum · Entry (book with your real name)",
+              "min": 0,
+              "max": 0,
+              "confidence": "verified",
+              "optional": false
+            },
+            {
+              "ref": "S11",
+              "label_zh": "南湾猴岛 · 门票（含往返缆车）",
+              "label_en": "Nanwan Monkey Island · Entry incl. return cable car",
+              "min": 154,
+              "max": 154,
+              "confidence": "verified",
+              "optional": false
+            }
+          ]
+        },
+        "lodging": {
+          "label_zh": "住宿（两晚）",
+          "label_en": "Lodging (2 nights)",
+          "min": 182,
+          "max": 307,
+          "items": [
+            {
+              "ref": "N1",
+              "label_zh": "宿 · 陵水县城",
+              "label_en": "Night 1 · Lingshui county town",
+              "min": 72,
+              "max": 132,
+              "confidence": "estimate",
+              "optional": false
+            },
+            {
+              "ref": "N2",
+              "label_zh": "宿 · 新村镇",
+              "label_en": "Night 2 · Xincun town",
+              "min": 110,
+              "max": 175,
+              "confidence": "estimate",
+              "optional": false
+            }
+          ]
+        }
+      },
+      "total": {
+        "min": 803,
+        "max": 1705
+      },
+      "unit": "CNY per person"
+    },
+    "verify": {
+      "firm": 31,
+      "open": 29,
+      "total": 60,
+      "by_kind": {
+        "hours": [
+          10,
+          2
+        ],
+        "cost": [
+          9,
+          6
+        ],
+        "place": [
+          6,
+          14
+        ],
+        "fare": [
+          6,
+          7
+        ]
+      },
+      "line_zh": "31 项有依据 · 29 项待核字段",
+      "line_en": "31 sourced fields · 29 to verify",
+      "definition_zh": "主路线共计 60 个字段，涵盖游览站营业时间与开销、地点坐标、非步行路费和住宿费用。标为「已核实」或「有出处」的计为有依据，标为「估计」或「待确认」的列入待核字段。",
+      "definition_en": "The main route tracks 60 fields across stop hours and costs, map coordinates, non-walking fares and lodging prices. Verified and sourced fields count as sourced. Estimates and unconfirmed fields are listed for verification."
+    },
+    "verify_checklist_count": 15,
+    "photos_count": 17,
+    "cjk_chars": 1254
+  }
+}

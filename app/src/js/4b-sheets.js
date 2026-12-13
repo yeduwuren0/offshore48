@@ -105,7 +105,11 @@ function costSheet() {
   ];
   out += `<details class="rm-prep" open><summary>🌍 ${tx(['和国际室友一起核对的 10 件事', 'Foreign Roommate Pre-Trip 10 (Friction Checklist)'])}</summary><ol>` +
     prepItems.map(([tz, te, bz, be]) => `<li><b>${esc(tx([tz, te]))}</b><span>${esc(tx([bz, be]))}</span></li>`).join('') +
-    `</ol></details></div>`;
+    `</ol></details>` +
+    `<p class="chk-note">🔒 ${tx([
+      '隐私与离线承诺：所有定位、行程编辑与明信片合成均仅在您的浏览器本机运行；页面通过 CSP（connect-src \'none\'）从技术层面确保不会上传任何个人数据。',
+      'Privacy & offline guarantee: Geolocation, route editing and postcard rendering run locally in your browser only; Content Security Policy (connect-src \'none\') ensures zero data upload.',
+    ])}</p></div>`;
   return out;
 }
 // the reader's own confirmations: session only, nothing is stored on the device
@@ -207,7 +211,11 @@ function checkSheet() {
   ];
   out += `<details class="rm-prep" open><summary>🌍 ${tx(['和国际室友一起核对的 10 件事', 'Foreign Roommate Pre-Trip 10 (Friction Checklist)'])}</summary><ol>` +
     prepItems.map(([tz, te, bz, be]) => `<li><b>${esc(tx([tz, te]))}</b><span>${esc(tx([bz, be]))}</span></li>`).join('') +
-    `</ol></details></div>`;
+    `</ol></details>` +
+    `<p class="chk-note">🔒 ${tx([
+      '隐私与离线承诺：所有定位、行程编辑与明信片合成均仅在您的浏览器本机运行；页面通过 CSP（connect-src \'none\'）从技术层面确保不会上传任何个人数据。',
+      'Privacy & offline guarantee: Geolocation, route editing and postcard rendering run locally in your browser only; Content Security Policy (connect-src \'none\') ensures zero data upload.',
+    ])}</p></div>`;
   return out;
 }
 function refLabel(r) {

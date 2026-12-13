@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const esbuild = require('esbuild');
 
 const APP = __dirname;
 const ROOT = path.resolve(APP, '..');
@@ -160,10 +161,12 @@ fs.writeFileSync(charsFile, [...cjk].sort().join('') + ascii + '¥·—–…’
 const serifOut = path.join(APP, 'fonts/noto-serif-sc-sub.woff2');
 const sansOut = path.join(APP, 'fonts/noto-sans-sc-sub.woff2');
 const prevChars = fs.existsSync(charsFile + '.done') ? rd(charsFile + '.done') : '';
+const serifFontSrc = process.env.NOTO_SERIF_FONT || 'C:\\Windows\\Fonts\\NotoSerifSC-VF.ttf';
+const sansFontSrc = process.env.NOTO_SANS_FONT || 'C:\\Windows\\Fonts\\NotoSansSC-VF.ttf';
 if (prevChars !== rd(charsFile) || !fs.existsSync(serifOut) || !fs.existsSync(sansOut)) {
   const py = path.join(APP, 'tools/subset_cjk.py');
-  execFileSync('python', ['-B', py, charsFile, serifOut, '600', 'C:\\Windows\\Fonts\\NotoSerifSC-VF.ttf'], { stdio: 'inherit' });
-  execFileSync('python', ['-B', py, charsFile, sansOut, '420', 'C:\\Windows\\Fonts\\NotoSansSC-VF.ttf'], { stdio: 'inherit' });
+  execFileSync('python', ['-B', py, charsFile, serifOut, '600', serifFontSrc], { stdio: 'inherit' });
+  execFileSync('python', ['-B', py, charsFile, sansOut, '420', sansFontSrc], { stdio: 'inherit' });
   fs.copyFileSync(charsFile, charsFile + '.done');
 }
 const fonts = [
@@ -178,15 +181,73 @@ const fontCss = fonts.map(([fam, file, style, weight]) =>
   `@font-face{font-family:"${fam}";src:url(data:font/woff2;base64,${b64(file)}) format("woff2");font-style:${style};font-weight:${weight};font-display:block}`).join('\n');
 
 const { encodeQr } = require('./tools/qr_gen');
-const passQr = encodeQr('https://yeduwuren0.github.io/offshore48/');
+// Include ?demo=1 so scanning the boarding-pass QR on trip weekend still opens the cover ticket cleanly.
+const passQr = encodeQr('https://yeduwuren0.github.io/offshore48/?demo=1');
 const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
+
+// Compact 1e5 integer delta polyline encoder for GEO coordinates (lossless vs r5()).
+function encodePoly(pts) {
+  let out = '', px = 0, py = 0;
+  const encVal = (v) => {
+    let n = v < 0 ? ~(v << 1) : (v << 1);
+    while (n >= 0x20) { out += String.fromCharCode((0x20 | (n & 0x1f)) + 63); n >>>= 5; }
+    out += String.fromCharCode(n + 63);
+  };
+  for (const [lng, lat] of pts) {
+    const x = Math.round(lng * 1e5), y = Math.round(lat * 1e5);
+    encVal(x - px); encVal(y - py);
+    px = x; py = y;
+  }
+  return out;
+}
+function packGeo(g) {
+  const packRings = (arr) => (arr || []).map((f) => ({ ...f, r: (f.r || []).map(encodePoly) }));
+  const packLines = (arr) => (arr || []).map((f) => ({ ...f, c: encodePoly(f.c || []) }));
+  const dt = g.detail || {};
+  return {
+    enc: 1,
+    bbox: g.bbox,
+    land: packRings(g.land),
+    water: packRings(g.water),
+    roads: packLines(g.roads),
+    rail: packLines(g.rail),
+    detail: {
+      ...dt,
+      beaches: (dt.beaches || []).map(encodePoly),
+      greens: (dt.greens || []).map(encodePoly),
+      urban: (dt.urban || []).map(encodePoly),
+      aqua: (dt.aqua || []).map(encodePoly),
+      buildings: (dt.buildings || []).map(encodePoly),
+      rivers: packLines(dt.rivers),
+      piers: packLines(dt.piers),
+      streets: packLines(dt.streets),
+      roadNames: packLines(dt.roadNames),
+    },
+  };
+}
+const packedGeo = packGeo(geo);
+
+// Minify CSS and JS via esbuild (preserve identifiers so existing in-memory test hooks stay compatible).
+const minCss = esbuild.transformSync(src.css, { loader: 'css', minify: true }).code.trim();
+const minJsRaw = esbuild.transformSync(src.js, {
+  loader: 'js',
+  minifyWhitespace: true,
+  minifySyntax: true,
+  minifyIdentifiers: false,
+  target: 'es2020',
+}).code.trim();
+const minJs = minJsRaw.replace(/([;,\n])init\(\);?\s*\}\)\(\);?$/, ';\ninit();})();');
+
 const fieldRecordings = ['coast-waves', 'street-market'].map(id =>
   fs.readFileSync(path.join(ROOT,'research/sound',id+'.mp3')).toString('base64'));
+const dataPayload = `window.FIELD_AUDIO=${safe(fieldRecordings)};window.ROUTE=${safe(route)};window.GEO=${safe(packedGeo)};window.POIS=${safe(extraPois)};window.BASEMAPS=${safe(bmData)};window.PASS_QR=${safe(passQr)};`;
+const photosPayload = safe(photos);
 const out = src.html
   .replace('/*@FONTS*/', () => fontCss)
-  .replace('/*@CSS*/', () => src.css)
-  .replace('/*@DATA*/', () => `window.FIELD_AUDIO=${safe(fieldRecordings)};window.ROUTE=${safe(route)};window.GEO=${safe(geo)};window.POIS=${safe(extraPois)};window.BASEMAPS=${safe(bmData)};window.PASS_QR=${safe(passQr)};window.PHOTOS=${safe(photos)};`)
-  .replace('/*@JS*/', () => src.js);
+  .replace('/*@CSS*/', () => minCss)
+  .replace('/*@DATA*/', () => dataPayload)
+  .replace('/*@PHOTOS*/', () => photosPayload)
+  .replace('/*@JS*/', () => minJs);
 const dest = path.join(APP, 'dist/index.html');
 const byteLength = Buffer.byteLength(out, 'utf8');
 if (byteLength >= 6 * 1024 * 1024) {
@@ -194,6 +255,40 @@ if (byteLength >= 6 * 1024 * 1024) {
 }
 fs.mkdirSync(path.dirname(dest), { recursive: true });
 fs.writeFileSync(dest, out);
+// Emit build-stats.json for automated doc-number consistency checks.
+const statsOut = {
+  generated_at: new Date().toISOString(),
+  bytes: {
+    total: byteLength,
+    limit: 6 * 1024 * 1024,
+    headroom: 6 * 1024 * 1024 - byteLength,
+    fonts_css: Buffer.byteLength(fontCss, 'utf8'),
+    css_raw: Buffer.byteLength(src.css, 'utf8'),
+    css_min: Buffer.byteLength(minCss, 'utf8'),
+    js_raw: Buffer.byteLength(src.js, 'utf8'),
+    js_min: Buffer.byteLength(minJs, 'utf8'),
+    geo_raw: Buffer.byteLength(safe(geo), 'utf8'),
+    geo_packed: Buffer.byteLength(safe(packedGeo), 'utf8'),
+    route: Buffer.byteLength(safe(route), 'utf8'),
+    pois: Buffer.byteLength(safe(extraPois), 'utf8'),
+    basemaps: Buffer.byteLength(safe(bmData), 'utf8'),
+    photos: Buffer.byteLength(photosPayload, 'utf8'),
+    audio: Buffer.byteLength(safe(fieldRecordings), 'utf8'),
+  },
+  classic: {
+    reference_weekend: route.meta.reference_weekend,
+    numbered_stops: route.stops.filter((s) => s.kind === 'stop').length,
+    gates: route.stops.filter((s) => s.kind === 'gate').length,
+    legs: route.legs.length,
+    nights: route.nights.length,
+    budget_pp: route.cost_summary || null,
+    verify: route.meta.verify || null,
+    verify_checklist_count: (route.verify_checklist || []).length,
+    photos_count: Object.keys(photos.items).length,
+    cjk_chars: cjk.size,
+  },
+};
+fs.writeFileSync(path.join(APP, 'dist/build-stats.json'), JSON.stringify(statsOut, null, 2) + '\n');
 if (process.argv.includes('--sync-docs', 2)) {
   const published = path.join(ROOT, 'docs/index.html');
   fs.mkdirSync(path.dirname(published), { recursive: true });
@@ -201,4 +296,4 @@ if (process.argv.includes('--sync-docs', 2)) {
   console.log('synced', published);
 }
 const kib = (value) => (Buffer.byteLength(value, 'utf8') / 1024).toFixed(0) + ' KiB';
-console.log('wrote', dest, byteLength + ' bytes', '| geo', kib(safe(geo)), '| route', kib(safe(route)), '| cjk chars', cjk.size, '| photos', Object.keys(photos.items).length, kib(safe(photos)));
+console.log('wrote', dest, byteLength + ' bytes', '| geo', kib(safe(packedGeo)), '(raw ' + kib(safe(geo)) + ')', '| js', kib(minJs), '(raw ' + kib(src.js) + ')', '| css', kib(minCss), '| route', kib(safe(route)), '| cjk chars', cjk.size, '| photos', Object.keys(photos.items).length, kib(photosPayload));

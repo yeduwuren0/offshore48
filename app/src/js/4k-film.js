@@ -47,7 +47,7 @@ function startFilm(startAt=0) {
   }
   function scene(idx) {
     filmIndex=idx;
-    const [id,clock,zh,name,cn,english]=filmScenes[idx], ph=PH.items[id];
+    const [id,clock,zh,name,cn,english]=filmScenes[idx], ph=getPH().items[id];
     const layer=document.createElement('div');
     layer.className='vf-shot';
     if(ph) {

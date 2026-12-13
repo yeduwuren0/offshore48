@@ -1,11 +1,11 @@
 // Run after build. No network required. Optional argv[2] is a real no-tile PNG sample.
-const {chromium} = require('playwright-core');
+const { launchBrowser } = require('./lib/browser');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 
 async function test() {
-  const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+  const browser = await launchBrowser();
   try {
     const p = await browser.newPage({viewport:{width:1250,height:800},deviceScaleFactor:1.25,reducedMotion:'reduce'});
     p.setDefaultTimeout(8000);

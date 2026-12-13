@@ -1,25 +1,30 @@
 {
-  "name": "app",
+  "name": "offshore48-app",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Offshore 48 Hours — offline-capable bilingual interactive coastal itinerary map for Lingshui, Hainan",
+  "private": true,
   "scripts": {
     "build": "node build.js",
     "build:release": "node build.js --sync-docs",
     "check:release": "node tools/check-release.js",
-    "validate": "python ../data/validate_route.py",
-    "test": "python ../data/validate_route.py && node build.js"
+    "check:docs": "python -B -X utf8 ../ops/tools/check_doc_consistency.py",
+    "validate": "python -B -X utf8 ../data/validate_route.py",
+    "lint": "node tools/lint-app.js",
+    "test:unit": "node tools/test-planner-unit.js",
+    "test:e2e": "node tools/run-e2e.js",
+    "test": "node tools/run-e2e.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["lingshui", "hainan", "itinerary", "interactive-map", "bilingual", "offline"],
+  "author": "Offshore 48 Hours Team",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@fontsource-variable/newsreader": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
-    "opentype.js": "^2.0.0"
+    "@fontsource/ibm-plex-mono": "^5.3.0"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
     "playwright-core": "^1.65.1"
   }
 }

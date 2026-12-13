@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------- Cached Overscanned Canvas Engine + Interactive Ocean Ripples & Bathymetry
 const _cvState = {
   built: false, dirty: true, moving: false, raf: 0, wavePhase: 0, lastTs: 0, lastDraw: 0, settleTimer: 0,
+  lastInteract: 0, idleMs: 25000, boundIdle: false,
   ctx: null,
   landPath: null, bayPath: null, resPath: null,
   urbanPath: null, greenPath: null, aquaPath: null, beachPath: null, bldPath: null,
@@ -223,6 +224,11 @@ function compileMapPaths() {
   markCvDirty();
 }
 
+function wakeCanvasLoop(markActive) {
+  if (markActive) _cvState.lastInteract = performance.now();
+  if (!_cvState.raf && !document.hidden) startCanvasLoop();
+}
+
 function markCvDirty(force) {
   _cvState.dirty = true;
   if (force) {
@@ -231,9 +237,11 @@ function markCvDirty(force) {
     _cvState.baseSlot.visKey = '';
     _cvState.altSlot.visKey = '';
   }
+  wakeCanvasLoop(false);
 }
 
 function scheduleCvSettle() {
+  wakeCanvasLoop(true);
   if (!_cvState.moving) svg.style.willChange = 'transform';
   _cvState.moving = true;
   if (_cvState.settleTimer) clearTimeout(_cvState.settleTimer);
@@ -300,7 +308,7 @@ const _TILE_URLS = {
   topo: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${x}`,
 };
 const _tileCache = new Map();
-const _TILE_MAX = 520;
+const _tileMax = () => (typeof mobile === 'function' && mobile()) ? 140 : 520;
 window.addEventListener('online', () => {
   if (FORCE_OFFLINE) return;
   for (const [key, item] of _tileCache) if (item.state === 'err') _tileCache.delete(key);
@@ -357,9 +365,11 @@ function _requestTile(bm, z, x, y) {
   if (!fn || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
   const key = `${bm}/${z}/${x}/${y}`;
   if (_tileCache.has(key)) return _tileCache.get(key);
-  if (_tileCache.size >= _TILE_MAX) {
+  const maxTiles = _tileMax();
+  while (_tileCache.size >= maxTiles) {
     const oldest = _tileCache.keys().next().value;
-    if (oldest) _tileCache.delete(oldest);
+    if (!oldest) break;
+    _tileCache.delete(oldest);
   }
   const img = new Image();
   img.crossOrigin = 'anonymous';
@@ -452,9 +462,10 @@ function _drawOnlineTiles(ctx, bm, c, w, h, opts) {
   const maxZ = bm === 'topo' ? 15 : 18;
   let z = clamp(Math.ceil(Math.log2((360 * KX * s * dpr) / 256)), 11, maxZ);
   // A very large screen must not keep evicting and requesting its own visible tiles.
+  const maxTiles = _tileMax();
   while (z > 11) {
     const span = 360 * KX * s / (1 << z);
-    if ((Math.ceil(w / span) + 2) * (Math.ceil(h / span) + 2) < _TILE_MAX - 24) break;
+    if ((Math.ceil(w / span) + 2) * (Math.ceil(h / span) + 2) < maxTiles - 24) break;
     z--;
   }
   const maxIdx = (1 << z) - 1;
@@ -611,6 +622,7 @@ function emitWaterRipple(sx, sy, isSonar, vx, vy) {
   if (_cvState.ripples.length >= 18) _cvState.ripples.shift();
   _cvState.ripples.push({ mx, my, born: performance.now(), sonar: !!isSonar, ang: Math.atan2(vy || 0, vx || 1) });
   _cvState.dirty = true;
+  wakeCanvasLoop(true);
   return true;
 }
 
@@ -1325,10 +1337,32 @@ function renderMapCanvas(now) {
 }
 
 function startCanvasLoop() {
-  if (_cvState.raf) return;
+  if (!_cvState.boundIdle) {
+    _cvState.boundIdle = true;
+    _cvState.lastInteract = performance.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (_cvState.raf) { cancelAnimationFrame(_cvState.raf); _cvState.raf = 0; }
+      } else {
+        _cvState.lastTs = 0;
+        wakeCanvasLoop(true);
+      }
+    });
+    const onActivity = () => {
+      const t = performance.now();
+      if (t - _cvState.lastInteract > 400 || !_cvState.raf) wakeCanvasLoop(true);
+    };
+    for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) {
+      window.addEventListener(ev, onActivity, { passive: true });
+    }
+  }
+  if (_cvState.raf || document.hidden) return;
   const tick = (now) => {
+    _cvState.raf = 0;
+    if (document.hidden) return;
     if (!CRUISE.on && !filmOpen) renderMapCanvas(now);
-    _cvState.raf = requestAnimationFrame(tick);
+    const needsAnim = _cvState.dirty || _cvState.moving || state.lens || _cvState.ripples.length > 0 || !!state.userLoc || CRUISE.on || filmOpen || (!_reduceMotion && (now - _cvState.lastInteract) < _cvState.idleMs);
+    if (needsAnim) _cvState.raf = requestAnimationFrame(tick);
   };
   _cvState.raf = requestAnimationFrame(tick);
 }

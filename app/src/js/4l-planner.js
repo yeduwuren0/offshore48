@@ -275,10 +275,24 @@ function optimizeCustomRoute() {
   if (best.travel===before) return routeNotice(tx(['在开放时段内暂未找到更短路线','No shorter route within opening hours']));
   if (commitRoute(best)) routeNotice(tx(['预计节省路程 ','Estimated travel savings '])+(before-best.travel)+' min');
 }
+const MAX_ROUTE_HASH_LEN = 480, MAX_STOPS_PER_DAY = 12, MAX_ROUTE_STOPS = 24;
 function restoreRouteHash(h) {
   const name=h.get('preset');
   if (!['custom','windy','lighthouse'].includes(name)) return;
-  const days=(h.get('route')||'').split('~').map(x=>x?x.split(','):[]);
-  const p=name==='custom'?planRoute(days):presetPlan(name);
-  if (!p.error) installRoute(p,name);
+  if (name === 'custom') {
+    const raw = h.get('route') || '';
+    if (!raw || raw.length > MAX_ROUTE_HASH_LEN) return;
+    const parts = raw.split('~');
+    if (parts.length !== 3) return;
+    const days = parts.map(x => x ? x.split(',').filter(Boolean) : []);
+    if (days.some(d => d.length > MAX_STOPS_PER_DAY)) return;
+    const flat = days.flat();
+    if (flat.length > MAX_ROUTE_STOPS || new Set(flat).size !== flat.length) return;
+    if (flat.some(id => routePoints.get(id)?.kind !== 'stop' || offshoreOnly.has(id))) return;
+    const p = planRoute(days);
+    if (!p.error) installRoute(p, name);
+    return;
+  }
+  const p = presetPlan(name);
+  if (!p.error) installRoute(p, name);
 }
