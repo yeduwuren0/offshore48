@@ -1,0 +1,443 @@
+import type { StyleSpecification } from 'maplibre-gl';
+import type { BasemapMode } from '../core/types';
+import type { StaticGeoJsonBundle } from './sources';
+
+export interface BasemapEntry {
+  bounds: [number, number, number, number];
+  url: string;
+}
+
+export type BasemapBundle = Record<string, BasemapEntry>;
+
+function boundsToQuad(b: [number, number, number, number]): [[number, number], [number, number], [number, number], [number, number]] {
+  const [lon0, lat0, lon1, lat1] = b;
+  return [
+    [lon0, lat1], // top-left
+    [lon1, lat1], // top-right
+    [lon1, lat0], // bottom-right
+    [lon0, lat0], // bottom-left
+  ];
+}
+
+export const SAT_LAYER_IDS = ['bm-sat', 'bm-satCore', 'bm-satHub', 'bm-satTown'] as const;
+export const TOPO_LAYER_IDS = ['bm-topo', 'bm-topoCore'] as const;
+export const CHART_VECTOR_IDS = [
+  'chart-bathy-outer',
+  'chart-bathy-inner',
+  'chart-land',
+  'chart-relief',
+  'chart-landcover',
+  'chart-water',
+  'chart-water-rim',
+  'chart-rivers',
+  'chart-buildings',
+  'chart-streets',
+  'chart-roads-casing',
+  'chart-roads',
+  'chart-coast',
+] as const;
+
+/**
+ * Single unified MapLibre GL Style (no `glyphs` -> native local WOFF2 CJK rendering via MapLibre 5.11+!).
+ * Switching basemaps only flips layer visibility (<1 ms), never rebuilding the WebGL style.
+ */
+export function buildUnifiedStyle(staticGeo: StaticGeoJsonBundle, basemaps: BasemapBundle, initialMode: BasemapMode): StyleSpecification {
+  const sources: StyleSpecification['sources'] = {
+    'geo-land': { type: 'geojson', data: staticGeo.land },
+    'geo-water': { type: 'geojson', data: staticGeo.water },
+    'geo-landcover': { type: 'geojson', data: staticGeo.landcover },
+    'geo-buildings': { type: 'geojson', data: staticGeo.buildings },
+    'geo-rivers': { type: 'geojson', data: staticGeo.rivers },
+    'geo-piers': { type: 'geojson', data: staticGeo.piers },
+    'geo-roads': { type: 'geojson', data: staticGeo.roads },
+    'geo-streets': { type: 'geojson', data: staticGeo.streets },
+    'geo-rail': { type: 'geojson', data: staticGeo.rail },
+    'geo-road-labels': { type: 'geojson', data: staticGeo.roadLabels },
+    'geo-place-labels': { type: 'geojson', data: staticGeo.placeLabels },
+    'route-legs': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'route-stops': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+  };
+
+  for (const [k, v] of Object.entries(basemaps)) {
+    sources[`src-${k}`] = {
+      type: 'image',
+      url: v.url,
+      coordinates: boundsToQuad(v.bounds),
+    };
+  }
+
+  const vis = (on: boolean) => (on ? 'visible' : 'none') as 'visible' | 'none';
+  const isChart = initialMode === 'chart';
+  const isSat = initialMode === 'sat';
+  const isTopo = initialMode === 'topo';
+
+  const layers: StyleSpecification['layers'] = [
+    {
+      id: 'bg-sea',
+      type: 'background',
+      paint: { 'background-color': isSat ? '#0a2534' : '#cfe3ee' },
+    },
+    // ---- Raster Basemaps (Native Web Mercator) ----
+    ...(['sat', 'satCore', 'satHub', 'satTown'] as const)
+      .filter((k) => basemaps[k])
+      .map((k) => ({
+        id: `bm-${k}`,
+        type: 'raster' as const,
+        source: `src-${k}`,
+        minzoom: k === 'sat' ? 0 : k === 'satCore' ? 10.6 : 12.2,
+        layout: { visibility: vis(isSat) },
+        paint: { 'raster-fade-duration': 0 },
+      })),
+    ...(['topo', 'topoCore'] as const)
+      .filter((k) => basemaps[k])
+      .map((k) => ({
+        id: `bm-${k}`,
+        type: 'raster' as const,
+        source: `src-${k}`,
+        minzoom: k === 'topo' ? 0 : 10.8,
+        layout: { visibility: vis(isTopo) },
+        paint: { 'raster-fade-duration': 0 },
+      })),
+
+    // ---- Editorial Vector Nautical Chart Layers ----
+    {
+      id: 'chart-bathy-outer',
+      type: 'line',
+      source: 'geo-land',
+      layout: { visibility: vis(isChart), 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#abd7e5', 'line-width': 22, 'line-opacity': 0.24 },
+    },
+    {
+      id: 'chart-bathy-inner',
+      type: 'line',
+      source: 'geo-land',
+      layout: { visibility: vis(isChart), 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#88c5d8', 'line-width': 8, 'line-opacity': 0.36 },
+    },
+    {
+      id: 'chart-land',
+      type: 'fill',
+      source: 'geo-land',
+      layout: { visibility: vis(isChart) },
+      paint: { 'fill-color': '#f3efe6' },
+    },
+    ...(basemaps.topo
+      ? [
+          {
+            id: 'chart-relief',
+            type: 'raster' as const,
+            source: 'src-topo',
+            layout: { visibility: vis(isChart) },
+            paint: { 'raster-opacity': 0.22, 'raster-fade-duration': 0 },
+          },
+        ]
+      : []),
+    {
+      id: 'chart-landcover',
+      type: 'fill',
+      source: 'geo-landcover',
+      layout: { visibility: vis(isChart) },
+      paint: {
+        'fill-color': [
+          'match',
+          ['get', 'kind'],
+          'green', '#cce2bb',
+          'urban', '#e8e0d0',
+          'aqua', '#9bd4de',
+          'beach', '#f5ddaa',
+          '#e8e1d3',
+        ],
+        'fill-opacity': [
+          'match',
+          ['get', 'kind'],
+          'green', 0.55,
+          'aqua', 0.58,
+          'beach', 0.85,
+          0.65,
+        ],
+      },
+    },
+    {
+      id: 'chart-water',
+      type: 'fill',
+      source: 'geo-water',
+      layout: { visibility: vis(isChart) },
+      paint: { 'fill-color': '#b6dce9' },
+    },
+    {
+      id: 'chart-water-rim',
+      type: 'line',
+      source: 'geo-water',
+      layout: { visibility: vis(isChart) },
+      paint: { 'line-color': '#6ba5be', 'line-width': 1 },
+    },
+    {
+      id: 'chart-rivers',
+      type: 'line',
+      source: 'geo-rivers',
+      layout: { visibility: vis(isChart), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#7bb7cd',
+        'line-width': ['match', ['get', 'kind'], 'river', 2.2, 'canal', 1.8, 1.1],
+      },
+    },
+    {
+      id: 'chart-buildings',
+      type: 'fill',
+      source: 'geo-buildings',
+      minzoom: 12.2,
+      layout: { visibility: vis(isChart) },
+      paint: { 'fill-color': '#dcd2be', 'fill-outline-color': '#bfb5a1', 'fill-opacity': 0.85 },
+    },
+    {
+      id: 'chart-streets',
+      type: 'line',
+      source: 'geo-streets',
+      minzoom: 11.4,
+      layout: { visibility: vis(isChart), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11.4, 0.9, 14, 2.6],
+        'line-opacity': 0.85,
+      },
+    },
+    {
+      id: 'chart-roads-casing',
+      type: 'line',
+      source: 'geo-roads',
+      layout: { visibility: vis(isChart), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['match', ['get', 'kind'], 'motorway', '#b56c20', 'primary', '#bd9650', '#b5ac9c'],
+        'line-width': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          9.5, ['match', ['get', 'kind'], 'motorway', 2.8, 'primary', 2.0, 1.0],
+          14, ['match', ['get', 'kind'], 'motorway', 7.2, 'primary', 5.2, 3.6],
+        ],
+      },
+    },
+    {
+      id: 'chart-roads',
+      type: 'line',
+      source: 'geo-roads',
+      layout: { visibility: vis(isChart), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['match', ['get', 'kind'], 'motorway', '#f3a747', 'primary', '#f8d882', '#ffffff'],
+        'line-width': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          9.5, ['match', ['get', 'kind'], 'motorway', 1.6, 'primary', 1.1, 0.5],
+          14, ['match', ['get', 'kind'], 'motorway', 4.8, 'primary', 3.4, 2.2],
+        ],
+      },
+    },
+    {
+      id: 'chart-coast',
+      type: 'line',
+      source: 'geo-land',
+      layout: { visibility: vis(isChart), 'line-join': 'round' },
+      paint: { 'line-color': '#6f9cb0', 'line-width': 1.0, 'line-opacity': 0.8 },
+    },
+
+    // ---- Shared Overlay Skeleton (Rail + Piers + Sat Arterial Overlay) ----
+    {
+      id: 'sat-roads',
+      type: 'line',
+      source: 'geo-roads',
+      filter: ['in', ['get', 'kind'], ['literal', ['motorway', 'primary']]],
+      layout: { visibility: vis(isSat), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['match', ['get', 'kind'], 'motorway', 'rgba(243,167,71,0.82)', 'rgba(249,216,130,0.68)'],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 9.5, 1.2, 14, 3.2],
+      },
+    },
+    {
+      id: 'shared-rail',
+      type: 'line',
+      source: 'geo-rail',
+      minzoom: 10.5,
+      paint: {
+        'line-color': isSat ? 'rgba(235,244,248,0.72)' : '#7b7466',
+        'line-width': 1.4,
+        'line-dasharray': [4, 4],
+      },
+    },
+    {
+      id: 'shared-piers',
+      type: 'line',
+      source: 'geo-piers',
+      minzoom: 12.2,
+      paint: {
+        'line-color': isSat ? 'rgba(248,238,214,0.82)' : '#8a7e6e',
+        'line-width': 2.0,
+      },
+    },
+
+    // ---- Native Local-Font Symbols (Roads & Place Names, 0 HTTP Glyph requests!) ----
+    {
+      id: 'road-labels',
+      type: 'symbol',
+      source: 'geo-road-labels',
+      minzoom: 10.6,
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': ['get', 'name'],
+        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-size': ['match', ['get', 'tier'], 0, 11.5, 10.5],
+        'text-max-angle': 30,
+        'symbol-spacing': 320,
+      },
+      paint: {
+        'text-color': isSat ? '#f7e7b8' : '#2f404c',
+        'text-halo-color': isSat ? 'rgba(9,20,28,0.88)' : 'rgba(255,255,255,0.92)',
+        'text-halo-width': 1.6,
+      },
+    },
+    {
+      id: 'place-labels',
+      type: 'symbol',
+      source: 'geo-place-labels',
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-size': ['match', ['get', 'kind'], 'sea', 13, 'water', 11.5, 'town', 11.5, 10.5],
+        'text-line-height': 1.18,
+        'text-allow-overlap': false,
+        'text-padding': 4,
+      },
+      filter: ['<=', ['get', 'minZ'], ['zoom']],
+      paint: {
+        'text-color': isSat
+          ? ['match', ['get', 'kind'], 'sea', '#9bd2e3', 'water', '#b6e6f5', '#f7f2e8']
+          : ['match', ['get', 'kind'], 'sea', '#2e6980', 'water', '#25667d', 'peak', '#5a6354', '#33424c'],
+        'text-halo-color': isSat ? 'rgba(8,22,32,0.86)' : 'rgba(248,245,238,0.92)',
+        'text-halo-width': 1.5,
+      },
+    },
+
+    // ---- Itinerary Route Legs ----
+    {
+      id: 'legs-casing',
+      type: 'line',
+      source: 'route-legs',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': isSat ? 'rgba(8,22,32,0.72)' : 'rgba(255,255,255,0.78)',
+        'line-width': ['case', ['==', ['get', 'active'], 1], 7, 5],
+        'line-opacity': ['case', ['==', ['get', 'sameDay'], 1], 0.85, 0.28],
+      },
+    },
+    {
+      id: 'legs-road',
+      type: 'line',
+      source: 'route-legs',
+      filter: ['all', ['==', ['get', 'wet'], 0], ['==', ['get', 'straightEst'], 0]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['case', ['==', ['get', 'active'], 1], '#e65532', ['==', ['get', 'passed'], 1], '#d95d39', isSat ? '#ffe999' : '#2e5769'],
+        'line-width': ['case', ['==', ['get', 'active'], 1], 4.2, 2.8],
+        'line-opacity': ['case', ['==', ['get', 'sameDay'], 1], 0.95, 0.34],
+      },
+    },
+    {
+      id: 'legs-straight-est',
+      type: 'line',
+      source: 'route-legs',
+      filter: ['==', ['get', 'straightEst'], 1],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': isSat ? '#ffd480' : '#7b6b54',
+        'line-width': 2.4,
+        'line-dasharray': [2, 3],
+        'line-opacity': ['case', ['==', ['get', 'sameDay'], 1], 0.9, 0.35],
+      },
+    },
+    {
+      id: 'legs-wet',
+      type: 'line',
+      source: 'route-legs',
+      filter: ['==', ['get', 'wet'], 1],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': isSat ? '#5ff0f0' : '#0e7c7b',
+        'line-width': ['case', ['==', ['get', 'active'], 1], 4.0, 2.8],
+        'line-dasharray': [4, 2.5],
+        'line-opacity': ['case', ['==', ['get', 'sameDay'], 1], 0.95, 0.38],
+      },
+    },
+
+    // ---- Itinerary Stops & Gates ----
+    {
+      id: 'stops-halo',
+      type: 'circle',
+      source: 'route-stops',
+      filter: ['==', ['get', 'active'], 1],
+      paint: {
+        'circle-radius': 17,
+        'circle-color': '#e65532',
+        'circle-opacity': 0.25,
+      },
+    },
+    {
+      id: 'stops-circle',
+      type: 'circle',
+      source: 'route-stops',
+      paint: {
+        'circle-radius': [
+          'case',
+          ['==', ['get', 'kind'], 'gate'], 7,
+          ['==', ['get', 'active'], 1], 12.5,
+          10,
+        ],
+        'circle-color': [
+          'case',
+          ['==', ['get', 'active'], 1], '#d94d2b',
+          ['==', ['get', 'kind'], 'gate'], '#0e7c7b',
+          ['==', ['get', 'passed'], 1], '#c96f4b',
+          '#173c4d',
+        ],
+        'circle-stroke-color': '#fffbf4',
+        'circle-stroke-width': ['case', ['==', ['get', 'active'], 1], 2.5, 1.8],
+        'circle-opacity': ['case', ['==', ['get', 'sameDay'], 1], 1, 0.55],
+      },
+    },
+    {
+      id: 'stops-no',
+      type: 'symbol',
+      source: 'route-stops',
+      layout: {
+        'text-field': ['get', 'no'],
+        'text-font': ['OffshoreMono', 'OffshoreSC', 'sans-serif'],
+        'text-size': ['case', ['==', ['get', 'kind'], 'gate'], 9, 10],
+        'text-allow-overlap': true,
+      },
+      paint: { 'text-color': '#ffffff' },
+    },
+    {
+      id: 'stops-label',
+      type: 'symbol',
+      source: 'route-stops',
+      filter: ['!=', ['get', 'kind'], 'gate'],
+      layout: {
+        'text-field': ['get', 'title'],
+        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-size': ['case', ['==', ['get', 'active'], 1], 12.5, 11],
+        'text-offset': [0, 1.45],
+        'text-anchor': 'top',
+        'text-line-height': 1.15,
+        'text-allow-overlap': false,
+        'text-optional': true,
+      },
+      paint: {
+        'text-color': isSat ? '#fff9ee' : '#182b36',
+        'text-halo-color': isSat ? 'rgba(9,22,32,0.92)' : 'rgba(255,253,248,0.94)',
+        'text-halo-width': 1.8,
+        'text-opacity': ['case', ['==', ['get', 'sameDay'], 1], 1, 0.55],
+      },
+    },
+  ];
+
+  return { version: 8, sources, layers };
+}

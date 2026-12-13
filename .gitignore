@@ -26,3 +26,9 @@ app/shots/out/
 # Transient build/script marker files
 *.done
 *.err
+
+# v2 Vite + TypeScript build artifacts & generated data
+v2/node_modules/
+v2/dist-pwa/
+v2/dist-offline/
+v2/src/generated/
