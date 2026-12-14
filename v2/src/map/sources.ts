@@ -1,8 +1,18 @@
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import type { ChainItem, Lang, Poi, UnpackedGeo } from '../core/types';
+import type { ChainItem, Lang, Leg, Poi, UnpackedGeo } from '../core/types';
 import { dayOf } from '../core/time';
 import { haversineKm } from '../core/geo';
+import { legProgress, splitLegAt } from '../core/planner';
+import {
+  CITY_LIGHT_POINTS,
+  LIGHTHOUSE_ANCHORS,
+  buildLighthouseBeamCoords,
+  type DiurnalState,
+} from '../core/diurnal';
+import { RAFT_LANTERN_MATRIX } from '../core/lanternWords';
 import { POI_CATEGORIES, ROOMMATE_NOTES, rulerEstimate } from '../core/studio';
+import { searchPois } from '../core/search';
+import { isNonZhLang, localizePeakName, localizePlaceName, localizeRoadName } from '../i18n/multilingual';
 
 export const PLACE_LABELS: { zh: string; en: string; at: [number, number]; kind: 'water' | 'sea' | 'town' | 'pen' | 'peak'; minZ: number }[] = [
   { zh: '新村潟湖', en: 'Xincun Lagoon', at: [109.997, 18.414], kind: 'water', minZ: 10 },
@@ -26,7 +36,10 @@ export const PLACE_LABELS: { zh: string; en: string; at: [number, number]; kind:
 
 export interface StaticGeoJsonBundle {
   land: FeatureCollection<Polygon>;
+  oceanMask: FeatureCollection<Polygon>;
   water: FeatureCollection<Polygon>;
+  graticule: FeatureCollection<LineString>;
+  graticuleLabels: FeatureCollection<Point>;
   landcover: FeatureCollection<Polygon>;
   buildings: FeatureCollection<Polygon>;
   rivers: FeatureCollection<LineString>;
@@ -57,6 +70,37 @@ export function buildStaticGeoJson(geo: UnpackedGeo, lang: Lang): StaticGeoJsonB
       properties: { kind: f.k },
       geometry: { type: 'Polygon', coordinates: f.r.map(closeRing) },
     }));
+
+  // Build exact ocean polygon (bbox exterior ring minus all coastline land polygons as holes)
+  // so Topo hillshade never paints flat sea level as pale gray/white!
+  const signedArea = (ring: [number, number][]) => {
+    let s = 0;
+    for (let i = 0; i < ring.length - 1; i++) {
+      s += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    }
+    return s * 0.5;
+  };
+  const outerBox: [number, number][] = [
+    [109.2, 17.9],
+    [110.9, 17.9],
+    [110.9, 19.1],
+    [109.2, 19.1],
+    [109.2, 17.9],
+  ]; // CCW positive area
+  const landHoles: [number, number][][] = [];
+  for (const f of geo.land) {
+    if (!f.r.length || f.r[0].length < 3) continue;
+    const ring = closeRing(f.r[0]);
+    // Holes in GeoJSON must be opposite winding (CW negative area)
+    landHoles.push(signedArea(ring) > 0 ? ring.slice().reverse() : ring);
+  }
+  const oceanMask: Feature<Polygon>[] = [
+    {
+      type: 'Feature',
+      properties: { kind: 'ocean' },
+      geometry: { type: 'Polygon', coordinates: [outerBox, ...landHoles] },
+    },
+  ];
 
   const water: Feature<Polygon>[] = geo.water
     .filter((f) => f.r.length && f.r[0].length >= 3)
@@ -117,11 +161,12 @@ export function buildStaticGeoJson(geo: UnpackedGeo, lang: Lang): StaticGeoJsonB
   const roadLabels: Feature<LineString>[] = [];
   for (const r of geo.detail.roadNames) {
     if (!r.n || r.n === '规划路' || r.c.length < 2) continue;
-    let label = r.n;
+    let raw = r.n;
     let tier = 1;
-    if (/G98|环线高速|环岛高速/.test(r.n)) { label = 'G98 环岛高速'; tier = 0; }
-    else if (/G223|海榆东线/.test(r.n)) { label = 'G223'; tier = 0; }
-    else if (/环岛旅游公路/.test(r.n)) { label = '环岛旅游公路'; tier = 0; }
+    if (/G98|环线高速|环岛高速/.test(r.n)) { raw = 'G98 环岛高速'; tier = 0; }
+    else if (/G223|海榆东线/.test(r.n)) { raw = 'G223'; tier = 0; }
+    else if (/环岛旅游公路/.test(r.n)) { raw = '环岛旅游公路'; tier = 0; }
+    const label = localizeRoadName(raw, lang);
     roadLabels.push({
       type: 'Feature',
       properties: { name: label, tier },
@@ -133,7 +178,7 @@ export function buildStaticGeoJson(geo: UnpackedGeo, lang: Lang): StaticGeoJsonB
     ...PLACE_LABELS.map((p): Feature<Point> => ({
       type: 'Feature',
       properties: {
-        name: lang === 'en' ? p.en : lang === 'bi' ? `${p.zh}\n${p.en}` : p.zh,
+        name: localizePlaceName(p.zh, p.en, lang),
         kind: p.kind,
         minZ: p.minZ,
       },
@@ -141,14 +186,49 @@ export function buildStaticGeoJson(geo: UnpackedGeo, lang: Lang): StaticGeoJsonB
     })),
     ...geo.detail.peaks.map((pk): Feature<Point> => ({
       type: 'Feature',
-      properties: { name: `▲ ${pk.n}${pk.ele ? ` ${pk.ele}m` : ''}`, kind: 'peak', minZ: 12.2 },
+      properties: { name: localizePeakName(pk.n, pk.ele, lang), kind: 'peak', minZ: 12.2 },
       geometry: { type: 'Point', coordinates: pk.c },
     })),
   ];
 
+  // Nautical 0.1° graticule grid + maritime coordinate labels for refined editorial sea chart
+  const graticule: Feature<LineString>[] = [];
+  const graticuleLabels: Feature<Point>[] = [];
+  for (const lat of [18.3, 18.4, 18.5, 18.6, 18.7]) {
+    graticule.push({
+      type: 'Feature',
+      properties: { axis: 'lat' },
+      geometry: { type: 'LineString', coordinates: [[109.6, lat], [110.45, lat]] },
+    });
+    const deg = Math.floor(lat);
+    const min = Math.round((lat - deg) * 60);
+    graticuleLabels.push({
+      type: 'Feature',
+      properties: { label: `${deg}°${String(min).padStart(2, '0')}′N` },
+      geometry: { type: 'Point', coordinates: [110.28, lat] },
+    });
+  }
+  for (const lng of [109.7, 109.8, 109.9, 110.0, 110.1, 110.2, 110.3]) {
+    graticule.push({
+      type: 'Feature',
+      properties: { axis: 'lng' },
+      geometry: { type: 'LineString', coordinates: [[lng, 18.22], [lng, 18.8]] },
+    });
+    const deg = Math.floor(lng);
+    const min = Math.round((lng - deg) * 60);
+    graticuleLabels.push({
+      type: 'Feature',
+      properties: { label: `${deg}°${String(min).padStart(2, '0')}′E` },
+      geometry: { type: 'Point', coordinates: [lng, 18.305] },
+    });
+  }
+
   return {
     land: fc(land),
+    oceanMask: fc(oceanMask),
     water: fc(water),
+    graticule: fc(graticule),
+    graticuleLabels: fc(graticuleLabels),
     landcover: fc(landcover),
     buildings: fc(buildings),
     rivers: fc(rivers),
@@ -163,6 +243,10 @@ export function buildStaticGeoJson(geo: UnpackedGeo, lang: Lang): StaticGeoJsonB
 
 export function buildPlaceLabelsGeoJson(geo: UnpackedGeo, lang: Lang): FeatureCollection<Point> {
   return buildStaticGeoJson(geo, lang).placeLabels;
+}
+
+export function buildRoadLabelsGeoJson(geo: UnpackedGeo, lang: Lang): FeatureCollection<LineString> {
+  return buildStaticGeoJson(geo, lang).roadLabels;
 }
 
 export function buildRouteGeoJson(
@@ -201,35 +285,71 @@ export function buildRouteGeoJson(
       const wet = l.mode === 'ferry' || l.mode === 'cable';
       const straightEst = l.routed === false && !wet;
       const isActive = l.id === activeLegId;
-      legFeatures.push({
-        type: 'Feature',
-        properties: {
-          id: l.id,
-          mode: l.mode,
-          wet: wet ? 1 : 0,
-          straightEst: straightEst ? 1 : 0,
-          passed: t >= l.arrive ? 1 : 0,
-          active: isActive ? 1 : 0,
-          sameDay: isActive || dayOf(l.depart) === curDay ? 1 : 0,
-        },
-        geometry: { type: 'LineString', coordinates: l.coords },
-      });
+      const sameDay = isActive || dayOf(l.depart) === curDay ? 1 : 0;
+      const inTransit = t > l.depart && t < l.arrive;
+
+      if (inTransit) {
+        const { passed: passedCoords, remaining: remCoords } = splitLegAt(l, legProgress(l, t));
+        if (passedCoords.length >= 2) {
+          legFeatures.push({
+            type: 'Feature',
+            properties: {
+              id: `${l.id}:done`,
+              mode: l.mode,
+              wet: wet ? 1 : 0,
+              straightEst: straightEst ? 1 : 0,
+              passed: 1,
+              active: isActive ? 1 : 0,
+              sameDay,
+            },
+            geometry: { type: 'LineString', coordinates: passedCoords },
+          });
+        }
+        if (remCoords.length >= 2) {
+          legFeatures.push({
+            type: 'Feature',
+            properties: {
+              id: `${l.id}:todo`,
+              mode: l.mode,
+              wet: wet ? 1 : 0,
+              straightEst: straightEst ? 1 : 0,
+              passed: 0,
+              active: isActive ? 1 : 0,
+              sameDay,
+            },
+            geometry: { type: 'LineString', coordinates: remCoords },
+          });
+        }
+      } else {
+        legFeatures.push({
+          type: 'Feature',
+          properties: {
+            id: l.id,
+            mode: l.mode,
+            wet: wet ? 1 : 0,
+            straightEst: straightEst ? 1 : 0,
+            passed: t >= l.arrive ? 1 : 0,
+            active: isActive ? 1 : 0,
+            sameDay,
+          },
+          geometry: { type: 'LineString', coordinates: l.coords },
+        });
+      }
     } else if (it.type === 'stop' || it.type === 'gate') {
       const s = it.x;
       if (s.kind === 'end') continue;
       const active = t >= it.a && t < it.b;
       const passed = t >= it.b;
-      const title =
-        lang === 'en'
-          ? s.card_title_en
-          : lang === 'bi' && s.kind !== 'gate'
-            ? `${s.card_title_zh}\n${s.card_title_en}`
-            : s.card_title_zh;
+      const title = isNonZhLang(lang)
+        ? s.card_title_en
+        : lang === 'bi' && s.kind !== 'gate'
+          ? `${s.card_title_zh}\n${s.card_title_en}`
+          : s.card_title_zh;
       stopFeatures.push({
         type: 'Feature',
         properties: {
           id: s.id,
-          no: s.no || (s.kind === 'origin' ? '起' : '▸'),
+          no: s.no || (s.kind === 'origin' ? (isNonZhLang(lang) ? 'S' : '起') : '▸'),
           kind: s.kind,
           title,
           active: active ? 1 : 0,
@@ -237,6 +357,29 @@ export function buildRouteGeoJson(
           sameDay: dayOf(it.a) === curDay ? 1 : 0,
         },
         geometry: { type: 'Point', coordinates: [s.coord.wgs84.lng, s.coord.wgs84.lat] },
+      });
+    } else if (it.type === 'night') {
+      const n = it.x;
+      const inTransitToNight = chain.some((c) => c.type === 'leg' && c.x.to === n.id && t >= c.a && t < c.b);
+      const active = (t >= it.a && t < it.b) || inTransitToNight;
+      const passed = t >= it.b;
+      const title = isNonZhLang(lang)
+        ? n.name_en
+        : lang === 'bi'
+          ? `${n.name_zh}\n${n.name_en}`
+          : n.name_zh;
+      stopFeatures.push({
+        type: 'Feature',
+        properties: {
+          id: n.id,
+          no: isNonZhLang(lang) ? 'H' : '宿',
+          kind: 'night',
+          title,
+          active: active ? 1 : 0,
+          passed: passed ? 1 : 0,
+          sameDay: dayOf(it.a) === curDay || dayOf(it.b) === curDay ? 1 : 0,
+        },
+        geometry: { type: 'Point', coordinates: [n.coord.wgs84.lng, n.coord.wgs84.lat] },
       });
     }
   }
@@ -250,14 +393,9 @@ export function buildPoisGeoJson(
   query: string,
   lang: Lang
 ): FeatureCollection<Point> {
-  const q = query.trim().toLowerCase();
+  const matched = searchPois(pois, categoryFilter, query);
   const feats: Feature<Point>[] = [];
-  for (const p of pois) {
-    if (categoryFilter !== 'all' && p.category !== categoryFilter) continue;
-    if (q) {
-      const hay = `${p.name_zh} ${p.name_en} ${p.one_liner_zh} ${p.one_liner_en} ${p.category}`.toLowerCase();
-      if (!hay.includes(q)) continue;
-    }
+  for (const p of matched) {
     const cat = POI_CATEGORIES[p.category] || { color: '#475569', icon: '•' };
     const inPlan = activeStopIds.has(p.id);
     feats.push({
@@ -267,7 +405,7 @@ export function buildPoisGeoJson(
         category: p.category,
         color: cat.color,
         inPlan: inPlan ? 1 : 0,
-        name: lang === 'en' ? p.name_en : p.name_zh,
+        name: isNonZhLang(lang) ? p.name_en : lang === 'bi' ? `${p.name_zh}\n${p.name_en}` : p.name_zh,
       },
       geometry: { type: 'Point', coordinates: [p.wgs84.lng, p.wgs84.lat] },
     });
@@ -281,7 +419,7 @@ export function buildRoommateNotesGeoJson(lang: Lang): FeatureCollection<Point> 
       type: 'Feature',
       properties: {
         id: n.id,
-        text: lang === 'en' ? n.en : n.zh,
+        text: isNonZhLang(lang) ? n.en : lang === 'bi' ? `${n.zh}\n${n.en}` : n.zh,
         minZ: n.minZ,
       },
       geometry: { type: 'Point', coordinates: n.coord },
@@ -318,4 +456,90 @@ export function buildRulerGeoJson(
     });
   }
   return { lines: fc(lineFeats), points: fc(ptFeats) };
+}
+
+export function buildDiurnalGeoJson(
+  diurnal: DiurnalState,
+  angleDeg: number,
+  shimmerPhase = 0,
+  lanternState?: { coords: readonly [number, number][]; levels: Float32Array; isWordMode: boolean } | null
+): {
+  lanterns: FeatureCollection<Point>;
+  raftWater: FeatureCollection<Point>;
+  cityLights: FeatureCollection<Point>;
+  beams: FeatureCollection<Polygon>;
+} {
+  const lanterns: Feature<Point>[] = [];
+  const raftWater: Feature<Point>[] = [];
+  if (diurnal.raftLights > 0.01) {
+    for (let i = 0; i < RAFT_LANTERN_MATRIX.length; i++) {
+      const pt = RAFT_LANTERN_MATRIX[i];
+      const waveIn = Math.max(0, Math.min(1, (diurnal.raftLights - pt.order * 0.78) / 0.22));
+      if (waveIn <= 0.01) continue;
+      const coord = lanternState?.coords[i] ?? pt.home;
+      const level = lanternState ? lanternState.levels[i] : 1;
+      if (level <= 0.04) continue;
+      // Rich organic multi-harmonic firefly flicker (忽明忽暗)
+      const f1 = Math.sin(shimmerPhase * pt.flickerSpeed + pt.phase);
+      const f2 = Math.cos(shimmerPhase * (pt.flickerSpeed * 1.67) + pt.phase * 1.9);
+      const flicker = 0.62 + 0.38 * (0.6 * f1 + 0.4 * f2);
+      const glow = +(waveIn * level * pt.size * flicker).toFixed(3);
+      if (glow <= 0.03) continue;
+      lanterns.push({
+        type: 'Feature',
+        properties: { glow, lit: level > 0.55 ? 1 : 0, hue: pt.hue },
+        geometry: { type: 'Point', coordinates: coord },
+      });
+      if (level > 0.55) {
+        // Gentle downward water-reflection shimmer beneath glowing floating lanterns
+        raftWater.push({
+          type: 'Feature',
+          properties: { glow: +(glow * 0.55).toFixed(3) },
+          geometry: { type: 'Point', coordinates: [coord[0], coord[1] - 0.00032] },
+        });
+      }
+    }
+  }
+
+  const cityLights: Feature<Point>[] = [];
+  if (diurnal.cityLights > 0.04) {
+    for (const c of CITY_LIGHT_POINTS) {
+      cityLights.push({
+        type: 'Feature',
+        properties: { glow: +(diurnal.cityLights * c.weight).toFixed(3), weight: c.weight },
+        geometry: { type: 'Point', coordinates: c.coord },
+      });
+    }
+  }
+
+  const beams: Feature<Polygon>[] = [];
+  if (diurnal.lighthouse > 0.05) {
+    LIGHTHOUSE_ANCHORS.forEach((origin, i) => {
+      const a = angleDeg + i * 135;
+      beams.push({
+        type: 'Feature',
+        properties: { opacity: +(diurnal.lighthouse * 0.16).toFixed(3), core: 0 },
+        geometry: { type: 'Polygon', coordinates: [buildLighthouseBeamCoords(origin, a, 34, 0.052)] },
+      });
+      beams.push({
+        type: 'Feature',
+        properties: { opacity: +(diurnal.lighthouse * 0.34).toFixed(3), core: 1 },
+        geometry: { type: 'Polygon', coordinates: [buildLighthouseBeamCoords(origin, a, 12, 0.046)] },
+      });
+    });
+  }
+
+  return { lanterns: fc(lanterns), raftWater: fc(raftWater), cityLights: fc(cityLights), beams: fc(beams) };
+}
+
+export function buildFadingLegsGeoJson(legs: readonly Leg[]): FeatureCollection<LineString> {
+  return fc(
+    legs
+      .filter((l) => l.coords.length >= 2)
+      .map((l): Feature<LineString> => ({
+        type: 'Feature',
+        properties: { wet: l.mode === 'ferry' || l.mode === 'cable' ? 1 : 0 },
+        geometry: { type: 'LineString', coordinates: l.coords },
+      }))
+  );
 }

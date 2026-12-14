@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/prepare-data.mjs && vitest run",
     "build": "node scripts/prepare-data.mjs && vite build",
+    "release:sync": "node scripts/sync-release.mjs",
+    "check:release": "node scripts/check-release.mjs",
     "test:e2e": "node scripts/test-e2e.mjs",
     "bench:cruise": "node scripts/bench-cruise.mjs"
   },

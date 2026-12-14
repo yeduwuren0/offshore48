@@ -1,7 +1,10 @@
-import { money, tx } from '../i18n/dict';
-import { fmtT } from '../core/time';
+import { money, tx, txBi } from '../i18n/dict';
+import { isNonZhLang } from '../i18n/multilingual';
+import { dayOf, fmtT, hm } from '../core/time';
+import { DIURNAL_PRESETS, getDiurnalState } from '../core/diurnal';
 import { itemAt, legDistanceKm, legProgress } from '../core/planner';
 import {
+  PLANNER,
   activeChain,
   calendar,
   cruiseFollow,
@@ -14,6 +17,16 @@ import {
   stepStop,
   tier,
 } from '../application/state';
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconLantern,
+  IconMoon,
+  IconPause,
+  IconPlay,
+  IconSun,
+  IconSunset,
+} from './Icons';
 
 export function Timeline({
   onToggleCruise,
@@ -28,17 +41,23 @@ export function Timeline({
   const t = playing ? cruiseHudTime.value : currentTime.value;
   const ch = activeChain.value;
   const cur = itemAt(ch, t);
+  const curDay = dayOf(t);
+  const sun = cal.sunDays[curDay] || cal.sunDays[0];
+  const diurnal = getDiurnalState(t, sun.sunrise, sun.sunset);
+
+  const legDestLabel = (toId: string): string => {
+    const pt = PLANNER.points.get(toId);
+    if (!pt) return toId;
+    if ('card_title_zh' in pt) return txBi(L, [pt.card_title_zh, pt.card_title_en]);
+    return txBi(L, [pt.name_zh, pt.name_en]);
+  };
 
   const nowLabel =
     cur.type === 'leg'
-      ? `${L === 'en' ? cur.x.mode_en : cur.x.mode_zh} → ${cur.x.to}`
+      ? `${txBi(L, [cur.x.mode_zh, cur.x.mode_en])} → ${legDestLabel(cur.x.to)}`
       : cur.type === 'night'
-        ? L === 'en'
-          ? cur.x.name_en
-          : cur.x.name_zh
-        : L === 'en'
-          ? cur.x.card_title_en
-          : cur.x.card_title_zh;
+        ? txBi(L, [cur.x.name_zh, cur.x.name_en])
+        : txBi(L, [cur.x.card_title_zh, cur.x.card_title_en]);
 
   // Cumulative km & spend for Cruise HUD
   let km = 0;
@@ -54,6 +73,37 @@ export function Timeline({
       for (const c of it.x.costs || []) spend += comf ? c.max : c.optional || c.water ? 0 : c.min;
     }
   }
+
+  // Compute sunrise / sunset markers across the 48h range [cal.start, cal.end]
+  const totalSpan = Math.max(1, cal.end - cal.start);
+  const sunTicks: { pct: number; kind: 'rise' | 'set'; label: string }[] = [];
+  for (let d = 0; d < 3; d++) {
+    const riseT = d * 1440 + hm(cal.sunDays[d].sunrise);
+    const setT = d * 1440 + hm(cal.sunDays[d].sunset);
+    if (riseT >= cal.start && riseT <= cal.end) {
+      sunTicks.push({ pct: ((riseT - cal.start) / totalSpan) * 100, kind: 'rise', label: cal.sunDays[d].sunrise });
+    }
+    if (setT >= cal.start && setT <= cal.end) {
+      sunTicks.push({ pct: ((setT - cal.start) / totalSpan) * 100, kind: 'set', label: cal.sunDays[d].sunset });
+    }
+  }
+
+  const jumpToDiurnalPreset = (todMin: number) => {
+    // Pick Day 2 (full 24h) for dawn/noon/sunset/rafts/night, or Day 2 02:00 for starlight
+    let target = 1440 + todMin;
+    if (target < cal.start) target += 1440;
+    if (target > cal.end) target -= 1440;
+    setTimeClamped(target, false);
+  };
+
+  const PhaseIcon =
+    diurnal.phase === 'dawn' || diurnal.phase === 'golden'
+      ? IconSunset
+      : diurnal.phase === 'dusk'
+        ? IconLantern
+        : diurnal.phase === 'night' || diurnal.phase === 'midnight'
+          ? IconMoon
+          : IconSun;
 
   return (
     <>
@@ -77,7 +127,7 @@ export function Timeline({
               {cruiseSpeed.value}×
             </button>
             <button type="button" onClick={onNextCruise} aria-label="Next">
-              ⏭
+              <IconChevronRight size={14} />
             </button>
           </div>
           <div class="ch-title">{nowLabel}</div>
@@ -86,42 +136,69 @@ export function Timeline({
 
       <footer class="timeline">
         <div class="tl-left">
-          <span id="clock" class="clock mono">
-            {fmtT(t, cal.dayLabels)}
-          </span>
+          <div class="tl-clock-group">
+            <span id="clock" class="clock mono">
+              {fmtT(t, cal.dayLabels)}
+            </span>
+            <span class="tl-phase" data-diurnal-phase={diurnal.phase} style={{ '--ph-color': diurnal.badgeColor } as Record<string, string>}>
+              <PhaseIcon size={12} />
+              {txBi(L, [diurnal.labelZh, diurnal.labelEn])}
+            </span>
+          </div>
           <div class="tl-btns">
-            <button type="button" id="play" class={`tl-btn ${playing ? 'on' : ''}`} onClick={onToggleCruise}>
-              {playing ? '❚❚' : '▶'}
+            <button type="button" id="play" class={`tl-btn ${playing ? 'on' : ''}`} onClick={onToggleCruise} aria-label={playing ? 'Pause' : 'Play'}>
+              {playing ? <IconPause size={13} /> : <IconPlay size={13} />}
             </button>
             <button type="button" class="tl-btn" onClick={() => stepStop(-1)} aria-label="Previous stop">
-              ‹
+              <IconChevronLeft size={14} />
             </button>
             <button type="button" class="tl-btn" onClick={() => stepStop(1)} aria-label="Next stop">
-              ›
+              <IconChevronRight size={14} />
             </button>
           </div>
         </div>
 
         <div class="tl-slider-wrap">
-          <input
-            type="range"
-            class="tl-range"
-            aria-label="48 hour timeline"
-            min={cal.start}
-            max={cal.end}
-            step={5}
-            value={Math.round(t)}
-            onInput={(e) => {
-              const v = Number((e.currentTarget as HTMLInputElement).value);
-              setTimeClamped(v, false);
-            }}
-          />
+          <div class="tl-ruler-track">
+            <div class="tl-sky-strip" aria-hidden="true" />
+            {sunTicks.map((tk, i) => (
+              <span
+                key={i}
+                class={`tl-sun-tick ${tk.kind}`}
+                style={{ left: `${tk.pct.toFixed(2)}%` }}
+                title={`${tk.kind === 'rise' ? 'Sunrise' : 'Sunset'} ${tk.label}`}
+              />
+            ))}
+            <input
+              type="range"
+              class="tl-range"
+              aria-label="48 hour timeline"
+              min={cal.start}
+              max={cal.end}
+              step={5}
+              value={Math.round(t)}
+              onInput={(e) => {
+                const v = Number((e.currentTarget as HTMLInputElement).value);
+                setTimeClamped(v, false);
+              }}
+            />
+          </div>
           <div class="tl-days mono">
             <span>
               D1 {cal.dayLabels[0]} {cal.dates[0]}
             </span>
-            <span>
-              D2 {cal.dayLabels[1]} {cal.dates[1]}
+            <span class="tl-diurnal-quick">
+              {DIURNAL_PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-diurnal-jump={p.id}
+                  onClick={() => jumpToDiurnalPreset(p.tod)}
+                  title={`${p.time} ${isNonZhLang(L) ? p.en : p.zh}`}
+                >
+                  {p.time}
+                </button>
+              ))}
             </span>
             <span>
               D3 {cal.dayLabels[2]} {cal.dates[2]}

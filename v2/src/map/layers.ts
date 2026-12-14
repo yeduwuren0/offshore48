@@ -20,23 +20,31 @@ function boundsToQuad(b: [number, number, number, number]): [[number, number], [
 }
 
 export const SAT_LAYER_IDS = ['bm-sat', 'bm-satCore', 'bm-satHub', 'bm-satTown', 'bm-satFjz', 'bm-satQingshui'] as const;
-export const TOPO_LAYER_IDS = ['bm-topo', 'bm-topoCore'] as const;
+export const TOPO_LAYER_IDS = ['bm-topo', 'bm-topoCore', 'topo-ocean-fill'] as const;
 export const CHART_ONLY_IDS = [
-  'chart-bathy-outer',
-  'chart-bathy-inner',
   'chart-land',
   'chart-relief',
 ] as const;
-// Crisp vector skeleton rendered in BOTH Chart and Topo modes so Topo never relies on blurry raster labels!
+// Crisp vector skeleton rendered in BOTH Chart and Topo modes (bathymetry, graticule, 6-tier roads!)
 export const VECTOR_OVERLAY_IDS = [
+  'chart-graticule',
+  'chart-graticule-labels',
+  'chart-bathy-deep',
+  'chart-bathy-outer',
+  'chart-bathy-inner',
   'chart-landcover',
   'chart-water',
   'chart-water-rim',
   'chart-rivers',
   'chart-buildings',
+  'chart-footways',
+  'chart-streets-casing',
   'chart-streets',
+  'chart-tertiary-casing',
+  'chart-tertiary',
   'chart-roads-casing',
   'chart-roads',
+  'chart-motorway-center',
   'chart-coast',
 ] as const;
 export const CHART_VECTOR_IDS = [...CHART_ONLY_IDS, ...VECTOR_OVERLAY_IDS] as const;
@@ -61,7 +69,10 @@ export function buildUnifiedStyle(
 
   const sources: StyleSpecification['sources'] = {
     'geo-land': { type: 'geojson', data: staticGeo.land },
+    'geo-ocean-mask': { type: 'geojson', data: staticGeo.oceanMask },
     'geo-water': { type: 'geojson', data: staticGeo.water },
+    'geo-graticule': { type: 'geojson', data: staticGeo.graticule },
+    'geo-graticule-labels': { type: 'geojson', data: staticGeo.graticuleLabels },
     'geo-landcover': { type: 'geojson', data: staticGeo.landcover },
     'geo-buildings': { type: 'geojson', data: staticGeo.buildings },
     'geo-rivers': { type: 'geojson', data: staticGeo.rivers },
@@ -77,6 +88,13 @@ export function buildUnifiedStyle(
     'roommate-notes': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     'ruler-lines': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     'ruler-points': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'diurnal-lanterns': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'diurnal-raft-water': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'diurnal-city': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'diurnal-beams': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'fading-legs': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'hover-target': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    'click-ripple': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   };
 
   for (const [k, v] of Object.entries(basemaps)) {
@@ -160,20 +178,60 @@ export function buildUnifiedStyle(
         ]
       : []),
 
-    // ---- Editorial Vector Nautical Chart + Topo Relief Vector Overlay ----
+    // ---- Topo Coastal Ocean Tint (replaces flat white Esri Hillshade sea with rich ocean blue) ----
+    {
+      id: 'topo-ocean-fill',
+      type: 'fill',
+      source: 'geo-ocean-mask',
+      layout: { visibility: vis(isTopo) },
+      paint: { 'fill-color': '#9dcbe0', 'fill-opacity': 0.96 },
+    },
+
+    // ---- Nautical Chart Graticule + 3-Tier Coastal Bathymetry Shelf ----
+    {
+      id: 'chart-graticule',
+      type: 'line',
+      source: 'geo-graticule',
+      layout: { visibility: vis(showVec) },
+      paint: { 'line-color': 'rgba(7, 57, 88, 0.09)', 'line-width': 0.85, 'line-dasharray': [4, 4] },
+    },
+    {
+      id: 'chart-graticule-labels',
+      type: 'symbol',
+      source: 'geo-graticule-labels',
+      layout: {
+        visibility: vis(showVec),
+        'text-field': ['get', 'label'],
+        'text-font': ['OffshoreMono', 'sans-serif'],
+        'text-size': 9.5,
+        'text-allow-overlap': false,
+      },
+      paint: {
+        'text-color': 'rgba(28, 76, 102, 0.65)',
+        'text-halo-color': 'rgba(220, 238, 248, 0.72)',
+        'text-halo-width': 1.2,
+      },
+    },
+    {
+      id: 'chart-bathy-deep',
+      type: 'line',
+      source: 'geo-land',
+      layout: { visibility: vis(showVec), 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#bddfeb', 'line-width': 40, 'line-opacity': 0.22 },
+    },
     {
       id: 'chart-bathy-outer',
       type: 'line',
       source: 'geo-land',
-      layout: { visibility: vis(isChart), 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': '#abd7e5', 'line-width': 22, 'line-opacity': 0.24 },
+      layout: { visibility: vis(showVec), 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#9bd0e2', 'line-width': 18, 'line-opacity': 0.34 },
     },
     {
       id: 'chart-bathy-inner',
       type: 'line',
       source: 'geo-land',
-      layout: { visibility: vis(isChart), 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': '#88c5d8', 'line-width': 8, 'line-opacity': 0.36 },
+      layout: { visibility: vis(showVec), 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#6fb5cf', 'line-width': 5.5, 'line-opacity': 0.48 },
     },
     {
       id: 'chart-land',
@@ -239,20 +297,75 @@ export function buildUnifiedStyle(
       id: 'chart-buildings',
       type: 'fill',
       source: 'geo-buildings',
-      minzoom: 12.2,
+      minzoom: 11.8,
       layout: { visibility: vis(showVec) },
-      paint: { 'fill-color': '#dcd2be', 'fill-outline-color': '#b7ac97', 'fill-opacity': isTopo ? 0.72 : 0.85 },
+      paint: { 'fill-color': '#dcd2be', 'fill-outline-color': '#b0a48d', 'fill-opacity': isTopo ? 0.72 : 0.88 },
+    },
+    // ---- 6-Tier Precision Road Hierarchy (Footpaths -> Streets -> Tertiary/Links -> Secondary -> Primary -> Motorway) ----
+    {
+      id: 'chart-footways',
+      type: 'line',
+      source: 'geo-streets',
+      filter: ['in', ['get', 'kind'], ['literal', ['footway', 'pedestrian', 'track']]],
+      minzoom: 11.6,
+      layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#9b7b5c',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11.6, 0.8, 14.5, 1.8],
+        'line-dasharray': [1.8, 2.2],
+        'line-opacity': 0.78,
+      },
+    },
+    {
+      id: 'chart-streets-casing',
+      type: 'line',
+      source: 'geo-streets',
+      filter: ['in', ['get', 'kind'], ['literal', ['residential', 'unclassified', 'service']]],
+      minzoom: 11.0,
+      layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#c7beac',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11.0, 1.3, 14.5, 4.4],
+        'line-opacity': 0.82,
+      },
     },
     {
       id: 'chart-streets',
       type: 'line',
       source: 'geo-streets',
-      minzoom: 11.4,
+      filter: ['in', ['get', 'kind'], ['literal', ['residential', 'unclassified', 'service']]],
+      minzoom: 11.0,
       layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': '#ffffff',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 11.4, 0.9, 14, 2.6],
-        'line-opacity': 0.85,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11.0, 0.65, 14.5, 3.1],
+        'line-opacity': 0.94,
+      },
+    },
+    {
+      id: 'chart-tertiary-casing',
+      type: 'line',
+      source: 'geo-streets',
+      filter: ['in', ['get', 'kind'], ['literal', ['tertiary', 'tertiary_link', 'secondary_link', 'motorway_link']]],
+      minzoom: 10.2,
+      layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#aa9e88',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 10.2, 1.6, 14, 5.2],
+        'line-opacity': 0.88,
+      },
+    },
+    {
+      id: 'chart-tertiary',
+      type: 'line',
+      source: 'geo-streets',
+      filter: ['in', ['get', 'kind'], ['literal', ['tertiary', 'tertiary_link', 'secondary_link', 'motorway_link']]],
+      minzoom: 10.2,
+      layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#fdfaf2',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 10.2, 0.9, 14, 3.6],
+        'line-opacity': 0.96,
       },
     },
     {
@@ -261,13 +374,13 @@ export function buildUnifiedStyle(
       source: 'geo-roads',
       layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': ['match', ['get', 'kind'], 'motorway', '#b56c20', 'primary', '#bd9650', '#a9a090'],
+        'line-color': ['match', ['get', 'kind'], 'motorway', '#a65c19', 'primary', '#b88c42', 'secondary', '#8996a0', '#9f9686'],
         'line-width': [
           'interpolate',
           ['linear'],
           ['zoom'],
-          9.5, ['match', ['get', 'kind'], 'motorway', 2.8, 'primary', 2.0, 1.0],
-          14, ['match', ['get', 'kind'], 'motorway', 7.2, 'primary', 5.2, 3.6],
+          9.5, ['match', ['get', 'kind'], 'motorway', 3.4, 'primary', 2.4, 'secondary', 1.7, 1.2],
+          14, ['match', ['get', 'kind'], 'motorway', 8.8, 'primary', 6.4, 'secondary', 5.0, 3.8],
         ],
       },
     },
@@ -277,14 +390,27 @@ export function buildUnifiedStyle(
       source: 'geo-roads',
       layout: { visibility: vis(showVec), 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': ['match', ['get', 'kind'], 'motorway', '#f3a747', 'primary', '#f8d882', '#ffffff'],
+        'line-color': ['match', ['get', 'kind'], 'motorway', '#f3a644', 'primary', '#fae08c', 'secondary', '#fffdf6', '#ffffff'],
         'line-width': [
           'interpolate',
           ['linear'],
           ['zoom'],
-          9.5, ['match', ['get', 'kind'], 'motorway', 1.6, 'primary', 1.1, 0.5],
-          14, ['match', ['get', 'kind'], 'motorway', 4.8, 'primary', 3.4, 2.2],
+          9.5, ['match', ['get', 'kind'], 'motorway', 2.0, 'primary', 1.4, 'secondary', 0.95, 0.6],
+          14, ['match', ['get', 'kind'], 'motorway', 6.2, 'primary', 4.4, 'secondary', 3.4, 2.4],
         ],
+      },
+    },
+    {
+      id: 'chart-motorway-center',
+      type: 'line',
+      source: 'geo-roads',
+      filter: ['==', ['get', 'kind'], 'motorway'],
+      minzoom: 12.2,
+      layout: { visibility: vis(showVec) },
+      paint: {
+        'line-color': 'rgba(255, 250, 235, 0.72)',
+        'line-width': 1.0,
+        'line-dasharray': [5, 5],
       },
     },
     {
@@ -319,25 +445,38 @@ export function buildUnifiedStyle(
         ],
       },
     },
+    // Unmistakable Cartographic Railway (Hainan East Ring HSR: solid dark track + white sleepers)
+    {
+      id: 'shared-rail-bed',
+      type: 'line',
+      source: 'geo-rail',
+      minzoom: 10.6,
+      paint: {
+        'line-color': isSat ? 'rgba(18, 32, 42, 0.82)' : '#52606b',
+        'line-width': 2.6,
+        'line-opacity': 0.72,
+      },
+    },
     {
       id: 'shared-rail',
       type: 'line',
       source: 'geo-rail',
-      minzoom: 10.5,
+      minzoom: 10.6,
       paint: {
-        'line-color': isSat ? 'rgba(235,244,248,0.72)' : '#7b7466',
+        'line-color': isSat ? 'rgba(240,246,250,0.86)' : '#ffffff',
         'line-width': 1.4,
-        'line-dasharray': [4, 4],
+        'line-dasharray': [5, 5],
+        'line-opacity': 0.88,
       },
     },
     {
       id: 'shared-piers',
       type: 'line',
       source: 'geo-piers',
-      minzoom: 12.2,
+      minzoom: 11.6,
       paint: {
-        'line-color': isSat ? 'rgba(248,238,214,0.82)' : '#8a7e6e',
-        'line-width': 2.0,
+        'line-color': isSat ? 'rgba(248,238,214,0.86)' : '#7f6e5b',
+        'line-width': 2.2,
       },
     },
 
@@ -350,7 +489,7 @@ export function buildUnifiedStyle(
       layout: {
         'symbol-placement': 'line',
         'text-field': ['get', 'name'],
-        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
         'text-size': ['match', ['get', 'tier'], 0, 11.5, 10.5],
         'text-max-angle': 30,
         'symbol-spacing': 320,
@@ -367,7 +506,7 @@ export function buildUnifiedStyle(
       source: 'geo-place-labels',
       layout: {
         'text-field': ['get', 'name'],
-        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
         'text-size': ['match', ['get', 'kind'], 'sea', 13, 'water', 11.5, 'town', 11.5, 10.5],
         'text-line-height': 1.18,
         'text-allow-overlap': false,
@@ -383,7 +522,118 @@ export function buildUnifiedStyle(
       },
     },
 
-    // ---- Itinerary Route Legs (Strict Z-Order: other-day -> same-day -> TOP-MOST active leg!) ----
+    // ---- Diurnal Coastal Illumination (Lighthouse Beams, City Lights, 18:08 Raft Lanterns) ----
+    {
+      id: 'diurnal-beams-fill',
+      type: 'fill',
+      source: 'diurnal-beams',
+      paint: {
+        'fill-color': '#ffe79e',
+        'fill-opacity': ['get', 'opacity'],
+      },
+    },
+    {
+      id: 'diurnal-city-glow',
+      type: 'circle',
+      source: 'diurnal-city',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 9.5, 16, 13.5, 34],
+        'circle-color': '#ffbb55',
+        'circle-blur': 1.0,
+        'circle-opacity': ['*', ['get', 'glow'], 0.28],
+      },
+    },
+    {
+      id: 'diurnal-city-core',
+      type: 'circle',
+      source: 'diurnal-city',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 9.5, 3.2, 13.5, 6.5],
+        'circle-color': '#ffe8a8',
+        'circle-blur': 0.35,
+        'circle-opacity': ['*', ['get', 'glow'], 0.72],
+      },
+    },
+    // Velvet deep-indigo lagoon backdrop spotlight when Xincun lanterns ignite (makes golden strokes pop crisply!)
+    {
+      id: 'diurnal-lagoon-velvet',
+      type: 'circle',
+      source: 'diurnal-raft-water',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 9.8, 3, 12, 8, 14, 18, 15.8, 28],
+        'circle-color': '#041c30',
+        'circle-blur': 0.95,
+        'circle-opacity': ['*', ['get', 'glow'], 0.48],
+      },
+    },
+    // Organic Drifting Xincun Harbour Firefly-Lanterns (warm champagne/amber/coral hues, crisp zoom scaling)
+    {
+      id: 'diurnal-raft-water',
+      type: 'circle',
+      source: 'diurnal-raft-water',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 9.8, 1.2, 12, 2.5, 14, 5.6, 15.8, 8.6],
+        'circle-color': '#ff7b00',
+        'circle-blur': 0.85,
+        'circle-opacity': ['*', ['get', 'glow'], 0.44],
+      },
+    },
+    {
+      id: 'diurnal-raft-halo',
+      type: 'circle',
+      source: 'diurnal-lanterns',
+      paint: {
+        'circle-radius': [
+          'interpolate', ['linear'], ['zoom'],
+          9.8, ['case', ['==', ['get', 'lit'], 1], 1.1, 0.55],
+          12.0, ['case', ['==', ['get', 'lit'], 1], 2.3, 1.1],
+          14.0, ['case', ['==', ['get', 'lit'], 1], 4.8, 2.2],
+          15.8, ['case', ['==', ['get', 'lit'], 1], 6.8, 3.2],
+        ],
+        'circle-color': ['match', ['get', 'hue'], 2, '#ff7340', 1, '#ffa828', '#ffd166'],
+        'circle-blur': 0.55,
+        'circle-opacity': ['case', ['==', ['get', 'lit'], 1], ['*', ['get', 'glow'], 0.9], ['*', ['get', 'glow'], 0.32]],
+      },
+    },
+    {
+      id: 'diurnal-raft-core',
+      type: 'circle',
+      source: 'diurnal-lanterns',
+      paint: {
+        'circle-radius': [
+          'interpolate', ['linear'], ['zoom'],
+          9.8, ['case', ['==', ['get', 'lit'], 1], 0.72, 0.35],
+          12.0, ['case', ['==', ['get', 'lit'], 1], 1.5, 0.7],
+          14.0, ['case', ['==', ['get', 'lit'], 1], 2.65, 1.15],
+          15.8, ['case', ['==', ['get', 'lit'], 1], 3.6, 1.6],
+        ],
+        'circle-color': ['match', ['get', 'hue'], 2, '#ffe4cf', 1, '#fff4cc', '#fffff2'],
+        'circle-stroke-color': ['match', ['get', 'hue'], 2, '#e85d2a', '#ff7b00'],
+        'circle-stroke-width': [
+          'interpolate', ['linear'], ['zoom'],
+          10.0, ['case', ['==', ['get', 'lit'], 1], 0.12, 0],
+          14.0, ['case', ['==', ['get', 'lit'], 1], 0.7, 0],
+          15.8, ['case', ['==', ['get', 'lit'], 1], 0.95, 0],
+        ],
+        'circle-opacity': ['case', ['==', ['get', 'lit'], 1], ['min', 1, ['*', ['get', 'glow'], 1.4]], ['*', ['get', 'glow'], 0.45]],
+      },
+    },
+
+    // ---- Fading Removed Route Ghost (when user edits itinerary) ----
+    {
+      id: 'fading-legs-line',
+      type: 'line',
+      source: 'fading-legs',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['case', ['==', ['get', 'wet'], 1], '#38bdf8', '#f97316'],
+        'line-width': 4.2,
+        'line-dasharray': [2.5, 2.5],
+        'line-opacity': 0,
+      },
+    },
+
+    // ---- Itinerary Route Legs (Passed = SOLID, Upcoming = DASHED, Active = TOP-MOST!) ----
     {
       id: 'legs-other-casing',
       type: 'line',
@@ -391,21 +641,34 @@ export function buildUnifiedStyle(
       filter: ['all', ['==', ['get', 'sameDay'], 0], ['==', ['get', 'active'], 0]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': isSat ? 'rgba(8,22,32,0.55)' : 'rgba(255,255,255,0.65)',
-        'line-width': 4.4,
-        'line-opacity': 0.34,
+        'line-color': isSat ? 'rgba(8,22,32,0.4)' : 'rgba(255,255,255,0.45)',
+        'line-width': 3.6,
+        'line-opacity': 0.22,
       },
     },
     {
       id: 'legs-other',
       type: 'line',
       source: 'route-legs',
-      filter: ['all', ['==', ['get', 'sameDay'], 0], ['==', ['get', 'active'], 0]],
+      filter: ['all', ['==', ['get', 'sameDay'], 0], ['==', ['get', 'active'], 0], ['==', ['get', 'passed'], 1]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': ['case', ['==', ['get', 'wet'], 1], isSat ? '#5ff0f0' : '#0e7c7b', isSat ? '#ffe999' : '#2e5769'],
-        'line-width': 2.4,
-        'line-opacity': 0.36,
+        'line-color': ['case', ['==', ['get', 'wet'], 1], isSat ? '#5ff0f0' : '#006e6a', '#d94d2b'],
+        'line-width': 2.0,
+        'line-opacity': 0.24,
+      },
+    },
+    {
+      id: 'legs-other-future',
+      type: 'line',
+      source: 'route-legs',
+      filter: ['all', ['==', ['get', 'sameDay'], 0], ['==', ['get', 'active'], 0], ['==', ['get', 'passed'], 0]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['case', ['==', ['get', 'wet'], 1], isSat ? '#5ff0f0' : '#006e6a', isSat ? '#ffe999' : '#1b4965'],
+        'line-width': 1.8,
+        'line-dasharray': [3, 3],
+        'line-opacity': 0.22,
       },
     },
     {
@@ -415,7 +678,7 @@ export function buildUnifiedStyle(
       filter: ['all', ['==', ['get', 'sameDay'], 1], ['==', ['get', 'active'], 0]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': isSat ? 'rgba(8,22,32,0.78)' : 'rgba(255,255,255,0.86)',
+        'line-color': isSat ? 'rgba(8,22,32,0.78)' : 'rgba(255,250,240,0.88)',
         'line-width': 5.6,
         'line-opacity': 0.88,
       },
@@ -424,12 +687,25 @@ export function buildUnifiedStyle(
       id: 'legs-road',
       type: 'line',
       source: 'route-legs',
-      filter: ['all', ['==', ['get', 'sameDay'], 1], ['==', ['get', 'active'], 0], ['==', ['get', 'wet'], 0], ['==', ['get', 'straightEst'], 0]],
+      filter: ['all', ['==', ['get', 'sameDay'], 1], ['==', ['get', 'active'], 0], ['==', ['get', 'wet'], 0], ['==', ['get', 'straightEst'], 0], ['==', ['get', 'passed'], 1]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': ['case', ['==', ['get', 'passed'], 1], '#d96b43', isSat ? '#ffe999' : '#2e5769'],
-        'line-width': 3.1,
-        'line-opacity': 0.94,
+        'line-color': '#d94d2b',
+        'line-width': 3.4,
+        'line-opacity': 0.96,
+      },
+    },
+    {
+      id: 'legs-road-future',
+      type: 'line',
+      source: 'route-legs',
+      filter: ['all', ['==', ['get', 'sameDay'], 1], ['==', ['get', 'active'], 0], ['==', ['get', 'wet'], 0], ['==', ['get', 'straightEst'], 0], ['==', ['get', 'passed'], 0]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': isSat ? '#ffcf62' : '#073958',
+        'line-width': 3.0,
+        'line-dasharray': [3.4, 2.6],
+        'line-opacity': 0.9,
       },
     },
     {
@@ -446,20 +722,32 @@ export function buildUnifiedStyle(
       },
     },
     {
+      id: 'legs-wet-passed',
+      type: 'line',
+      source: 'route-legs',
+      filter: ['all', ['==', ['get', 'sameDay'], 1], ['==', ['get', 'active'], 0], ['==', ['get', 'wet'], 1], ['==', ['get', 'passed'], 1]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': isSat ? '#5ff0f0' : '#006e6a',
+        'line-width': 3.4,
+        'line-opacity': 0.96,
+      },
+    },
+    {
       id: 'legs-wet',
       type: 'line',
       source: 'route-legs',
-      filter: ['all', ['==', ['get', 'sameDay'], 1], ['==', ['get', 'active'], 0], ['==', ['get', 'wet'], 1]],
+      filter: ['all', ['==', ['get', 'sameDay'], 1], ['==', ['get', 'active'], 0], ['==', ['get', 'wet'], 1], ['==', ['get', 'passed'], 0]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': isSat ? '#5ff0f0' : '#0e7c7b',
+        'line-color': isSat ? '#5ff0f0' : '#006e6a',
         'line-width': 3.0,
         'line-dasharray': [4, 2.5],
         'line-opacity': 0.94,
       },
     },
 
-    // ---- TOP-MOST Active Leg (ALWAYS rendered above all roads, inactive legs, and labels!) ----
+    // ---- TOP-MOST Active Leg (Splits cleanly: Passed = SOLID, Upcoming = DASHED) ----
     {
       id: 'legs-active-glow',
       type: 'line',
@@ -480,7 +768,7 @@ export function buildUnifiedStyle(
       filter: ['==', ['get', 'active'], 1],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': isSat ? '#ffffff' : '#ffffff',
+        'line-color': '#fffaf0',
         'line-width': 8.2,
         'line-opacity': 0.96,
       },
@@ -489,10 +777,35 @@ export function buildUnifiedStyle(
       id: 'legs-active-road',
       type: 'line',
       source: 'route-legs',
-      filter: ['all', ['==', ['get', 'active'], 1], ['==', ['get', 'wet'], 0]],
+      filter: ['all', ['==', ['get', 'active'], 1], ['==', ['get', 'wet'], 0], ['==', ['get', 'passed'], 1]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': '#ff4d26',
+        'line-color': '#d94d2b',
+        'line-width': 5.2,
+        'line-opacity': 1,
+      },
+    },
+    {
+      id: 'legs-active-road-future',
+      type: 'line',
+      source: 'route-legs',
+      filter: ['all', ['==', ['get', 'active'], 1], ['==', ['get', 'wet'], 0], ['==', ['get', 'passed'], 0]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#d94d2b',
+        'line-width': 4.4,
+        'line-dasharray': [3.2, 2.2],
+        'line-opacity': 0.92,
+      },
+    },
+    {
+      id: 'legs-active-wet-passed',
+      type: 'line',
+      source: 'route-legs',
+      filter: ['all', ['==', ['get', 'active'], 1], ['==', ['get', 'wet'], 1], ['==', ['get', 'passed'], 1]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': isSat ? '#38f8f8' : '#006e6a',
         'line-width': 5.0,
         'line-opacity': 1,
       },
@@ -501,26 +814,71 @@ export function buildUnifiedStyle(
       id: 'legs-active-wet',
       type: 'line',
       source: 'route-legs',
-      filter: ['all', ['==', ['get', 'active'], 1], ['==', ['get', 'wet'], 1]],
+      filter: ['all', ['==', ['get', 'active'], 1], ['==', ['get', 'wet'], 1], ['==', ['get', 'passed'], 0]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': isSat ? '#38f8f8' : '#0891b2',
-        'line-width': 4.8,
+        'line-color': isSat ? '#38f8f8' : '#008c87',
+        'line-width': 4.6,
         'line-dasharray': [4, 2.2],
-        'line-opacity': 1,
+        'line-opacity': 0.95,
       },
     },
 
-    // ---- Itinerary Stops & Gates ----
+    // ---- Interactive Hover Highlight & Click Water Ripple ----
+    {
+      id: 'click-ripple-ring',
+      type: 'circle',
+      source: 'click-ripple',
+      paint: {
+        'circle-radius': 14,
+        'circle-color': 'rgba(217, 77, 43, 0)',
+        'circle-stroke-color': '#d94d2b',
+        'circle-stroke-width': 2.5,
+        'circle-stroke-opacity': 0,
+      },
+    },
+    {
+      id: 'hover-target-glow',
+      type: 'circle',
+      source: 'hover-target',
+      paint: {
+        'circle-radius': 24,
+        'circle-color': '#ffcf62',
+        'circle-opacity': 0.28,
+        'circle-stroke-color': '#d94d2b',
+        'circle-stroke-width': 2.2,
+        'circle-stroke-opacity': 0.9,
+      },
+    },
+
+    // ---- Itinerary Stops & Gates (Zoom-Adaptive Vintage Enamel Badge Pin Style) ----
     {
       id: 'stops-halo',
       type: 'circle',
       source: 'route-stops',
       filter: ['==', ['get', 'active'], 1],
       paint: {
-        'circle-radius': 17,
-        'circle-color': '#e65532',
-        'circle-opacity': 0.25,
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 9.5, 11.5, 11.8, 16, 14, 22],
+        'circle-color': '#d94d2b',
+        'circle-opacity': 0.24,
+      },
+    },
+    {
+      id: 'stops-enamel-rim',
+      type: 'circle',
+      source: 'route-stops',
+      filter: ['!=', ['get', 'kind'], 'gate'],
+      paint: {
+        'circle-radius': [
+          'interpolate', ['linear'], ['zoom'],
+          9.5, ['case', ['==', ['get', 'active'], 1], 9.2, 7.2],
+          11.6, ['case', ['==', ['get', 'active'], 1], 12.6, 10.4],
+          14.0, ['case', ['==', ['get', 'active'], 1], 16.0, 13.4],
+        ],
+        'circle-color': '#fffaf0',
+        'circle-stroke-color': ['case', ['==', ['get', 'active'], 1], '#d94d2b', '#073958'],
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9.5, 0.9, 13.5, 1.5],
+        'circle-opacity': ['case', ['==', ['get', 'sameDay'], 1], 0.98, 0.55],
       },
     },
     {
@@ -529,21 +887,22 @@ export function buildUnifiedStyle(
       source: 'route-stops',
       paint: {
         'circle-radius': [
-          'case',
-          ['==', ['get', 'kind'], 'gate'], 7,
-          ['==', ['get', 'active'], 1], 12.5,
-          10,
+          'interpolate', ['linear'], ['zoom'],
+          9.5, ['case', ['==', ['get', 'kind'], 'gate'], 3.8, ['==', ['get', 'active'], 1], 7.0, 5.4],
+          11.6, ['case', ['==', ['get', 'kind'], 'gate'], 5.8, ['==', ['get', 'active'], 1], 10.0, 8.0],
+          14.0, ['case', ['==', ['get', 'kind'], 'gate'], 8.0, ['==', ['get', 'active'], 1], 12.8, 10.6],
         ],
         'circle-color': [
           'case',
           ['==', ['get', 'active'], 1], '#d94d2b',
-          ['==', ['get', 'kind'], 'gate'], '#0e7c7b',
-          ['==', ['get', 'passed'], 1], '#c96f4b',
-          '#173c4d',
+          ['==', ['get', 'kind'], 'night'], '#5b4b8a',
+          ['==', ['get', 'kind'], 'gate'], '#006e6a',
+          ['==', ['get', 'passed'], 1], '#b85a3a',
+          '#073958',
         ],
-        'circle-stroke-color': '#fffbf4',
-        'circle-stroke-width': ['case', ['==', ['get', 'active'], 1], 2.5, 1.8],
-        'circle-opacity': ['case', ['==', ['get', 'sameDay'], 1], 1, 0.55],
+        'circle-stroke-color': '#ffcf62',
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9.5, 0.9, 13.5, 1.8],
+        'circle-opacity': ['case', ['==', ['get', 'active'], 1], 1, ['==', ['get', 'sameDay'], 1], 0.96, 0.42],
       },
     },
     {
@@ -552,8 +911,13 @@ export function buildUnifiedStyle(
       source: 'route-stops',
       layout: {
         'text-field': ['get', 'no'],
-        'text-font': ['OffshoreMono', 'OffshoreSC', 'sans-serif'],
-        'text-size': ['case', ['==', ['get', 'kind'], 'gate'], 9, 10],
+        'text-font': ['OffshoreMono', 'PingFang SC', 'Microsoft YaHei UI', 'sans-serif'],
+        'text-size': [
+          'interpolate', ['linear'], ['zoom'],
+          9.5, ['case', ['==', ['get', 'kind'], 'gate'], 5.5, 6.8],
+          11.6, ['case', ['==', ['get', 'kind'], 'gate'], 7.5, 8.8],
+          14.0, ['case', ['==', ['get', 'kind'], 'gate'], 9.0, 10.6],
+        ],
         'text-allow-overlap': true,
       },
       paint: { 'text-color': '#ffffff' },
@@ -565,11 +929,17 @@ export function buildUnifiedStyle(
       filter: ['!=', ['get', 'kind'], 'gate'],
       layout: {
         'text-field': ['get', 'title'],
-        'text-font': ['OffshoreSC', 'sans-serif'],
-        'text-size': ['case', ['==', ['get', 'active'], 1], 12.5, 11],
-        'text-offset': [0, 1.45],
+        'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
+        'text-size': [
+          'interpolate', ['linear'], ['zoom'],
+          9.5, ['case', ['==', ['get', 'active'], 1], 10.8, 9.2],
+          12.0, ['case', ['==', ['get', 'active'], 1], 12.6, 10.8],
+          14.5, ['case', ['==', ['get', 'active'], 1], 13.8, 11.8],
+        ],
+        'text-offset': [0, 1.35],
         'text-anchor': 'top',
         'text-line-height': 1.15,
+        'text-padding': 6,
         'text-allow-overlap': false,
         'text-optional': true,
       },
@@ -577,42 +947,44 @@ export function buildUnifiedStyle(
         'text-color': isSat ? '#fff9ee' : '#182b36',
         'text-halo-color': isSat ? 'rgba(9,22,32,0.92)' : 'rgba(255,253,248,0.94)',
         'text-halo-width': 1.8,
-        'text-opacity': ['case', ['==', ['get', 'sameDay'], 1], 1, 0.55],
+        'text-opacity': ['case', ['==', ['get', 'active'], 1], 1, ['==', ['get', 'sameDay'], 1], 0.94, 0.4],
       },
     },
 
-    // ---- Curated Extra POIs (Dining / Pier / Beach / Utility / Hospital) ----
+    // ---- Curated Extra POIs (Subtle secondary layer so active itinerary remains focal) ----
     {
       id: 'pois-circle',
       type: 'circle',
       source: 'extra-pois',
-      minzoom: 10.2,
+      minzoom: 11.4,
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10.2, 4.5, 13.5, 7],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11.4, 2.2, 12.8, 3.6, 14.5, 5.8],
         'circle-color': ['get', 'color'],
         'circle-stroke-color': '#fffdf8',
-        'circle-stroke-width': 1.6,
-        'circle-opacity': ['case', ['==', ['get', 'inPlan'], 1], 0.35, 0.92],
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11.4, 0.7, 13.5, 1.3],
+        'circle-opacity': ['case', ['==', ['get', 'inPlan'], 1], 0.2, 0.58],
       },
     },
     {
       id: 'pois-label',
       type: 'symbol',
       source: 'extra-pois',
-      minzoom: 11.4,
+      minzoom: 12.8,
       layout: {
         'text-field': ['get', 'name'],
-        'text-font': ['OffshoreSC', 'sans-serif'],
-        'text-size': 10.5,
+        'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 12.8, 9.2, 14.5, 10.6],
         'text-offset': [0, 1.1],
         'text-anchor': 'top',
+        'text-padding': 6,
         'text-allow-overlap': false,
         'text-optional': true,
       },
       paint: {
-        'text-color': isSat ? '#f2ede0' : '#2a3d49',
-        'text-halo-color': isSat ? 'rgba(9,22,32,0.88)' : 'rgba(255,253,248,0.92)',
-        'text-halo-width': 1.5,
+        'text-color': isSat ? '#e4dfd0' : '#3a4f5c',
+        'text-halo-color': isSat ? 'rgba(9,22,32,0.84)' : 'rgba(255,253,248,0.88)',
+        'text-halo-width': 1.4,
+        'text-opacity': 0.72,
       },
     },
 
@@ -624,7 +996,7 @@ export function buildUnifiedStyle(
       filter: ['<=', ['get', 'minZ'], ['zoom']],
       layout: {
         'text-field': ['get', 'text'],
-        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
         'text-size': 10.5,
         'text-max-width': 14,
         'text-allow-overlap': false,
@@ -667,7 +1039,7 @@ export function buildUnifiedStyle(
       filter: ['==', ['get', 'kind'], 'mid'],
       layout: {
         'text-field': ['get', 'label'],
-        'text-font': ['OffshoreSC', 'sans-serif'],
+        'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
         'text-size': 12,
         'text-offset': [0, -1.1],
         'text-allow-overlap': true,

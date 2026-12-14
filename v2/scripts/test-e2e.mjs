@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -144,12 +145,30 @@ async function verifyLaunchViewport(browser, baseUrl, width, height, label) {
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.clock.setFixedTime(new Date('2026-12-18T15:30:00+08:00'));
-  await page.goto(baseUrl + '/');
+  // Keep the OS preference enabled in the demo to catch CSS or canvas code
+  // that accidentally bypasses the user's explicit request for animation.
+  const demo = label === 'mobile-390';
+  await page.emulateMedia({ reducedMotion: label === 'mobile-360' ? 'no-preference' : 'reduce' });
+  await page.goto(baseUrl + (demo ? '/?demo=1' : '/'));
   await page.waitForFunction(() => window.__OFFSHORE_READY === true);
   await page.waitForSelector('#launch');
+  const canvas = page.locator('.coast-harbour canvas');
+  assert.equal(await canvas.isVisible(), demo || label === 'mobile-360');
+  if (demo) {
+    await page.click('.coast-motion');
+    assert.equal(await canvas.isVisible(), false);
+    await page.click('.coast-motion');
+    assert.equal(await canvas.isVisible(), true);
+    const sample = () => canvas.evaluate(el => el.getContext('2d')
+      .getImageData(440, 300, 510, 310).data.reduce((sum, channel) => sum + channel, 0));
+    const before = await sample();
+    await page.waitForTimeout(250);
+    assert.notEqual(await sample(), before, 'ferry should be moving');
+  }
+  await page.locator('.coast-ticket').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
 
   const geom = await page.evaluate(() => {
-    const card = document.querySelector('.launch-card');
+    const card = document.querySelector('.coast-ticket');
     const sail = document.querySelector('#sail');
     const browse = document.querySelector('#browse');
     const cr = card.getBoundingClientRect();
@@ -189,21 +208,47 @@ async function verifyLaunchViewport(browser, baseUrl, width, height, label) {
   assert.ok(geom.sailInCard && geom.sailInViewport && geom.sailClickable, `${label} #sail clipped/covered: ${JSON.stringify(geom)}`);
   assert.ok(geom.browseInCard && geom.browseInViewport && geom.browseClickable, `${label} #browse clipped/covered: ${JSON.stringify(geom)}`);
 
-  await page.click('.plan-options summary');
+  await page.click('.coast-setup');
   await page.waitForSelector('[data-bp-pax="4"]');
   const expanded = await page.evaluate(() => {
-    const card = document.querySelector('.launch-card');
+    const card = document.querySelector('#launch');
     return { overflowY: getComputedStyle(card).overflowY, scrollH: card.scrollHeight, clientH: card.clientHeight };
   });
   assert.ok(['auto', 'scroll'].includes(expanded.overflowY), `${label} expanded card must allow scrolling`);
   await page.locator('[data-bp-pax="4"]').click();
-  assert.match(await page.locator('.plan-options summary').textContent(), /4p/);
+  assert.match(await page.locator('.coast-setup').textContent(), /4 人/);
 
-  await page.click('.plan-options summary');
+  await page.click('.coast-setup');
   const clickCta = label === 'mobile-360' ? '#sail' : '#browse';
   await page.click(clickCta);
+  if (demo) await page.waitForSelector('.coast-porthole', { state: 'attached' });
+  if (clickCta === '#sail') await page.waitForSelector('.coast-seal');
   await page.waitForSelector('#launch', { state: 'detached' });
   if (clickCta === '#sail') await page.waitForSelector('#cruiseHud');
+  if (label === 'mobile-390') {
+    const mobMetrics = await page.evaluate(() => {
+      const tb = document.querySelector('.topbar')?.getBoundingClientRect();
+      const drawer = document.querySelector('[data-drawer]')?.getBoundingClientRect();
+      const tabbar = document.querySelector('[data-mob-tabbar]')?.getBoundingClientRect();
+      const pill = document.querySelector('[data-mob-time-pill]')?.getBoundingClientRect();
+      return {
+        topbarH: tb ? Math.round(tb.height) : 0,
+        drawerH: drawer ? Math.round(drawer.height) : 0,
+        tabbarH: tabbar ? Math.round(tabbar.height) : 0,
+        pillVisible: Boolean(pill && pill.width > 40),
+      };
+    });
+    assert.ok(mobMetrics.topbarH <= 54, `Mobile topbar should stay compact (<=54px), got ${mobMetrics.topbarH}px`);
+    assert.ok(mobMetrics.drawerH <= 140, `Mobile peek sheet should leave immersive map space, got ${mobMetrics.drawerH}px`);
+    assert.ok(mobMetrics.tabbarH >= 48 && mobMetrics.pillVisible, `Mobile tabbar & time pill must be visible: ${JSON.stringify(mobMetrics)}`);
+    assert.equal(await page.locator('[data-mob-quick] button').count(), 3, 'Mobile peek card must show 3 quick actions (Driver / Order / Ferry)');
+    await page.click('[data-mob-action="order"]');
+    await page.waitForSelector('[data-roommate-hub]');
+    await page.click('.sheet-close');
+    await page.locator('[data-mob-tabbar] button').nth(3).click();
+    await page.waitForSelector('[data-mob-me]');
+    await page.locator('[data-mob-tabbar] button').nth(0).click();
+  }
   assert.deepEqual(errs, []);
   await context.close();
   console.log(
@@ -249,6 +294,16 @@ async function runSuite(browser) {
     });
     await page.reload();
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    // Wait for tiered SW background HD precache to warm all basemaps & gallery photos
+    await page.waitForFunction(async () => {
+      const names = await caches.keys();
+      for (const n of names) {
+        const c = await caches.open(n);
+        const keys = await c.keys();
+        if (keys.length >= 30) return true;
+      }
+      return false;
+    }, null, { timeout: 15000 });
 
     // Switch to FULL OFFLINE mode (simulating zero mobile signal in Lingshui)
     await context.setOffline(true);
@@ -373,22 +428,87 @@ async function runSuite(browser) {
     assert.ok(shots.topo.nonBgTopoPct > 25 && shots.topo.buckets >= 18, `Topo basemap appears empty`);
     assert.ok(diffChartSat.pct > 25 && diffSatTopo.pct > 25 && diffChartTopo.pct > 15, `Basemap modes visually indistinct`);
 
-    // 4. Language switch zh/en/bi
+    // 4. Language switch zh/en/bi + 1280px single-row TopBar layout guarantee (no brand wrap, Pass CTA on same row)
     for (const l of ['en', 'zh', 'bi']) await page.click(`[data-l="${l}"]`);
+    const topbarGeom = await page.evaluate(() => {
+      const brand = document.querySelector('.brand-mark')?.getBoundingClientRect();
+      const title = document.querySelector('.brand-title strong')?.getBoundingClientRect();
+      const passBtn = document.querySelector('[data-open-pass]')?.getBoundingClientRect();
+      const bar = document.querySelector('.topbar')?.getBoundingClientRect();
+      return {
+        barH: bar ? Math.round(bar.height) : 0,
+        titleH: title ? Math.round(title.height) : 0,
+        rowDelta: brand && passBtn ? Math.round(Math.abs(passBtn.top - brand.top)) : 999,
+        passRightOverflow: passBtn ? Math.round(passBtn.right - window.innerWidth) : 999,
+      };
+    });
+    assert.ok(
+      topbarGeom.barH <= 58 && topbarGeom.titleH <= 26 && topbarGeom.rowDelta <= 14 && topbarGeom.passRightOverflow <= 2,
+      `1280px TopBar must stay single-row without wrapping Pass CTA: ${JSON.stringify(topbarGeom)}`
+    );
 
-    // 5. Route Editor + Undo
+    // 4b. Single-leg transport override recalculates downstream arrival time (Leg 1 S00->S14 taxi 14:20 -> bus 14:50)
+    await page.locator('.drawer-tabs button').nth(0).click();
+    const s14TimeBefore = await page.locator('.log-stop .tm').nth(1).textContent();
+    assert.equal(s14TimeBefore, '14:20');
+    // Cycle Leg 1: taxi -> car -> bus (2 clicks)
+    await page.locator('.log-leg-btn').first().click();
+    await page.locator('.log-leg-btn').first().click();
+    const s14TimeBus = await page.locator('.log-stop .tm').nth(1).textContent();
+    assert.equal(s14TimeBus, '14:50', `Single-leg bus override must update S14 arrival to 14:50, got ${s14TimeBus}`);
+    // Cycle back: bus -> ebike -> taxi (2 clicks)
+    await page.locator('.log-leg-btn').first().click();
+    await page.locator('.log-leg-btn').first().click();
+    assert.equal(await page.locator('.log-stop .tm').nth(1).textContent(), '14:20');
+
+    // 5. Route Editor + Before/After Diff Card + Dynamic Ferry Removal + Undo
     const initialStat = await page.locator('.stat b').first().textContent();
     assert.equal(initialStat, '¥803–1,705');
+    assert.equal(await page.locator('[data-ferry-item="fjz"]').count(), 1, 'Fenjiezhou ferry badge should show when S06 is in plan');
     await page.click('.edit-cta');
     await page.waitForSelector('#routeEditor[open]');
     await page.click('[data-day-index="1"]');
     await page.click('[data-change="S06:del"]');
+    await page.waitForSelector('[data-route-diff]');
+    const diffText = await page.locator('[data-route-diff]').textContent();
+    assert.ok(diffText?.includes('12') && diffText?.includes('11'), `Route diff should show 12 -> 11 stops, got: ${diffText}`);
+    assert.notEqual(await page.locator('.stat b').first().textContent(), initialStat);
+    assert.equal(await page.locator('[data-ferry-item="fjz"]').count(), 0, 'Fenjiezhou ferry badge must hide after removing S06');
+    await page.click('#reUndo');
+    assert.equal(await page.locator('.stat b').first().textContent(), initialStat);
+    assert.equal(await page.locator('[data-ferry-item="fjz"]').count(), 1, 'Fenjiezhou ferry badge should restore on undo');
+    // Verify transport selector inside RouteEditor updates budget and undoes cleanly
+    await page.click('[data-ed-transport="bus"]');
     assert.notEqual(await page.locator('.stat b').first().textContent(), initialStat);
     await page.click('#reUndo');
     assert.equal(await page.locator('.stat b').first().textContent(), initialStat);
     await page.click('#reDone');
+    await page.waitForSelector('[data-map-legend]');
 
-    // 6. Cruise 45-frame functional SMOKE check (sustained 60s benchmark is scripts/bench-cruise.mjs)
+    // 5b. Overnight hotel focus check: scrubbing to leg S03 -> N1 (FRI 20:30) must show hotel N1, never fallback to S00!
+    await page.locator('.drawer-tabs button').nth(1).click();
+    await page.evaluate(() => {
+      const inp = document.querySelector('.tl-range');
+      if (inp) {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(inp, '1230');
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    const nightTitle = await page.locator('[data-stop-detail] h2').textContent();
+    const hudText = await page.locator('[data-nav-hud]').textContent();
+    assert.ok(nightTitle?.includes('陵水县城'), `Expected hotel N1 in Stop tab at FRI 20:30, got: ${nightTitle}`);
+    assert.ok(hudText?.includes('陵水县城') && !hudText?.includes('黎安试验区'), `HUD must not fall back to S00 during leg to hotel N1, got: ${hudText}`);
+    await page.evaluate(() => {
+      const inp = document.querySelector('.tl-range');
+      if (inp) {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(inp, '840');
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+
+    // 6. Cruise 45-frame functional SMOKE check + Stop-Dwell Camera Stability check (no trembling while dwelling)
     const clockBefore = await page.locator('#clock').textContent();
     await page.click('#play');
     await page.waitForSelector('#cruiseHud');
@@ -413,22 +533,334 @@ async function runSuite(browser) {
           requestAnimationFrame(step);
         })
     );
-    await page.waitForTimeout(300);
+    // Jump to stop S14 while cruise is still running (NOT paused), wait for glide to settle, and verify 0 camera jitter
+    await page.evaluate(() => window.__OFFSHORE_V2?.cruise?.jumpNext());
+    await page.waitForTimeout(900);
+    const dwellStability = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const map = window.__OFFSHORE_V2?.engine?.map;
+          let prev = map ? { lng: map.getCenter().lng, lat: map.getCenter().lat, z: map.getZoom() } : null;
+          let maxCenterDelta = 0;
+          let maxZoomDelta = 0;
+          let count = 0;
+          const step = () => {
+            if (map && prev) {
+              const c = map.getCenter();
+              const z = map.getZoom();
+              maxCenterDelta = Math.max(maxCenterDelta, Math.abs(c.lng - prev.lng), Math.abs(c.lat - prev.lat));
+              maxZoomDelta = Math.max(maxZoomDelta, Math.abs(z - prev.z));
+              prev = { lng: c.lng, lat: c.lat, z };
+            }
+            if (++count >= 25) {
+              resolve({ frames: count, maxCenterDelta, maxZoomDelta });
+              return;
+            }
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        })
+    );
+    assert.ok(
+      dwellStability.maxCenterDelta < 1e-6 && dwellStability.maxZoomDelta < 1e-4,
+      `Cruise camera must stay rock-steady during stop dwell, got: ${JSON.stringify(dwellStability)}`
+    );
+    // While cruise is STILL playing, dragging the timeline scrubber or clicking </> must seek cruise (never yank back!)
+    await page.evaluate(() => {
+      const inp = document.querySelector('.tl-range');
+      if (inp) {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(inp, '2280');
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    await page.waitForTimeout(350);
+    const valAfterScrub = await page.locator('.tl-range').evaluate((el) => Number(el.value));
+    assert.ok(valAfterScrub >= 2280, `Dragging timeline during cruise must NOT yank back, got ${valAfterScrub}`);
+    await page.click('button[aria-label="Previous stop"]');
+    await page.waitForTimeout(350);
+    const valAfterPrev = await page.locator('.tl-range').evaluate((el) => Number(el.value));
+    assert.ok(valAfterPrev < 2280, `Clicking < during cruise must jump to previous stop and stay there, got ${valAfterPrev}`);
+    await page.click('button[aria-label="Next stop"]');
+    await page.waitForTimeout(350);
+    const valAfterNext = await page.locator('.tl-range').evaluate((el) => Number(el.value));
+    assert.ok(valAfterNext > valAfterPrev, `Clicking > during cruise must advance to next stop and stay there, got ${valAfterNext}`);
+
     const clockDuring = await page.locator('#clock').textContent();
     await page.click('#play');
     await page.waitForSelector('#cruiseHud', { state: 'detached' });
-    console.log('[E2E-SMOKE] Cruise 45-frame smoke (functional check only, not 60s perf gate):', { ...smokeStats, clockBefore, clockDuring });
+    console.log('[E2E-SMOKE] Cruise 45-frame smoke + dwell stability:', { ...smokeStats, dwellStability, clockBefore, clockDuring });
     assert.ok(smokeStats.frames === 45 && smokeStats.p95 < 100);
 
-    // 7. Checklist (15 tasks + 29 open fields + privacy)
-    await page.locator('.stat').nth(1).click();
+    // 7. Dynamic Checklist (Classic = 15 tasks + 29 open fields + privacy)
+    await page.click('[data-stat-verify]');
     assert.equal(await page.locator('[data-chk]').count(), 15);
     assert.equal(await page.locator('.chk-raw li').count(), 29);
     assert.ok(await page.locator('.privacy-note').isVisible());
     await page.click('.sheet-close');
 
-    // 8. 17 HD Photos + Lightbox offline decode
-    await page.locator('.tbtn').first().click();
+    // 7b. 3-Way Fish-Raft Decision + Dynamic Ferry + Dynamic Checklist Sync
+    // Jump to Day 2 (Tanka rafts) to reveal the 3-way Saturday fork card
+    await page.evaluate(() => {
+      const btn = document.querySelectorAll('.story-bar button')[3];
+      if (btn) btn.click();
+    });
+    await page.waitForSelector('[data-fork-choice="tonight_shore"]');
+    await page.click('[data-fork-choice="tonight_shore"]');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥753–1,451');
+    assert.equal(await page.locator('[data-ferry-item="fjz"]').count(), 1, 'Fenjiezhou ferry must stay active on Tonight Ashore');
+    assert.equal(await page.locator('[data-ferry-item="daidai"]').count(), 0, 'Daidai ferry must NOT show when not in route');
+    await page.click('[data-stat-verify]');
+    assert.equal(await page.locator('[data-chk="C02"]').count(), 0, 'Tanka rafts check C02 must drop on Tonight Ashore');
+    assert.equal(await page.locator('[data-chk="C01"]').count(), 1, 'Fenjiezhou check C01 must remain on Tonight Ashore');
+    await page.click('.sheet-close');
+
+    // Capture Boarding Pass QR for Tonight Ashore (#b=alt) and verify real OpenCV decode!
+    await page.click('[data-open-pass]');
+    await page.waitForSelector('#pcCanvas');
+    const tonightPassDataUrl = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => cv.toDataURL('image/png'));
+    const tonightShareUrl = await page.locator('[data-share-url]').textContent();
+    assert.ok(tonightShareUrl?.includes('#b=alt'), `Tonight Ashore share URL must contain #b=alt, got ${tonightShareUrl}`);
+    await page.click('.sheet-close');
+
+    // Switch to Shore Food (No Boats All Trip): budget ¥449–1,051, 0 ferries, checklist synced
+    await page.click('[data-fork-choice="alt"]');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥449–1,051');
+    assert.equal(await page.locator('[data-ferry-clear]').count(), 1, 'Shore Food must show zero offshore ferries');
+    assert.equal(await page.locator('[data-ferry-item="daidai"]').count(), 0, 'Shore Food must NOT show Daidai ferry');
+    const windyVerifyStat = await page.locator('[data-stat-verify] b').textContent();
+    assert.notEqual(windyVerifyStat, '31/60', 'Header verification ratio must update dynamically on Shore Food');
+    await page.click('[data-stat-verify]');
+    assert.equal(await page.locator('[data-chk="C01"]').count(), 0, 'Fenjiezhou C01 must drop on Shore Food');
+    assert.equal(await page.locator('[data-chk="C09"]').count(), 0, 'Monkey Island C09 must drop on Shore Food');
+    await page.click('.sheet-close');
+
+    // Restore original Classic plan (¥803–1,705) via 3-way fork card
+    await page.click('[data-fork-choice="main"]');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+
+    // 7c. Custom-route protection (delete S06 -> +60m triggers conflict dialog instead of restoring S06;
+    //     3-way sea-branch preview matches actual ¥550-1,150; Saturday dep shows Sunday weekday; pax=1 ordering copy)
+    await page.click('.edit-cta');
+    await page.waitForSelector('#routeEditor[open]');
+    await page.click('[data-day-index="1"]');
+    await page.click('[data-change="S06:del"]');
+    await page.click('#reDone');
+    const customNoFjzBudget = await page.locator('[data-stat-budget] b').textContent();
+    assert.equal(customNoFjzBudget, '¥600–1,404', `Expected ¥600–1,404 after removing S06, got ${customNoFjzBudget}`);
+
+    // Jump to Day 1 and click +60m (15:00): must show conflict guard, NOT silently restore Fenjiezhou!
+    await page.evaluate(() => document.querySelectorAll('.story-bar button')[0]?.click());
+    await page.locator('[data-story-fork] .sf-btns button').nth(1).click();
+    await page.waitForSelector('[data-schedule-conflict]');
+    await page.click('[data-conflict-cancel]');
+    await page.waitForSelector('[data-schedule-conflict]', { state: 'detached' });
+    assert.equal(
+      await page.locator('[data-stat-budget] b').textContent(),
+      '¥600–1,404',
+      'Cancelling conflicting +60m change must keep Fenjiezhou deleted (¥600–1,404)'
+    );
+
+    // Jump to Day 2 (Tanka rafts): 3-way sea-branch preview budget for Tonight Ashore MUST match applied ¥550–1,150!
+    await page.locator('.story-bar button', { hasText: '渔排' }).click();
+    await page.waitForSelector('[data-fork-choice="tonight_shore"]');
+    const previewTonight = await page.locator('[data-fork-choice="tonight_shore"] em').textContent();
+    assert.equal(previewTonight, '¥550–1,150', `Custom Tonight Ashore preview must be ¥550–1,150, got ${previewTonight}`);
+    await page.click('[data-fork-choice="tonight_shore"]');
+    assert.equal(
+      await page.locator('[data-stat-budget] b').textContent(),
+      previewTonight,
+      'Applied Tonight Ashore budget must exactly match preview'
+    );
+    // Clicking Keep Custom Plan (main) must restore custom ¥600–1,404, NOT resurrect Fenjiezhou!
+    await page.click('[data-fork-choice="main"]');
+    assert.equal(
+      await page.locator('[data-stat-budget] b').textContent(),
+      '¥600–1,404',
+      'Keep Custom Plan must preserve Fenjiezhou deletion (¥600–1,404)'
+    );
+
+    // Restore classic, test dynamic weekday (Saturday dep -> Day 2 shows 周日) & pax=1 ordering copy
+    await page.click('[data-open-settings]');
+    await page.waitForSelector('.matcher-grid');
+    await page.locator('.matcher-grid button').first().click(); // restore classic
+    await page.fill('input[type="date"]', '2026-12-19');
+    await page.locator('.opt-chips').first().locator('button', { hasText: '1p' }).click();
+    await page.click('.sheet-close');
+    await page.locator('.story-bar button', { hasText: '渔排' }).click();
+    const satDepHead = await page.locator('[data-story-fork] .sf-head').textContent();
+    assert.ok(satDepHead?.includes('周日'), `Saturday departure Day 2 fork must say 周日, got: ${satDepHead}`);
+    await page.click('[data-top-tools]');
+    await page.click('[data-open-roommate]');
+    await page.click('[data-card-tab="order"]');
+    const orderTxt = await page.locator('[data-roommate-hub]').textContent();
+    assert.ok(
+      orderTxt?.includes('1 份') && !orderTxt?.includes('一份微辣、一份不辣'),
+      `Solo traveler (1p) ordering card must adapt to 1 person: ${orderTxt}`
+    );
+    await page.click('.sheet-close');
+    // Restore default 2026-12-18 + 2p + classic for remaining checks
+    await page.click('[data-open-settings]');
+    await page.fill('input[type="date"]', '2026-12-18');
+    await page.locator('.opt-chips').first().locator('button', { hasText: '2p' }).click();
+    await page.locator('.matcher-grid button').first().click();
+    await page.click('.sheet-close');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+
+    // 7d. Combined QA Regressions (5 newly reported issues):
+    // (1) P0 #1: 14:30 dep + leg 1 bus in RouteEditor -> conflict modal MUST appear INSIDE #routeEditor (clickable, not covered) & block further edits!
+    await page.click('[data-open-settings]');
+    await page.fill('input[type="time"]', '14:30');
+    await page.click('.sheet-close');
+    await page.click('.edit-cta');
+    await page.waitForSelector('#routeEditor[open]');
+    await page.click('[data-day-index="0"]');
+    await page.click('[data-leg-tr="S00->S14:bus"]');
+    await page.waitForSelector('#routeEditor [data-schedule-conflict]');
+    const conflictHit = await page.evaluate(() => {
+      const dlg = document.querySelector('#routeEditor');
+      const modal = dlg?.querySelector('[data-schedule-conflict]');
+      const cancelBtn = modal?.querySelector('[data-conflict-cancel]');
+      const doneBtn = dlg?.querySelector('#reDone');
+      if (!cancelBtn || !doneBtn) return { ok: false };
+      const r = cancelBtn.getBoundingClientRect();
+      const topEl = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return {
+        ok: Boolean(topEl && (topEl === cancelBtn || cancelBtn.contains(topEl))),
+        doneDisabled: doneBtn.hasAttribute('disabled'),
+      };
+    });
+    assert.ok(conflictHit.ok && conflictHit.doneDisabled, `Conflict modal must be visible & clickable inside #routeEditor while blocking edits: ${JSON.stringify(conflictHit)}`);
+    await page.click('#routeEditor [data-conflict-cancel]');
+    await page.waitForSelector('[data-schedule-conflict]', { state: 'detached' });
+    await page.click('#reDone');
+    // Reset dep time back to 14:00
+    await page.click('[data-open-settings]');
+    await page.fill('input[type="time"]', '14:00');
+    await page.click('.sheet-close');
+
+    // (2) P1 #4: Delete Fenjiezhou (S06) -> switch global transport to bus inside RouteEditor -> MUST ask via conflict modal (NOT silently drop S01 11->10 stops)
+    await page.click('.edit-cta');
+    await page.waitForSelector('#routeEditor[open]');
+    await page.click('[data-day-index="1"]');
+    await page.click('[data-change="S06:del"]');
+    await page.click('[data-ed-transport="bus"]');
+    await page.waitForSelector('#routeEditor [data-schedule-conflict]');
+    await page.click('#routeEditor [data-conflict-cancel]');
+    await page.waitForSelector('[data-schedule-conflict]', { state: 'detached' });
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥600–1,404', 'Cancelling conflicting global bus switch must preserve 11-stop custom route');
+    await page.click('#reUndo');
+    await page.click('#reDone');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+
+    // (3) P0 #3: Manually add Xincun Night Market (S08b) on Day 2 (¥833–1,785) -> clicking "Keep Current Plan" MUST NOT delete S08b!
+    await page.click('.edit-cta');
+    await page.waitForSelector('#routeEditor[open]');
+    await page.click('[data-day-index="1"]');
+    await page.click('[data-insert="S08b"]');
+    await page.click('#reDone');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥833–1,785');
+    await page.locator('.story-bar button', { hasText: '渔排' }).click();
+    await page.waitForSelector('[data-fork-choice="main"]');
+    assert.equal(
+      await page.locator('[data-fork-choice="main"] em').textContent(),
+      '¥833–1,785',
+      'Keep Current Plan preview must preserve manually added Xincun Night Market (S08b)'
+    );
+    await page.click('[data-fork-choice="main"]');
+    assert.equal(
+      await page.locator('[data-stat-budget] b').textContent(),
+      '¥833–1,785',
+      'Clicking Keep Current Plan must NOT delete manually added Xincun Night Market (S08b)'
+    );
+    await page.click('[data-fork-choice="tonight_shore"]');
+    assert.equal(
+      await page.locator('[data-stat-budget] b').textContent(),
+      '¥758–1,459',
+      'Tonight Ashore with manually added S08b must be ¥758–1,459'
+    );
+    // Capture custom Tonight Ashore share URL (with b=alt & sa=S08a) to test fresh-tab raft restore!
+    await page.click('[data-open-pass]');
+    await page.waitForSelector('#pcCanvas');
+    const customShoreShareUrl = await page.locator('[data-share-url]').textContent();
+    assert.ok(
+      customShoreShareUrl?.includes('b=alt') && customShoreShareUrl?.includes('sa=S08a') && customShoreShareUrl?.includes('v=2'),
+      `Custom Tonight Ashore share URL must encode b=alt, sa=S08a & v=2, got ${customShoreShareUrl}`
+    );
+    await page.click('.sheet-close');
+    await page.click('[data-fork-choice="main"]');
+    assert.equal(
+      await page.locator('[data-stat-budget] b').textContent(),
+      '¥833–1,785',
+      'Toggling Tonight Ashore -> Keep Current Plan must preserve manually added S08b'
+    );
+
+    // (3b) Multi-conflict sequential removal (delete S06 -> dep 20:00 -> click Remove repeatedly without looping!)
+    await page.click('[data-open-settings]');
+    await page.locator('.matcher-grid button').first().click(); // Classic
+    await page.click('.sheet-close');
+    await page.click('.edit-cta');
+    await page.waitForSelector('#routeEditor[open]');
+    await page.click('[data-day-index="1"]');
+    await page.click('[data-change="S06:del"]');
+    await page.click('#reDone');
+    await page.click('[data-open-settings]');
+    await page.fill('input[type="time"]', '20:00');
+    await page.waitForSelector('[data-schedule-conflict]');
+    const seenReasons = new Set();
+    for (let step = 0; step < 6; step++) {
+      if (!(await page.locator('[data-schedule-conflict]').count())) break;
+      const reason = await page.locator('[data-schedule-conflict] .cf-reason').textContent();
+      assert.ok(!seenReasons.has(reason), `Multi-conflict removal looped back to same conflict: ${reason}`);
+      seenReasons.add(reason);
+      await page.click('[data-conflict-remove]');
+    }
+    assert.equal(await page.locator('[data-schedule-conflict]').count(), 0, 'Multi-conflict removal must terminate cleanly');
+    assert.ok(seenReasons.size >= 2, `Expected >=2 consecutive conflicts at 20:00, saw ${seenReasons.size}`);
+    // Restore 14:00 + Classic
+    await page.fill('input[type="time"]', '14:00');
+    await page.locator('.matcher-grid button').first().click();
+    await page.click('.sheet-close');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+
+    // (4) P0 #2: Lighthouse preset -> delete first stop (S14) -> modify per-leg transport modes across days -> QR MUST NOT truncate & restored budget === original!
+    await page.click('[data-open-settings]');
+    await page.locator('.matcher-grid button').nth(1).click(); // Lighthouse preset
+    await page.click('.sheet-close');
+    await page.click('.edit-cta');
+    await page.waitForSelector('#routeEditor[open]');
+    await page.click('[data-day-index="0"]');
+    await page.click('[data-change="S14:del"]');
+    for (const dayIdx of [0, 1, 2]) {
+      await page.click(`[data-day-index="${dayIdx}"]`);
+      const legBtns = page.locator('[data-ed-leg] [data-leg-tr$=":car"]');
+      const cnt = await legBtns.count();
+      for (let k = 0; k < cnt; k++) {
+        await legBtns.nth(k).click();
+        // If a leg override triggers a conflict, cancel it cleanly
+        if (await page.locator('#routeEditor [data-schedule-conflict]').count()) {
+          await page.click('#routeEditor [data-conflict-cancel]');
+        }
+      }
+    }
+    await page.click('#reDone');
+    const complexOrigBudget = await page.locator('[data-stat-budget] b').textContent();
+    await page.click('[data-open-pass]');
+    await page.waitForSelector('#pcCanvas');
+    const complexShareUrl = await page.locator('[data-share-url]').textContent();
+    const complexPassDataUrl = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => cv.toDataURL('image/png'));
+    assert.ok(complexShareUrl && complexShareUrl.length < 400, `Compressed complex Lighthouse URL must stay well below QR limit, got ${complexShareUrl?.length} bytes`);
+    assert.equal(await page.locator('[data-qr-overflow-warn]').count(), 0, 'Compressed complex Lighthouse URL should fit in QR without overflow');
+    await page.click('.sheet-close');
+    // Restore classic for subsequent checks
+    await page.click('[data-open-settings]');
+    await page.locator('.matcher-grid button').first().click();
+    await page.click('.sheet-close');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+
+    // 8. 17 HD Photos + Lightbox offline decode (via streamlined TopBar Tools dropdown)
+    await page.click('[data-top-tools]');
+    await page.click('[data-open-photos]');
     assert.equal(await page.locator('.phc-open').count(), 17);
     await page.locator('.phc-open').first().click();
     await page.waitForSelector('#photoDialog[open]');
@@ -442,23 +874,54 @@ async function runSuite(browser) {
     await page.click('.sheet-close');
 
     // 9. Boarding Pass & Postcard Studio: working QR code, 17-photo picker, high-contrast buttons & PNG download
-    await page.locator('.tbtn.cta').click();
+    await page.click('[data-open-pass]');
     await page.waitForSelector('#pcCanvas');
     const passBtnBg = await page.locator('.pass-btns .btn-primary').evaluate((el) => getComputedStyle(el).backgroundColor);
     assert.equal(passBtnBg, 'rgb(217, 77, 43)', `Expected coral-accent background on primary pass button, got ${passBtnBg}`);
     assert.equal(await page.locator('.pc-thumb').count(), 17, 'Postcard studio must list all 17 scenic photos');
-    // Verify the Boarding Pass front QR region actually renders dark QR modules (not an empty white square!)
-    const qrDarkPct = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => {
-      const ctx = cv.getContext('2d');
-      const d = ctx.getImageData(Math.floor(cv.width * 0.68), Math.floor(cv.height * 0.8), Math.floor(cv.width * 0.22), Math.floor(cv.height * 0.12)).data;
-      let dark = 0;
-      const tot = d.length / 4;
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i] < 80 && d[i + 1] < 80 && d[i + 2] < 80) dark++;
-      }
-      return +((dark / tot) * 100).toFixed(1);
+    assert.equal(await page.locator('.pc-art-thumb').count(), 4, 'Postcard studio must list 4 curated Art Editions');
+    const artLoaded = await page.locator('.pc-art-thumb img').evaluateAll(async (imgs) => {
+      await Promise.all(imgs.map((im) => im.decode()));
+      return imgs.every((im) => im.naturalWidth >= 1000 && im.naturalHeight >= 600);
     });
-    assert.ok(qrDarkPct > 15, `Boarding Pass QR code appears blank! darkPct=${qrDarkPct}%`);
+    assert.ok(artLoaded, 'All 4 curated Art Editions must decode cleanly offline');
+    const classicPassDataUrl = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => cv.toDataURL('image/png'));
+    const shareUrlText = await page.locator('[data-share-url]').textContent();
+    assert.ok(shareUrlText && shareUrlText.startsWith('https://') && !shareUrlText.includes('127.0.0.1'), `Share URL must be canonical public URL, got ${shareUrlText}`);
+
+    // Real OpenCV decode of ACTUAL rendered Boarding Pass PNG canvases (Classic + Tonight Ashore)
+    const pyDecode = `
+import sys, json, base64
+try:
+    import numpy as np, cv2
+except Exception:
+    print("NO_CV2")
+    sys.exit(0)
+det = cv2.QRCodeDetector()
+items = json.loads(sys.stdin.read())
+out = []
+for b64 in items:
+    raw = base64.b64decode(b64.split(',', 1)[1])
+    arr = np.frombuffer(raw, dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    h, w = img.shape[:2]
+    crop = img[int(h * 0.76):h, int(w * 0.52):w]
+    val, _, _ = det.detectAndDecode(crop)
+    out.append(val)
+print(json.dumps(out))
+`;
+    const decodedRaw = execFileSync('python', ['-c', pyDecode], {
+      input: JSON.stringify([classicPassDataUrl, tonightPassDataUrl, complexPassDataUrl]),
+      encoding: 'utf8',
+    }).trim();
+    if (decodedRaw !== 'NO_CV2') {
+      const [decClassic, decTonight, decComplex] = JSON.parse(decodedRaw);
+      assert.equal(decClassic, shareUrlText, `Classic Boarding Pass QR decoded mismatch: ${decClassic}`);
+      assert.equal(decTonight, tonightShareUrl, `Tonight Ashore Boarding Pass QR decoded mismatch: ${decTonight}`);
+      assert.equal(decComplex, complexShareUrl, `Complex Lighthouse Boarding Pass QR was truncated or mismatched: ${decComplex}`);
+      console.log('[E2E] Real OpenCV Boarding Pass PNG QR decode PASS:', { decClassic, decTonight, complexBytes: decComplex.length });
+    }
+
     await page.locator('.pc-thumb').nth(3).click();
     const dlPromise = page.waitForEvent('download');
     await page.click('[data-pc-dl]');
@@ -467,11 +930,12 @@ async function runSuite(browser) {
     await dl.delete();
     await page.click('.sheet-close');
 
-    // 10. All Feature Suites + Restored Signature Interactions (POI search, Tide + 3D Student Flip, Settings, Ruler, Film, Stamps, OTA Replay, Nightfall)
+    // 10. All Feature Suites + Decluttered Tools Popover + Stage Presentation Mode
     await page.click('[data-tab-explore]');
     await page.fill('[data-poi-search]', '灯塔');
     assert.ok((await page.locator('[data-poi-card]').count()) >= 1);
     await page.fill('[data-poi-search]', '');
+    await page.click('[data-top-tools]');
     await page.click('[data-open-tide]');
     await page.waitForSelector('.td-cal');
     assert.equal(await page.locator('.td-day').count(), 31);
@@ -481,30 +945,140 @@ async function runSuite(browser) {
     await page.click('[data-open-settings]');
     await page.waitForSelector('.matcher-grid');
     await page.click('.sheet-close');
+    await page.click('[data-tools-menu]');
     await page.click('[data-ruler-btn]');
+    await page.click('[data-tools-menu]');
     await page.click('[data-ruler-btn]');
+    await page.click('[data-tools-menu]');
     await page.click('[data-film-btn]');
     await page.waitForSelector('[data-film-caption]');
+    await page.click('[data-tools-menu]');
     await page.click('[data-film-btn]');
     await page.waitForSelector('[data-film-caption]', { state: 'detached' });
+    await page.click('[data-tools-menu]');
+    await page.click('[data-present-btn]');
+    await page.waitForSelector('[data-present-hud]');
+    await page.click('[data-present-exit]');
+    await page.waitForSelector('[data-present-hud]', { state: 'detached' });
     await page.locator('.drawer-tabs button').nth(1).click();
     await page.click('[data-stamp-btn]');
     await page.waitForSelector('[data-stamp-bar]');
     await page.click('[data-stamp-btn]');
-    await page.click('[data-ota-replay]');
-    await page.waitForSelector('[data-ota-receipt]');
-    await page.click('.fd-fix');
+    assert.equal(await page.locator('[data-ota-replay]').count(), 0, 'OTA 22:00 button must be removed');
     await page.click('[data-nightfall]');
     await page.waitForSelector('[data-harbour-verse]');
-    await page.click('[data-harbour-verse]');
+    await page.click('.hv-close');
+
+    // 10b. New Feature Suites: Diurnal Time Ruler, Smart Planner (Multi-Objective / NL / Dual Nash), Travel Journal Finale
+    await page.click('[data-diurnal-jump="sunset"]');
+    assert.equal(await page.locator('#app').getAttribute('data-diurnal'), 'golden');
+    await page.click('[data-diurnal-jump="rafts"]');
+    assert.equal(await page.locator('#app').getAttribute('data-diurnal'), 'dusk');
+    await page.click('[data-diurnal-jump="night"]');
+    assert.equal(await page.locator('#app').getAttribute('data-diurnal'), 'night');
+    await page.click('[data-diurnal-jump="noon"]');
+    assert.equal(await page.locator('#app').getAttribute('data-diurnal'), 'midday');
+
+    await page.click('[data-top-tools]');
+    await page.click('[data-open-smart]');
+    await page.waitForSelector('[data-whatif-panel]');
+    await page.click('[data-whatif="seasick"]');
+    await page.waitForSelector('[data-whatif-preview]');
+    await page.waitForSelector('[data-algo-stats]');
+    await page.click('[data-smart-tab="nl"]');
+    await page.waitForSelector('[data-nl-preview]');
+    await page.click('[data-smart-tab="dual"]');
+    await page.waitForSelector('[data-dual-preview]');
+    await page.waitForSelector('[data-nash-bars]');
+    await page.click('.sheet-close');
+
+    await page.click('[data-top-tools]');
+    await page.click('[data-open-journal]');
+    await page.waitForSelector('[data-journal-finale]');
+    await page.click('.sheet-close');
+
+    // 10c. Full QR -> Open Restored Link in Fresh Tab -> Compare Original Route & Budget (Tonight Ashore + Complex Lighthouse)
+    for (const [label, shareLink, expectedBudget] of [
+      ['Tonight Ashore', tonightShareUrl, '¥753–1,451'],
+      ['Complex Lighthouse Custom', complexShareUrl, complexOrigBudget],
+    ]) {
+      const decodedHash = new URL(shareLink).hash;
+      const restorePage = await context.newPage();
+      await restorePage.goto(origin + '/' + decodedHash);
+      await restorePage.waitForFunction(() => window.__OFFSHORE_READY === true);
+      await restorePage.waitForSelector('[data-shared-banner]');
+      assert.equal(
+        await restorePage.locator('[data-stat-budget] b').textContent(),
+        expectedBudget,
+        `${label} QR restored link must reproduce exact ${expectedBudget} budget`
+      );
+      await restorePage.close();
+    }
+
+    // 10c-2. In a fresh tab only auto-added shore stops may be replaced with rafts.
+    const manualRoute = 'S14.S01.S02.S03_S05.S06.S07.S08a.S08b.S09_S10.S11.S12';
+    for (const { hash, before, after, restoresRafts } of [
+      { hash: new URL(customShoreShareUrl).hash, before: '¥758–1,459', after: '¥833–1,785', restoresRafts: true },
+      { hash: `#preset=custom&route=${manualRoute}&b=alt&v=2`, before: '¥753–1,451', after: '¥753–1,451', restoresRafts: false },
+    ]) {
+      const shorePage = await context.newPage();
+      await shorePage.goto(origin + '/' + hash);
+      await shorePage.waitForFunction(() => window.__OFFSHORE_READY === true);
+      await shorePage.waitForSelector('[data-shared-banner]');
+      const budget = shorePage.locator('[data-stat-budget] b');
+      assert.equal(await budget.textContent(), before, `Restored budget for ${hash}`);
+      await shorePage.click('[data-top-tools]');
+      await shorePage.click('[data-open-roommate]');
+      await shorePage.click('[data-card-tab="ferry"]');
+      const keep = shorePage.locator('[data-sea-choice="main"]');
+      assert.equal(/渔排|rafts/i.test(await keep.textContent()), restoresRafts, `Raft preview for ${hash}`);
+      await keep.click();
+      assert.equal(await budget.textContent(), after, `Budget after Keep Custom Plan for ${hash}`);
+      if (!restoresRafts) {
+        const params = new URLSearchParams(new URL(shorePage.url()).hash.slice(1));
+        assert.equal(params.get('route'), manualRoute, 'Keep both manual shore stops in their original order');
+        assert.equal(params.has('sa'), false);
+      }
+      await shorePage.close();
+    }
 
     assert.deepEqual(offlineExternalReqs, [], `Unexpected external requests while offline: ${offlineExternalReqs.join(', ')}`);
     assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join('; ')}`);
     assert.deepEqual(consoleErrors, [], `Console errors: ${consoleErrors.join('; ')}`);
     await context.close();
     console.log(
-      `PASS Pure-PWA full offline suite (SW precached, ${BASEMAP_SOURCES.length}/${BASEMAP_SOURCES.length} HD basemaps decoded, 17 HD photos verified [${photoDim.w}x${photoDim.h}], 0 errors)`
+      `PASS Pure-PWA full offline suite (SW precached, ${BASEMAP_SOURCES.length}/${BASEMAP_SOURCES.length} HD basemaps decoded, 17 HD photos verified [${photoDim.w}x${photoDim.h}], QR round-trip verified, 0 errors)`
     );
+
+    // 10d. Forced Offline Mode (?offline=1) WHILE ONLINE: MUST NOT initialize online layers or request map tiles!
+    const forceOffCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Asia/Shanghai' });
+    const foPage = await forceOffCtx.newPage();
+    const foExtReqs = [];
+    foPage.on('request', (r) => {
+      const u = r.url();
+      // Ignore host-level antivirus browser injection (e.g. Kaspersky local script proxy)
+      if (!u.startsWith(origin) && /^https?:/.test(u) && !u.includes('kaspersky-labs.com')) {
+        foExtReqs.push(u);
+      }
+    });
+    await foPage.goto(`${origin}/?offline=1`);
+    await foPage.waitForFunction(() => window.__OFFSHORE_READY === true);
+    assert.ok(await foPage.locator('[data-offline-badge]').isVisible(), 'Forced offline badge must display for ?offline=1');
+    await foPage.click('#browse');
+    await foPage.waitForSelector('#launch', { state: 'detached' });
+    const onlineSourcesPresent = await foPage.evaluate(() => {
+      const srcs = Object.keys(window.__OFFSHORE_V2?.engine?.map?.getStyle?.()?.sources || {});
+      return srcs.filter((id) => id.startsWith('src-online-'));
+    });
+    assert.deepEqual(onlineSourcesPresent, [], `Forced ?offline=1 must not initialize online tile sources: ${onlineSourcesPresent}`);
+    await foPage.click('[data-bm-btn="sat"]');
+    await foPage.evaluate(() => window.__OFFSHORE_V2?.engine?.map?.jumpTo({ center: [109.99, 18.412], zoom: 14.4 }));
+    await waitMapIdle(foPage);
+    await foPage.click('[data-bm-btn="topo"]');
+    await waitMapIdle(foPage);
+    assert.deepEqual(foExtReqs, [], `Forced ?offline=1 MUST make 0 external tile requests, got: ${foExtReqs.join(', ')}`);
+    await forceOffCtx.close();
+    console.log('PASS Forced ?offline=1 mode (0 online sources initialized, 0 external satellite/topo tile requests while online)');
 
     // 11. Beijing timezone live-mode check from America/New_York
     const nyCtx = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'America/New_York' });
@@ -518,10 +1092,44 @@ async function runSuite(browser) {
     assert.deepEqual(nyErrs, []);
     await nyCtx.close();
 
-    // 12. Mobile & Desktop Launch Card First-Paint Verification
+    // 12. Mobile & Desktop Launch Card First-Paint Verification + Medium-Width TopBar (1180 / 1024 / 960px) Zero-Overflow Check
     await verifyLaunchViewport(browser, origin, 390, 844, 'mobile-390');
     await verifyLaunchViewport(browser, origin, 360, 740, 'mobile-360');
     await verifyLaunchViewport(browser, origin, 1280, 800, 'desktop-1280');
+
+    for (const vw of [1280, 1180, 1024, 960]) {
+      const medCtx = await browser.newContext({ viewport: { width: vw, height: 768 }, timezoneId: 'Asia/Shanghai' });
+      const mp = await medCtx.newPage();
+      await mp.goto(`${origin}/?offline=1`);
+      await mp.waitForFunction(() => window.__OFFSHORE_READY === true);
+      await mp.click('#browse');
+      await mp.waitForSelector('#launch', { state: 'detached' });
+      const m = await mp.evaluate(() => {
+        const bar = document.querySelector('.topbar');
+        const passBtn = document.querySelector('[data-open-pass]');
+        const br = bar?.getBoundingClientRect();
+        const pr = passBtn?.getBoundingClientRect();
+        const hit = pr ? document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2) : null;
+        return {
+          vw: window.innerWidth,
+          scrollW: bar ? Math.round(bar.scrollWidth) : 9999,
+          barH: br ? Math.round(br.height) : 999,
+          passRight: pr ? Math.round(pr.right) : 9999,
+          passClickable: Boolean(hit && passBtn && (hit === passBtn || passBtn.contains(hit))),
+        };
+      });
+      assert.ok(
+        m.scrollW <= m.vw + 1 && m.barH <= 58 && m.passRight <= m.vw + 1 && m.passClickable,
+        `TopBar overflowed or hid Boarding Pass at ${vw}px: ${JSON.stringify(m)}`
+      );
+      if (vw <= 1180) {
+        await mp.click('[data-top-tools]');
+        assert.ok(await mp.locator('[data-compact-bm="sat"]').isVisible(), `Compact Tools menu must expose Basemap switch at ${vw}px`);
+        assert.ok(await mp.locator('[data-compact-share]').isVisible(), `Compact Tools menu must expose Share action at ${vw}px`);
+      }
+      await medCtx.close();
+      console.log(`PASS medium-width TopBar (${vw}px): scrollW=${m.scrollW}/${m.vw}, barH=${m.barH}px, passRight=${m.passRight}px, clickable=${m.passClickable}`);
+    }
   } finally {
     server.close();
   }

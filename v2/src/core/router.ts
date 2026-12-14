@@ -2,6 +2,7 @@ import type { UnpackedGeo } from './types';
 import { WaterIndex, haversineKm } from './geo';
 
 const GRID_CELL = 0.003; // ~330 m spatial bucket for fast lookups on HD graph
+const JUNC_CELL = 0.0006; // ~65 m fine spatial bucket for road-junction linking
 const NAME_CELL = 0.004;
 const SNAP_CELL = 0.00012; // ~12 m node snap (preserves road centerlines accurately)
 const EDGE_STRIDE = 1048576;
@@ -32,12 +33,16 @@ export class RoadRouter {
   private gen = 0;
   private heapNode: Int32Array;
   private heapF: Float64Array;
+  private readonly water: WaterIndex;
   readonly landBridgeCount: number;
 
   constructor(geo: UnpackedGeo, waterIndex?: WaterIndex) {
     const water = waterIndex ?? new WaterIndex(geo);
+    this.water = water;
     const buckets = new Map<number, number>();
     const parent: number[] = [];
+    const nodePoly: number[] = [];
+    let polySeq = 0;
 
     const find = (x: number): number => {
       while (parent[x] !== x) {
@@ -53,7 +58,7 @@ export class RoadRouter {
       return true;
     };
 
-    const nodeAt = (lng: number, lat: number): number => {
+    const nodeAt = (lng: number, lat: number, pid: number): number => {
       const kx = Math.round(lng / SNAP_CELL);
       const ky = Math.round(lat / SNAP_CELL);
       const key = cellKey(kx, ky);
@@ -63,6 +68,7 @@ export class RoadRouter {
       this.nodes.push([lng, lat]);
       this.adj.push([]);
       parent.push(id);
+      nodePoly.push(pid);
       buckets.set(key, id);
       return id;
     };
@@ -71,10 +77,11 @@ export class RoadRouter {
       k === 'motorway' || k === 'trunk' ? 0.85 : k === 'primary' ? 0.95 : k === 'secondary' ? 1.05 : 1.15;
 
     const addPoly = (pts: [number, number][], k: string, nm: string) => {
+      const pid = polySeq++;
       const w = wtFor(k);
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i];
-        const u = nodeAt(a[0], a[1]), v = nodeAt(b[0], b[1]);
+        const u = nodeAt(a[0], a[1], pid), v = nodeAt(b[0], b[1], pid);
         if (u === v) continue;
         const eKey = u < v ? u * EDGE_STRIDE + v : v * EDGE_STRIDE + u;
         if (nm && nm !== '规划路') this.edgeNames.set(eKey, nm);
@@ -92,6 +99,7 @@ export class RoadRouter {
     const N = this.nodes.length;
     this.nodesLng = new Float64Array(N);
     this.nodesLat = new Float64Array(N);
+    const juncGrid = new Map<number, number[]>();
     for (let i = 0; i < N; i++) {
       this.nodesLng[i] = this.nodes[i][0];
       this.nodesLat[i] = this.nodes[i][1];
@@ -102,33 +110,103 @@ export class RoadRouter {
         this.grid.set(k, list);
       }
       list.push(i);
+      const jk = cellKey(Math.floor(this.nodes[i][0] / JUNC_CELL), Math.floor(this.nodes[i][1] / JUNC_CELL));
+      let jlist = juncGrid.get(jk);
+      if (!jlist) {
+        jlist = [];
+        juncGrid.set(jk, jlist);
+      }
+      jlist.push(i);
     }
 
-    // Only bridge genuinely tiny on-land dead-end snap gaps (<= 0.18 km) that NEVER cross sea/lagoons.
+    const hasShortLink = (a: number, b: number): boolean => {
+      const ea = this.adj[a];
+      for (let k = 0; k < ea.length; k++) {
+        const m = ea[k][0];
+        if (m === b) return true;
+        const em = this.adj[m];
+        for (let q = 0; q < em.length; q++) {
+          if (em[q][0] === b) return true;
+        }
+      }
+      return false;
+    };
+
+    // 1. Link simplified OSM road junctions / dual-carriageways within <= 55 m on dry land
+    //    (even when both roads belong to the same macro component via a 30 km coastal loop).
     let bridges = 0;
     for (let i = 0; i < N; i++) {
-      if (this.adj[i].length > 2) continue;
+      const ni = this.nodes[i];
+      const jx = Math.floor(ni[0] / JUNC_CELL);
+      const jy = Math.floor(ni[1] / JUNC_CELL);
+      let bestJ = -1;
+      let bestKm = 0.055;
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const list = juncGrid.get(cellKey(jx + dx, jy + dy));
+          if (!list) continue;
+          for (let m = 0; m < list.length; m++) {
+            const j = list[m];
+            if (j <= i || nodePoly[i] === nodePoly[j]) continue;
+            const nj = this.nodes[j];
+            if (Math.abs(ni[0] - nj[0]) > 0.00058 || Math.abs(ni[1] - nj[1]) > 0.00055) continue;
+            const km = haversineKm(ni[0], ni[1], nj[0], nj[1]);
+            if (km < bestKm && !hasShortLink(i, j)) {
+              bestKm = km;
+              bestJ = j;
+            }
+          }
+        }
+      }
+      if (bestJ >= 0 && !water.segmentCrossesWater(ni, this.nodes[bestJ])) {
+        this.adj[i].push([bestJ, bestKm * 1.15, bestKm, '']);
+        this.adj[bestJ].push([i, bestKm * 1.15, bestKm, '']);
+        union(i, bestJ);
+        bridges++;
+      }
+    }
+
+    // 2. Link genuine on-land dead-end snap gaps (<= 180 m) that NEVER cross sea/lagoons.
+    for (let i = 0; i < N; i++) {
+      const deg = this.adj[i].length;
+      if (deg > 2) continue;
       const ni = this.nodes[i];
       const gx = Math.floor(ni[0] / GRID_CELL);
       const gy = Math.floor(ni[1] / GRID_CELL);
+      let bestDead = -1;
+      let bestDeadKm = 0.18;
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {
           const list = this.grid.get(cellKey(gx + dx, gy + dy));
           if (!list) continue;
           for (let m = 0; m < list.length; m++) {
             const j = list[m];
-            if (j <= i || find(i) === find(j)) continue;
+            if (j === i) continue;
             const nj = this.nodes[j];
             if (Math.abs(ni[0] - nj[0]) > 0.0022 || Math.abs(ni[1] - nj[1]) > 0.0022) continue;
-            const km = haversineKm(ni[0], ni[1], nj[0], nj[1]);
-            if (km <= 0.18 && !water.segmentCrossesWater(ni, nj)) {
-              this.adj[i].push([j, km * 1.25, km, '']);
-              this.adj[j].push([i, km * 1.25, km, '']);
-              union(i, j);
-              bridges++;
+            if (j > i && find(i) !== find(j)) {
+              const km = haversineKm(ni[0], ni[1], nj[0], nj[1]);
+              if (km <= 0.18 && !water.segmentCrossesWater(ni, nj)) {
+                this.adj[i].push([j, km * 1.25, km, '']);
+                this.adj[j].push([i, km * 1.25, km, '']);
+                union(i, j);
+                bridges++;
+              }
+            } else if (deg === 1 && nodePoly[i] !== nodePoly[j]) {
+              const km = haversineKm(ni[0], ni[1], nj[0], nj[1]);
+              if (km < bestDeadKm && !hasShortLink(i, j)) {
+                bestDeadKm = km;
+                bestDead = j;
+              }
             }
           }
         }
+      }
+      if (bestDead >= 0 && !water.segmentCrossesWater(ni, this.nodes[bestDead])) {
+        this.adj[i].push([bestDead, bestDeadKm * 1.25, bestDeadKm, '']);
+        this.adj[bestDead].push([i, bestDeadKm * 1.25, bestDeadKm, '']);
+        union(i, bestDead);
+        bridges++;
       }
     }
     this.landBridgeCount = bridges;
@@ -166,11 +244,14 @@ export class RoadRouter {
   nearestNode(lng: number, lat: number, maxKm = 4.0): { id: number; km: number } {
     const gx = Math.floor(lng / GRID_CELL);
     const gy = Math.floor(lat / GRID_CELL);
-    let best = -1;
-    let bestKm = maxKm;
+    let bestDry = -1;
+    let bestDryKm = maxKm;
+    let bestAny = -1;
+    let bestAnyKm = maxKm;
+    const pt: [number, number] = [lng, lat];
     const maxR = Math.ceil(maxKm / 0.3) + 1;
     for (let r = 0; r <= maxR; r++) {
-      if (r > 1 && (r - 1) * 0.3 > bestKm) break;
+      if (r > 1 && (r - 1) * 0.3 > bestDryKm) break;
       for (let dx = -r; dx <= r; dx++) {
         for (let dy = -r; dy <= r; dy++) {
           if (r > 0 && Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
@@ -181,15 +262,23 @@ export class RoadRouter {
             const nLng = this.nodesLng[i], nLat = this.nodesLat[i];
             if (Math.abs(nLng - lng) > 0.045 || Math.abs(nLat - lat) > 0.045) continue;
             const km = haversineKm(lng, lat, nLng, nLat);
-            if (km < bestKm) {
-              bestKm = km;
-              best = i;
+            if (km < bestAnyKm) {
+              bestAnyKm = km;
+              bestAny = i;
+            }
+            if (km < bestDryKm && !this.water.segmentCrossesWater(pt, [nLng, nLat])) {
+              bestDryKm = km;
+              bestDry = i;
             }
           }
         }
       }
     }
-    return { id: best, km: bestKm };
+    // Prefer a same-shore dry snap when reasonably close; fall back to unconstrained nearest for waterfront/offshore points.
+    if (bestDry >= 0 && (bestAny < 0 || bestDryKm <= bestAnyKm + 0.8)) {
+      return { id: bestDry, km: bestDryKm };
+    }
+    return { id: bestAny, km: bestAnyKm };
   }
 
   matchRoadNames(coords: [number, number][]): string[] {
@@ -226,7 +315,8 @@ export class RoadRouter {
 
   routeBetween(aLngLat: [number, number], bLngLat: [number, number], mode: string): RouteQueryResult {
     const straightKm = haversineKm(aLngLat[0], aLngLat[1], bLngLat[0], bLngLat[1]);
-    if (mode === 'ferry' || mode === 'cable' || (mode === 'walk' && straightKm < 0.2)) {
+    const straightCrossesWater = this.water.segmentCrossesWater(aLngLat, bLngLat);
+    if (mode === 'ferry' || mode === 'cable' || (mode === 'walk' && straightKm < 0.2 && !straightCrossesWater)) {
       return { coords: [aLngLat, bLngLat], km: straightKm, routed: true, streets: [] };
     }
     const s = this.nearestNode(aLngLat[0], aLngLat[1]).id;
@@ -339,8 +429,13 @@ export class RoadRouter {
     for (let i = 1; i < coords.length; i++) {
       totalKm += haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
     }
-    if (totalKm > straightKm * 2.8 + 2.0) {
-      return { coords: [aLngLat, bLngLat], km: straightKm, routed: false, streets: [] };
+    // Never discard a valid OSM road path to draw a straight line across a lagoon/sea!
+    // Around Lingshui's horseshoe lagoons, real coastal road loops legitimately span 3x–4.5x straight-line distance.
+    if (!straightCrossesWater) {
+      const maxAllowedKm = mode === 'walk' ? straightKm * 3.0 + 0.8 : Math.max(straightKm * 4.5 + 3.0, 12.0);
+      if (totalKm > maxAllowedKm) {
+        return { coords: [aLngLat, bLngLat], km: straightKm, routed: false, streets: [] };
+      }
     }
     return { coords, km: totalKm, routed: true, streets: streets.length ? streets : this.matchRoadNames(coords) };
   }

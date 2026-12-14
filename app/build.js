@@ -290,6 +290,12 @@ const statsOut = {
 };
 fs.writeFileSync(path.join(APP, 'dist/build-stats.json'), JSON.stringify(statsOut, null, 2) + '\n');
 if (process.argv.includes('--sync-docs', 2)) {
+  const publishedSw = path.join(ROOT, 'docs/sw.js');
+  if (fs.existsSync(publishedSw) && !process.argv.includes('--force-legacy-docs', 2)) {
+    throw new Error(
+      'Refusing to overwrite v2 Pure PWA in docs/ with legacy app/ single-file build. Run "npm run --prefix v2 build && npm run --prefix v2 release:sync" instead (or pass --force-legacy-docs).'
+    );
+  }
   const published = path.join(ROOT, 'docs/index.html');
   fs.mkdirSync(path.dirname(published), { recursive: true });
   fs.copyFileSync(dest, published);

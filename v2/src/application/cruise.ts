@@ -1,7 +1,9 @@
-import { itemAt, legCoordAt, legDistanceKm, legProgress } from '../core/planner';
+import { itemAt, legBearingAt, legCoordAt, legDistanceKm, legProgress } from '../core/planner';
 import { clamp } from '../core/time';
+import type { Leg } from '../core/types';
 import {
   activeChain,
+  arrivalPopup,
   calendar,
   cruiseFollow,
   cruiseHudTime,
@@ -9,16 +11,23 @@ import {
   cruiseSpeed,
   currentTime,
   launched,
+  registerCruiseSeek,
   sheet,
   tab,
 } from './state';
 
 export interface CruiseFramePayload {
   t: number;
+  dt: number;
   coord: [number, number];
   zoom: number;
   follow: boolean;
   isLeg: boolean;
+  itemChanged: boolean;
+  mode: Leg['mode'] | 'stop';
+  bearing: number;
+  legProgress: number;
+  arrivedStopId?: string;
 }
 
 const DWELL_MS = 1800;
@@ -65,11 +74,13 @@ export class CruiseController {
     tab.value = 'stop';
     cruiseFollow.value = true;
     cruiseOn.value = true;
+    registerCruiseSeek((t, dwellMs) => this.seekTo(t, dwellMs));
     this.raf = requestAnimationFrame(this.tick);
   }
 
   stop(): void {
     if (!cruiseOn.value) return;
+    registerCruiseSeek(null);
     cruiseOn.value = false;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
@@ -82,11 +93,20 @@ export class CruiseController {
     else this.start();
   }
 
+  seekTo(t: number, dwellMs = 0): void {
+    const cal = calendar.value;
+    this.simT = clamp(t, cal.start, cal.end);
+    this.dwellUntil = dwellMs > 0 ? performance.now() + dwellMs : 0;
+    this.lastSignalAt = performance.now();
+    this.lastItemKey = '';
+  }
+
   jumpNext(): void {
     const edge = this.nextEdge(this.simT);
     if (edge == null) return;
     this.simT = edge;
     this.dwellUntil = performance.now() + 900;
+    this.lastItemKey = '';
     currentTime.value = edge;
     cruiseHudTime.value = edge;
   }
@@ -135,24 +155,43 @@ export class CruiseController {
 
     let coord: [number, number];
     let zoom = 12.6;
+    let mode: Leg['mode'] | 'stop' = 'stop';
+    let bearing = 0;
+    let lProg = 0;
+    let arrivedStopId: string | undefined;
+
     if (it.type === 'leg') {
       const km = legDistanceKm(it.x);
-      coord = legCoordAt(it.x, legProgress(it.x, this.simT));
-      zoom = clamp(13.6 - km * 0.08, 11.4, 14.0);
+      lProg = legProgress(it.x, this.simT);
+      coord = legCoordAt(it.x, lProg);
+      bearing = legBearingAt(it.x, lProg);
+      mode = it.x.mode;
+      zoom = clamp(13.6 - km * 0.08, 11.4, 14.2);
     } else if (it.type === 'night') {
       coord = [it.x.coord.wgs84.lng, it.x.coord.wgs84.lat];
       zoom = 11.6;
     } else {
       coord = [it.x.coord.wgs84.lng, it.x.coord.wgs84.lat];
-      zoom = it.x.kind === 'origin' || it.x.kind === 'end' ? 11.2 : 13.4;
+      // Steady target zoom throughout the stop stay (avoid mid-stop zoom snap-back / tile-boundary flicker)
+      zoom = it.x.kind === 'origin' || it.x.kind === 'end' ? 11.4 : 13.8;
+      if (crossedItem && it.x.kind === 'stop') {
+        arrivedStopId = it.x.id;
+        arrivalPopup.value = { stopId: it.x.id, seq: Date.now() };
+      }
     }
 
     this.onFrame({
       t: this.simT,
+      dt,
       coord,
-      zoom,
+      zoom: Math.round(zoom * 100) / 100,
       follow: cruiseFollow.value,
       isLeg: it.type === 'leg',
+      itemChanged: crossedItem,
+      mode,
+      bearing,
+      legProgress: lProg,
+      arrivedStopId,
     });
 
     if (this.simT >= cal.end) {

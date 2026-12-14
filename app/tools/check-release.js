@@ -1,8 +1,15 @@
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
+
+const root = path.resolve(__dirname, '../..');
+// When docs/ is published from v2 (Pure PWA with sw.js), delegate release verification to v2!
+if (fs.existsSync(path.join(root, 'docs/sw.js')) && fs.existsSync(path.join(root, 'v2/scripts/check-release.mjs'))) {
+  execFileSync(process.execPath, [path.join(root, 'v2/scripts/check-release.mjs')], { stdio: 'inherit' });
+  process.exit(0);
+}
 
 const maxBytes = 6 * 1024 * 1024;
-const root = path.resolve(__dirname, '../..');
 const built = fs.readFileSync(path.join(root, 'app/dist/index.html'));
 if (built.length === 0 || built.length >= maxBytes) {
   throw new Error(`app/dist/index.html must be nonempty and smaller than 6 MiB (found ${built.length} bytes)`);

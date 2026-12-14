@@ -6,10 +6,26 @@ import type { PackedGeo, Poi, RouteData, TripSettings } from '../types';
 import { WaterIndex, unpackGeo } from '../geo';
 import { RoadRouter } from '../router';
 import { computeBudget } from '../budget';
-import { FOOD_DAY_STOPS, LIGHTHOUSE_DAY_STOPS, OFFSHORE_ONLY, RoutePlanner, getDayLists } from '../planner';
+import { FOOD_DAY_STOPS, LIGHTHOUSE_DAY_STOPS, OFFSHORE_ONLY, RoutePlanner, getDayLists, legBearingAt, splitLegAt } from '../planner';
 import { beijingNowParts, buildTripCalendar, nextEdge, openAt } from '../time';
-import { parseUrlState } from '../serialization';
+import { FIXED_POI_CODES, SHARE_SCHEMA_VERSION, buildCanonicalShareUrl, encodePointId, parseUrlState, serializeUrlHash } from '../serialization';
 import { TIDE_DEC_2026, buildShareSummary, getFerryStatuses, getStampInfo, rulerEstimate } from '../studio';
+import { getDiurnalState } from '../diurnal';
+import { computeRouteDiff, formatBudgetDelta } from '../diff';
+import { encodeQrMatrix, getQrCapacityInfo, QrCapacityError, QR_MAX_BYTES } from '../qr';
+import { computeChainVerification } from '../verify';
+import { matchDualRoommates, parseNaturalLanguageIntent, planFromNaturalLanguage, simulateWhatIf } from '../smart';
+import {
+  applyCustomDays,
+  budget as stateBudget,
+  editableDays as stateEditableDays,
+  resolveScheduleConflict,
+  resolveSeaBranchPlan,
+  scheduleConflict,
+  selectPresetAction,
+  settings as stateSettings,
+  updateSettings,
+} from '../../application/state';
 
 const route = routeRaw as unknown as RouteData;
 const pois = poisRaw as unknown as Poi[];
@@ -229,5 +245,556 @@ describe('Offshore 48h v2 Core Domain', () => {
       url: 'https://example.test/#demo',
     });
     expect(sum).toContain('¥803–1705');
+  });
+
+  it('drives continuous diurnal lighting across dawn, noon, sunset, 18:08 rafts, night & starlight', () => {
+    const dawn = getDiurnalState(6 * 60);
+    expect(dawn.phase).toBe('dawn');
+    expect(dawn.dawnIntensity).toBeGreaterThan(0.5);
+
+    const noon = getDiurnalState(14 * 60);
+    expect(noon.phase).toBe('midday');
+    expect(noon.veilOpacity).toBe(0);
+    expect(noon.raftLights).toBe(0);
+
+    const sunset = getDiurnalState(17 * 60 + 30);
+    expect(sunset.phase).toBe('golden');
+    expect(sunset.goldenIntensity).toBeGreaterThan(0.5);
+
+    const rafts = getDiurnalState(18 * 60 + 8);
+    expect(rafts.phase).toBe('dusk');
+    expect(rafts.raftLights).toBeGreaterThan(0.3);
+
+    const night = getDiurnalState(22 * 60);
+    expect(night.phase).toBe('night');
+    expect(night.lighthouse).toBeGreaterThan(0.8);
+
+    const stars = getDiurnalState(2 * 60);
+    expect(stars.phase).toBe('midnight');
+    expect(stars.stars).toBeGreaterThan(0.9);
+  });
+
+  it('computes accurate before/after route diff & dynamic ferry alerts when removing Fenjiezhou Island', () => {
+    const beforeChain = planner.buildBaseChain('main', DEFAULT_SETTINGS);
+    const days = getDayLists(beforeChain);
+    const edited = planner.editStop(days, 'S06', 'del', DEFAULT_SETTINGS, 'zh');
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+
+    const diff = computeRouteDiff(beforeChain, edited.out);
+    expect(diff.beforeStopCount).toBe(12);
+    expect(diff.afterStopCount).toBe(11);
+    expect(diff.removedStops.map((s) => s.id)).toContain('S06');
+    expect(diff.deltaMin).toBeLessThan(0);
+    expect(diff.deltaMax).toBeLessThan(0);
+    expect(diff.ferryChanges.some((f) => f.id === 'S06' && f.before && !f.after)).toBe(true);
+    expect(diff.removedLegs.length).toBeGreaterThan(0);
+    expect(formatBudgetDelta(diff, 'zh')).toContain('下降');
+
+    const activeIds = new Set(edited.days.flat());
+    const ferries = getFerryStatuses(16 * 60, activeIds);
+    expect(ferries.find((f) => f.id === 'fjz')?.inRoute).toBe(false);
+  });
+
+  it('runs all 5 What-If scenarios, offline NL planner, and dual-roommate matcher cleanly', () => {
+    const baseChain = planner.buildBaseChain('main', DEFAULT_SETTINGS);
+    const baseDays = getDayLists(baseChain);
+
+    for (const id of ['oversleep', 'rainy', 'budget600', 'seasick', 'extra_sunset'] as const) {
+      const prop = simulateWhatIf(id, planner, baseChain, baseDays, DEFAULT_SETTINGS, 'zh');
+      expect(prop).not.toBeNull();
+      if (!prop) continue;
+      expect(prop.nextChain.length).toBeGreaterThan(0);
+      if (id === 'rainy' || id === 'seasick') {
+        expect(prop.diff.afterWaterLegs).toBe(0);
+      }
+    }
+
+    const nlPrompt = '我们三个人，人均预算八百以内，不想太赶，想吃海鲜、看日落，最好不用坐船。';
+    const intent = parseNaturalLanguageIntent(nlPrompt);
+    expect(intent.party).toBe(3);
+    expect(intent.maxBudget).toBe(800);
+    expect(intent.pace).toBe('relaxed');
+    expect(intent.noBoat).toBe(true);
+    expect(intent.interests).toContain('seafood');
+    expect(intent.interests).toContain('sunset');
+
+    const nlRes = planFromNaturalLanguage(nlPrompt, planner, baseChain, DEFAULT_SETTINGS, 'zh');
+    expect(nlRes).not.toBeNull();
+    expect(nlRes?.nextSettings.party).toBe(3);
+    expect(nlRes?.diff.afterWaterLegs).toBe(0);
+
+    const dual = matchDualRoommates({
+      myPrefs: ['food', 'sunset'],
+      roommatePrefs: ['culture', 'island'],
+      myBudget: 800,
+      roommateBudget: 1000,
+      planner,
+      currentChain: baseChain,
+      currentSettings: DEFAULT_SETTINGS,
+      lang: 'zh',
+    });
+    expect(dual).not.toBeNull();
+    expect(dual?.sharedBudget).toBe(800);
+    expect(dual?.reasons.length).toBeGreaterThan(0);
+  });
+
+  it('generates valid per-route QR matrices, canonical public share URLs, and leg splits/bearings', () => {
+    const shareUrl = buildCanonicalShareUrl('#preset=custom&pax=3&route=S14,S02,S03~S05,S08~S10,S12', 'http://127.0.0.1:4173/');
+    expect(shareUrl.startsWith('https://yeduwuren0.github.io/offshore48/#')).toBe(true);
+    expect(shareUrl).not.toContain('127.0.0.1');
+
+    const qr = encodeQrMatrix(shareUrl);
+    expect(qr.size).toBeGreaterThanOrEqual(21);
+    expect(qr.modules.length).toBe(qr.size * qr.size);
+    // Verify top-left 7x7 finder pattern outer ring & center 3x3 block
+    expect(qr.modules[0]).toBe(1);
+    expect(qr.modules[3 * qr.size + 3]).toBe(1);
+    expect(qr.modules[1 * qr.size + 1]).toBe(0);
+    let dark = 0;
+    for (let i = 0; i < qr.modules.length; i++) dark += qr.modules[i];
+    const ratio = dark / qr.modules.length;
+    expect(ratio).toBeGreaterThan(0.3);
+    expect(ratio).toBeLessThan(0.7);
+
+    const baseChain = planner.buildBaseChain('main', DEFAULT_SETTINGS);
+    const firstLeg = baseChain.find((c) => c.type === 'leg')!;
+    if (firstLeg.type === 'leg') {
+      const sp = splitLegAt(firstLeg.x, 0.5);
+      expect(sp.passed.length).toBeGreaterThanOrEqual(2);
+      expect(sp.remaining.length).toBeGreaterThanOrEqual(2);
+      const brg = legBearingAt(firstLeg.x, 0.5);
+      expect(Number.isFinite(brg)).toBe(true);
+    }
+  });
+
+  it('dynamically syncs ferry cutoffs, verification checklist, and 3-way fish-raft budgets across routes', () => {
+    // 1. Classic route (¥803–1,705): 31/60 fields, 29 open, 15 checklist items, no false Daidai ferry
+    const classic = planner.presetPlan('classic', DEFAULT_SETTINGS, 'main');
+    expect(classic.ok).toBe(true);
+    if (!classic.ok) return;
+    const classicVer = computeChainVerification(classic.out, route);
+    expect(classicVer.firm).toBe(31);
+    expect(classicVer.open).toBe(29);
+    expect(classicVer.total).toBe(60);
+    expect(classicVer.checklist).toHaveLength(15);
+    const classicFerries = getFerryStatuses(16 * 60, new Set(classic.days.flat()));
+    expect(classicFerries.find((f) => f.id === 'fjz')?.inRoute).toBe(true);
+    expect(classicFerries.find((f) => f.id === 'monkey')?.inRoute).toBe(true);
+    expect(classicFerries.find((f) => f.id === 'rafts')?.inRoute).toBe(true);
+    expect(classicFerries.find((f) => f.id === 'daidai')?.inRoute).toBe(false);
+
+    // 2. Tonight-on-shore branch (¥753–1,451): keeps Fenjiezhou (S06) & Monkey Island (S11), drops Tanka Rafts (S08)
+    const tonightShore = planner.presetPlan('classic', DEFAULT_SETTINGS, 'alt');
+    expect(tonightShore.ok).toBe(true);
+    if (!tonightShore.ok) return;
+    const tonightBud = computeBudget(tonightShore.out);
+    expect(tonightBud.lean.total).toBe(753);
+    expect(tonightBud.comfort.total).toBe(1451);
+    const tonightIds = new Set(tonightShore.days.flat());
+    expect(tonightIds.has('S06')).toBe(true);
+    expect(tonightIds.has('S08')).toBe(false);
+    expect(tonightIds.has('S08a')).toBe(true);
+    expect(tonightIds.has('S08b')).toBe(true);
+    const tonightVer = computeChainVerification(tonightShore.out, route);
+    expect(tonightVer.checklist.some((c) => c.id === 'C02')).toBe(false);
+    expect(tonightVer.checklist.some((c) => c.id === 'C01')).toBe(true);
+
+    // 3. Shore Food (windy, ¥449–1,051) & Lighthouse (¥470–900): ZERO active offshore ferries & synced checklist
+    const windy = planner.presetPlan('windy', DEFAULT_SETTINGS);
+    const lighthouse = planner.presetPlan('lighthouse', DEFAULT_SETTINGS);
+    expect(windy.ok && lighthouse.ok).toBe(true);
+    if (!windy.ok || !lighthouse.ok) return;
+    expect(computeBudget(windy.out).lean.total).toBe(449);
+    expect(computeBudget(windy.out).comfort.total).toBe(1051);
+    expect(computeBudget(lighthouse.out).lean.total).toBe(470);
+    expect(computeBudget(lighthouse.out).comfort.total).toBe(900);
+    for (const p of [windy, lighthouse]) {
+      const ferries = getFerryStatuses(16 * 60, new Set(p.days.flat()));
+      expect(ferries.filter((f) => f.inRoute)).toHaveLength(0);
+      const ver = computeChainVerification(p.out, route);
+      expect(ver.checklist.some((c) => c.id === 'C01' || c.id === 'C02' || c.id === 'C09')).toBe(false);
+      expect(ver.total).not.toBe(classicVer.total);
+    }
+
+    // 4. URL serialization round-trip for tonight-shore (#b=alt), offline=1, present=1
+    const parsed = parseUrlState('?offline=1&present=1', '#b=alt', planner);
+    expect(parsed.offline).toBe(true);
+    expect(parsed.present).toBe(true);
+    expect(parsed.branch).toBe('alt');
+    const hashWithOffline = serializeUrlHash({
+      lang: 'bi',
+      basemap: 'chart',
+      preset: 'classic',
+      branch: 'alt',
+      days: classic.days,
+      depDate: DEFAULT_SETTINGS.depDate,
+      depTime: DEFAULT_SETTINGS.depTime,
+      defaultDepDate: DEFAULT_SETTINGS.depDate,
+      defaultDepTime: DEFAULT_SETTINGS.depTime,
+      transport: 'taxi',
+      party: 2,
+      tier: 'lean',
+      tab: 'log',
+      sheet: null,
+      offline: true,
+    });
+    expect(hashWithOffline).toContain('b=alt');
+    expect(hashWithOffline).toContain('offline=1');
+
+    // 5. Day-aware ferry cutoffs: FRI 19:00 must NOT falsely mark SAT Fenjiezhou or SUN Monkey Island as passed!
+    const dayMap = new Map<string, number>([
+      ['S06', 1],
+      ['S08', 1],
+      ['S11', 2],
+    ]);
+    const friEvening = getFerryStatuses(19 * 60, new Set(classic.days.flat()), dayMap);
+    expect(friEvening.find((f) => f.id === 'fjz')?.passed).toBe(false);
+    expect(friEvening.find((f) => f.id === 'monkey')?.passed).toBe(false);
+    const satEvening = getFerryStatuses(1440 + 18 * 60 + 10, new Set(classic.days.flat()), dayMap);
+    expect(satEvening.find((f) => f.id === 'fjz')?.passed).toBe(true);
+    expect(satEvening.find((f) => f.id === 'monkey')?.passed).toBe(false);
+  });
+
+  it('routes every road/bus/ebike leg across all presets along OSM roads without cutting across lagoons', () => {
+    const presets: Array<['classic' | 'lighthouse' | 'windy', 'main' | 'alt']> = [
+      ['classic', 'main'],
+      ['classic', 'alt'],
+      ['lighthouse', 'main'],
+      ['windy', 'main'],
+    ];
+    for (const [preset, branch] of presets) {
+      for (const transport of ['taxi', 'car', 'bus', 'ebike'] as const) {
+        const p = planner.presetPlan(preset, { ...DEFAULT_SETTINGS, transport }, branch);
+        expect(p.ok).toBe(true);
+        if (!p.ok) continue;
+        for (const it of p.out) {
+          if (it.type !== 'leg') continue;
+          const l = it.x;
+          if (l.mode === 'ferry' || l.mode === 'cable' || l.mode === 'walk') continue;
+          // Every vehicular leg must be routed along OSM roads (never a 2-point straight-line lagoon shortcut)
+          expect(l.routed).not.toBe(false);
+          expect(l.coords.length).toBeGreaterThanOrEqual(3);
+          for (let i = 1; i < l.coords.length; i++) {
+            const segKm = Math.hypot(
+              (l.coords[i][0] - l.coords[i - 1][0]) * 105,
+              (l.coords[i][1] - l.coords[i - 1][1]) * 111
+            );
+            // No long (>2 km) segment may cut straight across lagoon/sea water
+            if (segKm > 2.0) {
+              expect(waterIndex.segmentCrossesWater(l.coords[i - 1], l.coords[i])).toBe(false);
+            }
+          }
+        }
+      }
+    }
+    // Specifically verify Classic + Bus routes S14 -> S02 around Li'an Lagoon (not a 5.3 km straight line across water)
+    const busClassic = planner.presetPlan('classic', { ...DEFAULT_SETTINGS, transport: 'bus' }, 'main');
+    expect(busClassic.ok).toBe(true);
+    if (busClassic.ok) {
+      const s14ToS02 = busClassic.out.find((c) => c.type === 'leg' && c.x.from === 'S14' && c.x.to === 'S02');
+      expect(s14ToS02?.type).toBe('leg');
+      if (s14ToS02?.type === 'leg') {
+        expect(s14ToS02.x.routed).toBe(true);
+        expect(s14ToS02.x.coords.length).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it('recalculates full arrival timeline when overriding a single leg to bus (14:00 -> 14:50)', () => {
+    const p = planner.presetPlan(
+      'classic',
+      { ...DEFAULT_SETTINGS, legTransports: { 'S00->S14': 'bus' } },
+      'main'
+    );
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    assertPlanInvariants(p, { ...DEFAULT_SETTINGS, legTransports: { 'S00->S14': 'bus' } });
+    const firstLeg = p.out.find((c) => c.type === 'leg' && c.x.from === 'S00' && c.x.to === 'S14');
+    const s14 = p.out.find((c) => c.type === 'stop' && c.x.id === 'S14');
+    expect(firstLeg?.type).toBe('leg');
+    expect(s14?.type).toBe('stop');
+    if (firstLeg?.type === 'leg' && s14?.type === 'stop') {
+      expect(firstLeg.x.mode).toBe('bus');
+      expect(firstLeg.x.planned_min).toBe(50);
+      expect(firstLeg.x.depart).toBe(840);
+      expect(firstLeg.x.arrive).toBe(890);
+      expect(s14.x.arrive).toBe(890); // 14:50, NOT stale 14:20 (860)!
+    }
+  });
+
+  it('compresses complex Lighthouse custom route + all per-leg overrides under QR limit and round-trips exact budget', () => {
+    // Repro P0 #2: Lighthouse preset -> delete first stop (S14) -> override every road leg transport
+    const customDays: [string[], string[], string[]] = [
+      LIGHTHOUSE_DAY_STOPS[0].filter((id) => id !== 'S14'),
+      LIGHTHOUSE_DAY_STOPS[1].slice(),
+      LIGHTHOUSE_DAY_STOPS[2].slice(),
+    ];
+    const basePlan = planner.planRoute(customDays, DEFAULT_SETTINGS, 'zh');
+    expect(basePlan.ok).toBe(true);
+    if (!basePlan.ok) return;
+
+    const modes = ['bus', 'car', 'ebike'] as const;
+    const legTransports: Record<string, (typeof modes)[number]> = {};
+    const activeLegKeys = new Set<string>();
+    let idx = 0;
+    for (const item of basePlan.out) {
+      if (item.type !== 'leg') continue;
+      const key = `${item.x.from}->${item.x.to}`;
+      activeLegKeys.add(key);
+      if (item.x.mode !== 'ferry' && item.x.mode !== 'cable' && item.x.mode !== 'walk') {
+        const candMode = modes[idx++ % modes.length];
+        const trialSettings: TripSettings = { ...DEFAULT_SETTINGS, legTransports: { ...legTransports, [key]: candMode } };
+        if (planner.planRoute(customDays, trialSettings, 'zh').ok) {
+          legTransports[key] = candMode;
+        }
+      }
+    }
+    expect(Object.keys(legTransports).length).toBeGreaterThanOrEqual(8);
+
+    const fullSettings: TripSettings = { ...DEFAULT_SETTINGS, legTransports };
+    const origPlan = planner.planRoute(customDays, fullSettings, 'zh');
+    expect(origPlan.ok).toBe(true);
+    if (!origPlan.ok) return;
+    const origBudget = computeBudget(origPlan.out);
+
+    const hash = serializeUrlHash({
+      lang: 'bi',
+      basemap: 'chart',
+      preset: 'custom',
+      branch: origPlan.branch,
+      days: customDays,
+      depDate: DEFAULT_SETTINGS.depDate,
+      depTime: DEFAULT_SETTINGS.depTime,
+      defaultDepDate: DEFAULT_SETTINGS.depDate,
+      defaultDepTime: DEFAULT_SETTINGS.depTime,
+      transport: DEFAULT_SETTINGS.transport,
+      legTransports,
+      activeLegKeys,
+      planner,
+      party: DEFAULT_SETTINGS.party,
+      tier: 'lean',
+      tab: 'log',
+      sheet: null,
+    });
+    const shareUrl = buildCanonicalShareUrl(hash, 'http://127.0.0.1:4173/');
+    // Compact URL must stay well below QR v16 586-byte ceiling (previously bloated to 676 B!)
+    expect(shareUrl.length).toBeLessThan(350);
+    expect(getQrCapacityInfo(shareUrl).ok).toBe(true);
+    expect(() => encodeQrMatrix(shareUrl)).not.toThrow();
+
+    // Round-trip parse & verify exact budget and all per-leg overrides match
+    const parsed = parseUrlState('', new URL(shareUrl).hash, planner);
+    expect(parsed.preset).toBe('custom');
+    expect(parsed.customDays).toEqual(customDays);
+    expect(parsed.legTransports).toEqual(legTransports);
+
+    const restoredPlan = planner.planRoute(parsed.customDays!, { ...DEFAULT_SETTINGS, legTransports: parsed.legTransports }, 'zh');
+    expect(restoredPlan.ok).toBe(true);
+    if (!restoredPlan.ok) return;
+    const restoredBudget = computeBudget(restoredPlan.out);
+    expect(restoredBudget.lean.total).toBe(origBudget.lean.total);
+    expect(restoredBudget.comfort.total).toBe(origBudget.comfort.total);
+
+    // Backwards compatibility: legacy >320-char lt param must NOT be silently dropped
+    const legacyLt = Object.entries(legTransports)
+      .map(([k, v]) => `${k}:${v}`)
+      .join(',');
+    expect(legacyLt.length).toBeGreaterThan(200);
+    const parsedLegacy = parseUrlState('', `#lt=${encodeURIComponent(legacyLt)}`, planner);
+    expect(parsedLegacy.legTransports).toEqual(legTransports);
+
+    // Oversized URL must throw QrCapacityError instead of silently truncating
+    const tooLong = `${shareUrl}&pad=${'x'.repeat(QR_MAX_BYTES)}`;
+    expect(getQrCapacityInfo(tooLong).ok).toBe(false);
+    expect(() => encodeQrMatrix(tooLong)).toThrow(QrCapacityError);
+  });
+
+  it('preserves manually added Xincun Night Market (S08b) when clicking Keep Current Plan & toggling sea branch', () => {
+    // Repro P0 #3: Classic route + manually add S08b on Day 2 -> ¥833–1,785
+    const classicDays = getDayLists(planner.buildBaseChain('main', DEFAULT_SETTINGS));
+    const inserted = planner.insertStop(classicDays, 'S08b', DEFAULT_SETTINGS, { day: 1, lang: 'zh' });
+    expect(inserted.ok).toBe(true);
+    if (!inserted.ok) return;
+    const withNightMarketBudget = computeBudget(inserted.out);
+    expect(withNightMarketBudget.lean.total).toBe(833);
+    expect(withNightMarketBudget.comfort.total).toBe(1785);
+
+    // Clicking "Keep Current Plan" (main) with empty autoAddedIds MUST preserve manual S08b!
+    const keepMain = resolveSeaBranchPlan('main', inserted.days, 'custom', DEFAULT_SETTINGS, 'zh', new Set());
+    expect(keepMain).not.toBeNull();
+    expect(keepMain!.days[1]).toContain('S08');
+    expect(keepMain!.days[1]).toContain('S08b');
+    expect(computeBudget(keepMain!.out).lean.total).toBe(833);
+    expect(computeBudget(keepMain!.out).comfort.total).toBe(1785);
+
+    // Switching to "Ashore Tonight" auto-adds ONLY S08a (not S08b, which was already user-added)
+    const toShore = resolveSeaBranchPlan('tonight_shore', inserted.days, 'custom', DEFAULT_SETTINGS, 'zh', new Set());
+    expect(toShore).not.toBeNull();
+    expect(toShore!.days[1]).toContain('S08a');
+    expect(toShore!.days[1]).toContain('S08b');
+    expect(toShore!.days[1]).not.toContain('S08');
+    expect(toShore!.nextAutoAdded.has('S08a')).toBe(true);
+    expect(toShore!.nextAutoAdded.has('S08b')).toBe(false);
+
+    // Switching back to "Keep Current Plan" removes ONLY auto-added S08a, restores S08, and STILL keeps manual S08b!
+    const backToMain = resolveSeaBranchPlan('main', toShore!.days, 'custom', DEFAULT_SETTINGS, 'zh', toShore!.nextAutoAdded);
+    expect(backToMain).not.toBeNull();
+    expect(backToMain!.days[1]).toContain('S08');
+    expect(backToMain!.days[1]).toContain('S08b');
+    expect(backToMain!.days[1]).not.toContain('S08a');
+    expect(computeBudget(backToMain!.out).lean.total).toBe(833);
+    expect(computeBudget(backToMain!.out).comfort.total).toBe(1785);
+
+    // Share URL round-trip for custom Tonight Ashore MUST serialize b=alt & sa=S08a so fresh tabs can switch back to rafts!
+    const shoreHash = serializeUrlHash({
+      lang: 'bi',
+      basemap: 'chart',
+      preset: 'custom',
+      branch: toShore!.nextBranch,
+      days: toShore!.days,
+      seaAutoAdded: toShore!.nextAutoAdded,
+      depDate: DEFAULT_SETTINGS.depDate,
+      depTime: DEFAULT_SETTINGS.depTime,
+      defaultDepDate: DEFAULT_SETTINGS.depDate,
+      defaultDepTime: DEFAULT_SETTINGS.depTime,
+      transport: DEFAULT_SETTINGS.transport,
+      planner,
+      party: DEFAULT_SETTINGS.party,
+      tier: 'lean',
+      tab: 'log',
+      sheet: null,
+    });
+    expect(shoreHash).toContain('b=alt');
+    expect(shoreHash).toContain('sa=S08a');
+    expect(shoreHash).toContain(`v=${SHARE_SCHEMA_VERSION}`);
+    const parsedShore = parseUrlState('', shoreHash, planner);
+    expect(parsedShore.branch).toBe('alt');
+    expect(parsedShore.seaAutoAdded).toEqual(['S08a']);
+    const restoredMain = resolveSeaBranchPlan(
+      'main',
+      parsedShore.customDays!,
+      'custom',
+      DEFAULT_SETTINGS,
+      'zh',
+      new Set(parsedShore.seaAutoAdded)
+    );
+    expect(restoredMain).not.toBeNull();
+    expect(restoredMain!.days[1]).toContain('S08');
+    expect(restoredMain!.days[1]).toContain('S08b');
+    expect(computeBudget(restoredMain!.out).lean.total).toBe(833);
+    expect(computeBudget(restoredMain!.out).comfort.total).toBe(1785);
+  });
+
+  it('keeps both manual shore stops when a v2 share omits the empty auto-added list', () => {
+    const hash = '#preset=custom&route=S14.S01.S02.S03_S05.S06.S07.S08a.S08b.S09_S10.S11.S12&b=alt&v=2';
+    const parsed = parseUrlState('', hash, planner);
+    expect(parsed.seaAutoAdded).toEqual([]);
+    const kept = resolveSeaBranchPlan('main', parsed.customDays!, 'custom', DEFAULT_SETTINGS, 'zh', new Set(parsed.seaAutoAdded));
+    expect(kept?.days).toEqual(parsed.customDays);
+    const budget = computeBudget(kept!.out);
+    expect([budget.lean.total, budget.comfort.total]).toEqual([753, 1451]);
+  });
+
+  it('infers shore stops only for legacy links without an explicit list or a raft stop', () => {
+    const hash = '#preset=custom&route=S14.S01.S02.S03_S05.S06.S07.S08a.S08b.S09_S10.S11.S12&b=alt';
+    for (const version of ['', '&v=1']) {
+      const parsed = parseUrlState('', hash + version, planner);
+      expect(parsed.seaAutoAdded).toEqual(['S08a', 'S08b']);
+      const main = resolveSeaBranchPlan('main', parsed.customDays!, 'custom', DEFAULT_SETTINGS, 'zh', new Set(parsed.seaAutoAdded));
+      expect(main?.days[1]).toEqual(['S05', 'S06', 'S07', 'S08', 'S09']);
+    }
+    expect(parseUrlState('', hash + '&sa=S08a', planner).seaAutoAdded).toEqual(['S08a']);
+    expect(parseUrlState('', hash.replace('S08a', 'S08'), planner).seaAutoAdded).toEqual([]);
+  });
+
+  it('resolves consecutive schedule conflicts progressively without looping (delete S06 + 20:00 dep)', () => {
+    selectPresetAction('classic');
+    const noFjz = stateEditableDays.value.map((d) => d.filter((id) => id !== 'S06')) as [string[], string[], string[]];
+    expect(applyCustomDays(noFjz)).toBe(true);
+    expect(updateSettings({ depTime: '20:00' })).toBe(false);
+    expect(scheduleConflict.value).not.toBeNull();
+
+    const seenStops = new Set<string>();
+    let steps = 0;
+    while (scheduleConflict.value && steps < 8) {
+      const stopId = scheduleConflict.value.conflictStopId;
+      expect(seenStops.has(stopId)).toBe(false); // NEVER loop back to an already-removed stop!
+      seenStops.add(stopId);
+      resolveScheduleConflict('remove');
+      steps++;
+    }
+    expect(scheduleConflict.value).toBeNull();
+    expect(steps).toBeGreaterThanOrEqual(2);
+    expect(stateSettings.value.depTime).toBe('20:00');
+    expect(stateEditableDays.value.flat()).not.toContain('S06');
+    expect(stateBudget.value.lean.total).toBeGreaterThan(0);
+
+    // Clean up module state for subsequent tests
+    selectPresetAction('classic');
+    updateSettings({ depTime: '14:00', depDate: DEFAULT_SETTINGS.depDate, transport: 'taxi', party: 2, legTransports: undefined });
+  });
+
+  it('keeps frozen POI short codes stable even when new alphabetically-earlier POIs are added', () => {
+    // 1. All current POIs in pois.json must be frozen with unique codes
+    const codes = new Set<string>();
+    for (const p of pois) {
+      const fullId = `P_${p.id}`;
+      const code = FIXED_POI_CODES[fullId];
+      expect(code, `Missing frozen code for ${fullId}`).toBeTruthy();
+      expect(codes.has(code), `Duplicate frozen code ${code}`).toBe(false);
+      codes.add(code);
+    }
+    expect(encodePointId('P_qingshui-lighthouse')).toBe('pw');
+    expect(encodePointId('P_qingshui-bay')).toBe('pv');
+
+    // 2. Simulate adding a future POI whose slug sorts BEFORE all existing POIs
+    const futurePoi: Poi = {
+      ...pois[0],
+      id: '000-aaa-future-spot',
+      name_zh: '未来新增景点',
+      name_en: 'Future Coastal Spot',
+    };
+    const expandedPlanner = new RoutePlanner(route, [futurePoi, ...pois], router);
+    expect(encodePointId('P_qingshui-lighthouse', expandedPlanner)).toBe('pw');
+    expect(encodePointId('P_qingshui-bay', expandedPlanner)).toBe('pv');
+
+    // Previously printed v2 QR URL must still decode to the EXACT SAME stops
+    const printedHash = '#v=2&preset=custom&route=p13.S03_S05.pv.pw_S10.S12';
+    const parsed = parseUrlState('', printedHash, expandedPlanner);
+    expect(parsed.schemaVersion).toBe(2);
+    expect(parsed.customDays).toEqual([
+      ['P_xiangshui-bay', 'S03'],
+      ['S05', 'P_qingshui-bay', 'P_qingshui-lighthouse'],
+      ['S10', 'S12'],
+    ]);
+
+    // A route using the brand-new unmapped POI falls back to full ID without shifting any frozen codes
+    const futureDays: [string[], string[], string[]] = [
+      ['S14', 'P_000-aaa-future-spot', 'S03'],
+      ['S05', 'P_qingshui-lighthouse', 'S08a', 'S08b'],
+      ['S10', 'S12'],
+    ];
+    const futureHash = serializeUrlHash({
+      lang: 'bi',
+      basemap: 'chart',
+      preset: 'custom',
+      branch: 'alt',
+      days: futureDays,
+      depDate: DEFAULT_SETTINGS.depDate,
+      depTime: DEFAULT_SETTINGS.depTime,
+      defaultDepDate: DEFAULT_SETTINGS.depDate,
+      defaultDepTime: DEFAULT_SETTINGS.depTime,
+      transport: 'taxi',
+      planner: expandedPlanner,
+      party: 2,
+      tier: 'lean',
+      tab: 'log',
+      sheet: null,
+    });
+    const parsedFuture = parseUrlState('', futureHash, expandedPlanner);
+    expect(parsedFuture.schemaVersion).toBe(SHARE_SCHEMA_VERSION);
+    expect(parsedFuture.seaAutoAdded).toEqual([]);
+    expect(parsedFuture.customDays).toEqual(futureDays);
   });
 });

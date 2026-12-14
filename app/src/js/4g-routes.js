@@ -80,7 +80,7 @@ function ensurePoiStop(p, noStr, preview = false) {
 const COAST_MORNING = ['S10', 'P_xincun-mangrove-wetland-park'];
 const LIGHTHOUSE_DAY_STOPS = [
   ['S14', 'P_xiangshui-bay', 'S03'],
-  ['S05', 'P_longtouling', 'P_qingshui-bay', 'P_jianjian-cafe', 'P_qingshui-lighthouse', 'P_yingzhou-night-market'],
+  ['S05', 'P_qingshui-bay', 'P_longtouling', 'P_jianjian-cafe', 'P_qingshui-lighthouse', 'P_yingzhou-night-market'],
   [...COAST_MORNING,'P_gangmenling-park','S12'],
 ];
 const FOOD_DAY_STOPS = [

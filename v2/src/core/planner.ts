@@ -10,11 +10,13 @@ import type {
   PresetName,
   RouteData,
   Stop,
+  TransportMode,
   TripSettings,
 } from './types';
 import { buildTripCalendar, clamp, dayOf, hhmm, hm, pad, type TripCalendar } from './time';
 import { haversineKm, polylineKm, wgsToGcj } from './geo';
 import { applyLegTransport, scaleNightForParty } from './budget';
+import { isNonZhLang } from '../i18n/multilingual';
 import type { RoadRouter } from './router';
 
 export const OFFSHORE_ONLY = new Set([
@@ -26,7 +28,7 @@ export const OFFSHORE_ONLY = new Set([
 
 export const LIGHTHOUSE_DAY_STOPS: [string[], string[], string[]] = [
   ['S14', 'P_xiangshui-bay', 'S03'],
-  ['S05', 'P_longtouling', 'P_qingshui-bay', 'P_jianjian-cafe', 'P_qingshui-lighthouse', 'P_yingzhou-night-market'],
+  ['S05', 'P_qingshui-bay', 'P_longtouling', 'P_jianjian-cafe', 'P_qingshui-lighthouse', 'P_yingzhou-night-market'],
   ['S10', 'P_xincun-mangrove-wetland-park', 'P_gangmenling-park', 'S12'],
 ];
 
@@ -189,6 +191,54 @@ export function legCoordAt(l: Leg, p: number): [number, number] {
   return pts[pts.length - 1];
 }
 
+/** Compass bearing in degrees [0, 360) along the leg at progress p in [0, 1]. */
+export function legBearingAt(l: Leg, p: number): number {
+  const pts = l.coords;
+  if (pts.length < 2) return 0;
+  const p1 = clamp(p, 0, 0.985);
+  const p2 = clamp(p1 + 0.015, 0.015, 1);
+  const a = legCoordAt(l, p1);
+  const b = legCoordAt(l, p2);
+  const dx = (b[0] - a[0]) * Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
+  const dy = b[1] - a[1];
+  if (Math.abs(dx) < 1e-8 && Math.abs(dy) < 1e-8) return 0;
+  return (Math.atan2(dx, dy) * 180) / Math.PI;
+}
+
+/** Split a leg polyline at progress p in [0,1] into travelled (solid) & remaining (dashed) segments. */
+export function splitLegAt(l: Leg, p: number): { passed: [number, number][]; remaining: [number, number][] } {
+  const pts = l.coords;
+  if (pts.length < 2) return { passed: [], remaining: [] };
+  const clamped = clamp(p, 0, 1);
+  if (clamped <= 0.001) return { passed: [], remaining: pts };
+  if (clamped >= 0.999) return { passed: pts, remaining: [] };
+  const segs: number[] = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = haversineKm(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+    segs.push(d);
+    total += d;
+  }
+  if (total < 1e-6) return { passed: pts, remaining: [] };
+  let target = clamped * total;
+  const passed: [number, number][] = [pts[0]];
+  for (let i = 0; i < segs.length; i++) {
+    if (target <= segs[i] || i === segs.length - 1) {
+      const u = segs[i] > 1e-6 ? target / segs[i] : 0;
+      const mid: [number, number] = [
+        pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u,
+        pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u,
+      ];
+      passed.push(mid);
+      const remaining: [number, number][] = [mid, ...pts.slice(i + 1)];
+      return { passed, remaining };
+    }
+    target -= segs[i];
+    passed.push(pts[i + 1]);
+  }
+  return { passed: pts, remaining: [] };
+}
+
 export class RoutePlanner {
   readonly route: RouteData;
   readonly pois: Poi[];
@@ -227,6 +277,8 @@ export class RoutePlanner {
       if (!a || !b) return l;
       const r = this.router.routeBetween(this.coordOf(a), this.coordOf(b), l.mode);
       if (r.routed && r.coords.length >= 3) {
+        // Keep short verified campus/town footpaths when the road graph would force a vehicular detour
+        if (l.mode === 'walk' && r.km > polylineKm(l.coords) * 1.8 + 0.5) return l;
         return {
           ...l,
           coords: r.coords,
@@ -261,10 +313,15 @@ export class RoutePlanner {
     return [x.coord.wgs84.lng, x.coord.wgs84.lat];
   }
 
+  private legTransportFor(aId: string, bId: string, settings: TripSettings): TransportMode {
+    return settings.legTransports?.[`${aId}->${bId}`] ?? settings.transport;
+  }
+
   private makeLeg(a: Stop | Night, b: Stop | Night, dep: number, num: number, settings: TripSettings): Leg {
     const aId = 'link' in a && a.link ? a.link : a.id;
     const bId = 'link' in b && b.link ? b.link : b.id;
-    const cacheKey = `${aId}/${bId}/${settings.transport}/${settings.party}`;
+    const effTransport = this.legTransportFor(aId, bId, settings);
+    const cacheKey = `${aId}/${bId}/${effTransport}/${settings.party}`;
     let cached = this.legCache.get(cacheKey);
     if (cached) {
       this.legCache.delete(cacheKey);
@@ -274,7 +331,7 @@ export class RoutePlanner {
       const bRef = this.points.get(bId) ?? b;
       const verified = this.baseLegsByPair.get(`${aRef.id}->${bRef.id}`);
       if (verified) {
-        const scaled = applyLegTransport(verified, settings.transport, settings.party);
+        const scaled = applyLegTransport(verified, effTransport, settings.party);
         cached = {
           ...scaled,
           streets: verified.streets?.length ? verified.streets : this.router.matchRoadNames(verified.coords),
@@ -330,7 +387,7 @@ export class RoutePlanner {
             ? `${r.streets.length ? `Via ${r.streets.join(' → ')} · ` : ''}OSM road route (~${r.km.toFixed(1)} km).`
             : `Straight-line estimate (~${r.km.toFixed(1)} km).`,
         };
-        cached = mode === 'taxi' ? applyLegTransport(baseLeg, settings.transport, settings.party, r.km) : baseLeg;
+        cached = mode === 'taxi' ? applyLegTransport(baseLeg, effTransport, settings.party, r.km) : baseLeg;
       }
       if (this.legCache.size >= 500) {
         const oldest = this.legCache.keys().next().value;
@@ -369,7 +426,8 @@ export class RoutePlanner {
       nightById.set(n.id, scaleNightForParty(n, settings.party));
     }
     const scaleLeg = (l: Leg) => {
-      const cp = applyLegTransport(l, settings.transport, settings.party);
+      const tr = this.legTransportFor(l.from, l.to, settings);
+      const cp = applyLegTransport(l, tr, settings.party);
       if (cp.depart < 1440) {
         cp.depart += delta;
         cp.arrive += delta;
@@ -454,10 +512,10 @@ export class RoutePlanner {
   }
 
   planRoute(days: [string[], string[], string[]], settings: TripSettings, lang: Lang = 'bi'): PlanResult {
-    const tx = (p: [string, string]) => (lang === 'en' ? p[1] : p[0]);
+    const tx = (p: [string, string]) => (isNonZhLang(lang) ? p[1] : p[0]);
     const stopName = (id: string) => {
       const x = this.points.get(id);
-      return !x ? id : lang === 'en' ? x.name_en : x.name_zh;
+      return !x ? id : isNonZhLang(lang) ? x.name_en : x.name_zh;
     };
     const ids = days.flat();
     if (
@@ -607,9 +665,11 @@ export class RoutePlanner {
 
   presetPlan(name: Exclude<PresetName, 'custom'>, settings: TripSettings, branch: 'main' | 'alt' = 'main', lang: Lang = 'bi'): PlanResult {
     const cal = buildTripCalendar(settings.depDate, settings.depTime, this.route.meta);
+    const hasLegOverride = Boolean(settings.legTransports && Object.keys(settings.legTransports).length > 0);
     if (
       name === 'classic' &&
       settings.transport === 'taxi' &&
+      !hasLegOverride &&
       cal.weekdays[1] !== 1 &&
       cal.weekdays[0] !== 1 &&
       cal.start === this.route.meta.start
@@ -631,7 +691,7 @@ export class RoutePlanner {
       if (p.ok) return { ...p, omitted };
       if (p.d == null || !p.id || !days[p.d].includes(p.id)) return p;
       const pt = this.points.get(p.id);
-      omitted.push(pt ? (lang === 'en' ? pt.name_en : pt.name_zh) : p.id);
+      omitted.push(pt ? (isNonZhLang(lang) ? pt.name_en : pt.name_zh) : p.id);
       days[p.d].splice(days[p.d].indexOf(p.id), 1);
     }
     return { ok: false, error: 'Unable to schedule preset' };
@@ -648,12 +708,12 @@ export class RoutePlanner {
     if (opts.move) {
       const src = days.find((r) => r.includes(id));
       if (!src || (opts.day != null && src === days[opts.day])) {
-        return { ok: false, error: lang === 'en' ? 'Already on that day' : '该景点已在该日行程中' };
+        return { ok: false, error: isNonZhLang(lang) ? 'Already on that day' : '该景点已在该日行程中' };
       }
       src.splice(src.indexOf(id), 1);
     }
     if (days.flat().includes(id)) {
-      return { ok: false, error: lang === 'en' ? 'Already included' : '该景点已在行程中' };
+      return { ok: false, error: isNonZhLang(lang) ? 'Already included' : '该景点已在行程中' };
     }
     let best: PlanSuccess | null = null;
     let reason = '';
@@ -672,7 +732,7 @@ export class RoutePlanner {
         if (!best || p.score < best.score) best = p;
       }
     }
-    return best ?? { ok: false, error: reason || (lang === 'en' ? 'Choose another position' : '调整插入位置后再试') };
+    return best ?? { ok: false, error: reason || (isNonZhLang(lang) ? 'Choose another position' : '调整插入位置后再试') };
   }
 
   editStop(

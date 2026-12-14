@@ -1,4 +1,4 @@
-export type Lang = 'zh' | 'bi' | 'en';
+export type Lang = 'zh' | 'bi' | 'en' | 'ja' | 'ko' | 'fr';
 export type BasemapMode = 'chart' | 'sat' | 'topo';
 export type TransportMode = 'taxi' | 'car' | 'bus' | 'ebike';
 export type PresetName = 'classic' | 'lighthouse' | 'windy' | 'custom';
@@ -119,8 +119,11 @@ export interface Night {
   end: number;
   coord: StopCoord;
   cost: LegCost;
+  tier_zh?: string;
+  tier_en?: string;
   note_zh?: string;
   note_en?: string;
+  sources?: SourceRef[];
 }
 
 export interface VerifyItem {
@@ -243,6 +246,7 @@ export interface TripSettings {
   depTime: string;
   transport: TransportMode;
   party: number;
+  legTransports?: Record<string, TransportMode>;
 }
 
 export interface PlanSuccess {

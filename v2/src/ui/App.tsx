@@ -1,29 +1,28 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { effect } from '@preact/signals';
-import { COPY, money, tx } from '../i18n/dict';
-import { OffshoreMapEngine } from '../map/engine';
+import photosRaw from '../generated/photos.json';
+import { COPY, money, range, tx, txBi, txShort } from '../i18n/dict';
+import { isNonZhLang } from '../i18n/multilingual';
+import { OffshoreMapEngine, type LanternPhraseInfo, type MapHoverInfo } from '../map/engine';
 import { buildPoisGeoJson, buildRulerGeoJson } from '../map/sources';
 import { CruiseController } from '../application/cruise';
-import { requestUserLocation } from '../platform/geolocation';
+import { LINGSHUI_ANCHORS, requestUserLocation } from '../platform/geolocation';
 import { registerOfflineServiceWorker } from '../platform/offline';
 import { disposeSound, playShipBell, toggleOceanSound } from '../platform/sound';
-import { dayOf, fmtT, hm } from '../core/time';
+import { dayOf, fmtT, hhmm, hm } from '../core/time';
 import { haversineKm } from '../core/geo';
+import { getDiurnalState } from '../core/diurnal';
+import { RAFT_LANTERN_MATRIX } from '../core/lanternWords';
+import { formatBudgetDelta } from '../core/diff';
 import { itemAt, legDistanceKm, legProgress } from '../core/planner';
-import {
-  STORY_CHAPTERS,
-  fmtCountdown,
-  getFerryStatuses,
-  getStampInfo,
-  rulerEstimate,
-} from '../core/studio';
+import { STORY_CHAPTERS, getStampInfo, rulerEstimate } from '../core/studio';
 import {
   PLANNER,
   POIS_DATA,
   UNPACKED_GEO,
   activeChain,
+  arrivalPopup,
   basemap,
-  branch,
   calendar,
   clearStampsAction,
   cruiseFollow,
@@ -32,56 +31,92 @@ import {
   currentTime,
   editableDays,
   editorOpen,
+  fadingLegs,
   ferryExpanded,
   filmMode,
   focusStop,
+  forcedOffline,
   goToStop,
+  hoveredStopId,
   hydrateFromUrl,
   lang,
+  lastRouteDiff,
   launched,
   lightboxState,
+  mobileMoreOpen,
+  mobileNav,
+  mobileSheetState,
   nightfallVerse,
   offlineReady,
   onlineHdTiles,
-  otaReceiptOpen,
   poiCategory,
   poiQuery,
-  preset,
+  presentationMode,
+  registerTimelineAnim,
+  restoredSharedRoute,
+  routeDiffBannerOpen,
   rulerOn,
   rulerPoints,
-  selectPresetAction,
   selectedPoiId,
   setTimeClamped,
-  settings,
   sheet,
   showNotes,
   showPois,
   showToast,
+  smartTab,
   soundOn,
   stampFlash,
   stampedStops,
   stepStop,
   storyForkDismissed,
-  switchSeaBranch,
   syncUrlHash,
   tab,
   tier,
   toastMsg,
-  updateSettings,
+  undoRouteAction,
+  undoStack,
   userLoc,
 } from '../application/state';
-import type { BasemapMode } from '../core/types';
+import type { BasemapMode, PhotoSet } from '../core/types';
 import { TopBar } from './TopBar';
 import { LaunchCard } from './LaunchCard';
 import { Drawer } from './Drawer';
 import { Timeline } from './Timeline';
 import { RouteEditor } from './RouteEditor';
+import { ScheduleConflictModal } from './ScheduleConflictModal';
 import { PhotoLightbox, Sheets } from './Sheets';
+import { MapHoverCard } from './map/MapHoverCard';
+import { FerryDock } from './map/FerryDock';
+import { StoryForkCard } from './map/StoryForkCard';
+import { ActiveRouteHud, MapToolsBar, PresentationOverlay } from './map/MapToolsBar';
+import {
+  IconAnchor,
+  IconFilm,
+  IconFit,
+  IconJournal,
+  IconLantern,
+  IconList,
+  IconLocate,
+  IconMap,
+  IconPlus,
+  IconRuler,
+  IconSearch,
+  IconSparkles,
+  IconUndo,
+  IconUsers,
+  IconVolume,
+} from './Icons';
+
+const PHOTOS = photosRaw as unknown as PhotoSet;
 
 export function App() {
   const mapElRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<OffshoreMapEngine | null>(null);
   const cruiseRef = useRef<CruiseController | null>(null);
+  const lastCruiseRouteUpdateRef = useRef<number>(0);
+  const [hoverInfo, setHoverInfo] = useState<MapHoverInfo | null>(null);
+  const [legendOpen, setLegendOpen] = useState<boolean>(false);
+  const [lanternInfo, setLanternInfo] = useState<LanternPhraseInfo | null>(null);
 
   useEffect(() => {
     const boot = hydrateFromUrl();
@@ -98,59 +133,80 @@ export function App() {
       rulerPoints.value = next;
       if (next.length === 2) {
         const km = haversineKm(next[0].coord[0], next[0].coord[1], next[1].coord[0], next[1].coord[1]);
-        showToast(`📏 ${rulerEstimate(km, lang.value)}`, 5200);
+        showToast(rulerEstimate(km, lang.value), 5200);
       }
     };
 
-    const engine = new OffshoreMapEngine(mapEl, UNPACKED_GEO, basemap.value, lang.value, {
-      onStopClick: (id) => {
-        if (rulerOn.value) {
-          const s = PLANNER.getStop(id);
-          if (s) addRulerPoint([s.coord.wgs84.lng, s.coord.wgs84.lat], lang.value === 'en' ? s.card_title_en : s.card_title_zh);
-          return;
-        }
-        cruiseRef.current?.stop();
-        filmMode.value = false;
-        goToStop(id);
+    const engine = new OffshoreMapEngine(
+      mapEl,
+      UNPACKED_GEO,
+      basemap.value,
+      lang.value,
+      {
+        onStopClick: (id) => {
+          if (rulerOn.value) {
+            const pt = PLANNER.points.get(id);
+            if (pt) {
+              const title = 'card_title_zh' in pt ? (isNonZhLang(lang.value) ? pt.card_title_en : pt.card_title_zh) : isNonZhLang(lang.value) ? pt.name_en : pt.name_zh;
+              addRulerPoint([pt.coord.wgs84.lng, pt.coord.wgs84.lat], title);
+            }
+            return;
+          }
+          cruiseRef.current?.stop();
+          filmMode.value = false;
+          goToStop(id);
+          const pt = PLANNER.points.get(id);
+          if (pt) engine.flyToCoord([pt.coord.wgs84.lng, pt.coord.wgs84.lat], 13.6);
+        },
+        onPoiClick: (poiId) => {
+          const poi = POIS_DATA.find((p) => p.id === poiId);
+          if (!poi) return;
+          if (rulerOn.value) {
+            addRulerPoint([poi.wgs84.lng, poi.wgs84.lat], isNonZhLang(lang.value) ? poi.name_en : poi.name_zh);
+            return;
+          }
+          if (poiCategory.value !== 'all' && poiCategory.value !== poi.category) poiCategory.value = 'all';
+          if (poiQuery.value) poiQuery.value = '';
+          selectedPoiId.value = poiId;
+          tab.value = 'explore';
+          mobileNav.value = 'explore';
+          mobileSheetState.value = 'half';
+          engine.flyToCoord([poi.wgs84.lng, poi.wgs84.lat], 14.2);
+        },
+        onMapClick: (coord) => {
+          if (!rulerOn.value) return;
+          addRulerPoint(coord);
+        },
+        onHover: (info) => setHoverInfo(info),
+        onLanternPhrase: (info) => setLanternInfo(info),
+        onUserInteract: () => {
+          if (cruiseOn.value && cruiseFollow.value) cruiseFollow.value = false;
+        },
       },
-      onPoiClick: (poiId) => {
-        const poi = POIS_DATA.find((p) => p.id === poiId);
-        if (!poi) return;
-        if (rulerOn.value) {
-          addRulerPoint([poi.wgs84.lng, poi.wgs84.lat], lang.value === 'en' ? poi.name_en : poi.name_zh);
-          return;
-        }
-        if (poiCategory.value !== 'all' && poiCategory.value !== poi.category) poiCategory.value = 'all';
-        if (poiQuery.value) poiQuery.value = '';
-        selectedPoiId.value = poiId;
-        tab.value = 'explore';
-        engine.flyToCoord([poi.wgs84.lng, poi.wgs84.lat], 14.2);
-      },
-      onMapClick: (coord) => {
-        if (!rulerOn.value) return;
-        addRulerPoint(coord);
-      },
-      onUserInteract: () => {
-        if (cruiseOn.value && cruiseFollow.value) {
-          cruiseFollow.value = false;
-        }
-      },
-    });
+      { allowOnlineHd: !forcedOffline.value }
+    );
     engineRef.current = engine;
 
     const cruise = new CruiseController(
       (frame) => {
-        engine.setCruisePose(frame.coord, frame.zoom, frame.follow, true);
+        engine.setCruisePose(frame.coord, frame.zoom, frame.follow, true, frame.mode, frame.bearing, frame.dt);
+        const now = performance.now();
+        // Only push route GeoJSON when crossing an item or actively moving along a leg (prevents stop-label twitching during dwell)
+        if (frame.itemChanged || (frame.isLeg && now - lastCruiseRouteUpdateRef.current >= 240)) {
+          lastCruiseRouteUpdateRef.current = now;
+          engine.updateRoute(activeChain.value, frame.t, lang.value);
+        }
       },
       () => {
         filmMode.value = false;
+        arrivalPopup.value = null;
         engine.setCruisePose([0, 0], 11, false, false);
         engine.fitItinerary(activeChain.value, true);
+        sheet.value = 'journal';
       }
     );
     cruiseRef.current = cruise;
 
-    // Expose tiny test hook for Playwright E2E benchmarks & checks
     (window as unknown as Record<string, unknown>).__OFFSHORE_V2 = {
       engine,
       cruise,
@@ -162,16 +218,36 @@ export function App() {
     const disposeRoute = effect(() => {
       engine.updateRoute(activeChain.value, currentTime.value, lang.value);
     });
+    const disposeDiurnal = effect(() => {
+      const activeT = cruiseOn.value ? cruiseHudTime.value : currentTime.value;
+      const cal = calendar.value;
+      const d = dayOf(activeT);
+      const sun = cal.sunDays[d] || cal.sunDays[0];
+      engine.setDiurnal(getDiurnalState(activeT, sun.sunrise, sun.sunset));
+    });
+    const disposeHoverSync = effect(() => {
+      const sid = hoveredStopId.value;
+      if (!sid) {
+        engine.setHoverCoord(null);
+        return;
+      }
+      const pt = PLANNER.points.get(sid);
+      if (pt) engine.setHoverCoord([pt.coord.wgs84.lng, pt.coord.wgs84.lat]);
+    });
+    const disposeFade = effect(() => {
+      const f = fadingLegs.value;
+      if (f && f.legs.length > 0) engine.animateRemovedLegs(f.legs);
+    });
     const disposeLang = effect(() => {
       engine.setLanguage(lang.value);
     });
     const disposePois = effect(() => {
       const activeIds = new Set(editableDays.value.flat());
       engine.updatePois(buildPoisGeoJson(POIS_DATA, activeIds, poiCategory.value, poiQuery.value, lang.value));
-      engine.setPoisVisible(showPois.value);
+      engine.setPoisVisible(showPois.value && !presentationMode.value);
     });
     const disposeNotes = effect(() => {
-      engine.setNotesVisible(showNotes.value);
+      engine.setNotesVisible(showNotes.value && !presentationMode.value);
     });
     const disposeRuler = effect(() => {
       engine.updateRuler(buildRulerGeoJson(rulerPoints.value, lang.value));
@@ -180,9 +256,15 @@ export function App() {
       engine.setUserLocation(userLoc.value);
     });
     const disposeCruise = effect(() => {
-      if (!cruiseOn.value) engine.setCruisePose([0, 0], 11, false, false);
+      if (!cruiseOn.value) {
+        engine.setCruisePose([0, 0], 11, false, false);
+        arrivalPopup.value = null;
+      }
     });
-    const onNetChange = () => engine.setOnlineHd(onlineHdTiles.value);
+
+    const onNetChange = () => {
+      if (!forcedOffline.value) engine.setOnlineHd(onlineHdTiles.value);
+    };
     window.addEventListener('online', onNetChange);
     window.addEventListener('offline', onNetChange);
 
@@ -201,6 +283,14 @@ export function App() {
           sheet.value = null;
           return;
         }
+        if (mobileMoreOpen.value) {
+          mobileMoreOpen.value = false;
+          return;
+        }
+        if (presentationMode.value) {
+          presentationMode.value = false;
+          return;
+        }
         if (rulerOn.value) {
           rulerOn.value = false;
           rulerPoints.value = [];
@@ -217,13 +307,17 @@ export function App() {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         stepStop(1);
-        const stp = focusStop.value;
-        engine.flyToCoord([stp.coord.wgs84.lng, stp.coord.wgs84.lat], 13.6);
+        if (!(cruiseOn.value && cruiseFollow.value)) {
+          const stp = focusStop.value;
+          engine.flyToCoord([stp.coord.wgs84.lng, stp.coord.wgs84.lat], 13.6);
+        }
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         stepStop(-1);
-        const stp = focusStop.value;
-        engine.flyToCoord([stp.coord.wgs84.lng, stp.coord.wgs84.lat], 13.6);
+        if (!(cruiseOn.value && cruiseFollow.value)) {
+          const stp = focusStop.value;
+          engine.flyToCoord([stp.coord.wgs84.lng, stp.coord.wgs84.lat], 13.6);
+        }
       } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         cruise.toggle();
@@ -231,12 +325,14 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
 
-    // Dismiss boot splash
     document.getElementById('bootSplash')?.remove();
     (window as unknown as Record<string, unknown>).__OFFSHORE_READY = true;
 
     return () => {
       disposeRoute();
+      disposeDiurnal();
+      disposeHoverSync();
+      disposeFade();
       disposeLang();
       disposePois();
       disposeNotes();
@@ -247,64 +343,91 @@ export function App() {
       window.removeEventListener('offline', onNetChange);
       ro.disconnect();
       window.removeEventListener('keydown', onKey);
+      if (theaterRafRef.current) cancelAnimationFrame(theaterRafRef.current);
+      if (verseTimerRef.current) window.clearTimeout(verseTimerRef.current);
       cruise.stop();
       disposeSound();
       engine.destroy();
     };
   }, []);
 
+  const isLaunched = launched.value;
+  useEffect(() => {
+    engineRef.current?.setAmbientPaused(!isLaunched);
+  }, [isLaunched]);
+
+  // Smoothly center the map whenever user enters a different stop (outside active Cruise)
+  const focusedStop = focusStop.value;
+  const lastCenteredStopRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isLaunched || cruiseOn.value) return;
+    if (lastCenteredStopRef.current === null) {
+      lastCenteredStopRef.current = focusedStop.id;
+      return;
+    }
+    if (lastCenteredStopRef.current === focusedStop.id) return;
+    lastCenteredStopRef.current = focusedStop.id;
+    const targetZoom = focusedStop.kind === 'origin' || focusedStop.kind === 'end' ? 12.2 : 13.6;
+    engineRef.current?.flyToCoord([focusedStop.coord.wgs84.lng, focusedStop.coord.wgs84.lat], targetZoom);
+  }, [isLaunched, focusedStop.id]);
+
+  const mSheet = mobileSheetState.value;
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isMob = window.innerWidth <= 820;
+    const pad = !isMob ? 0 : mSheet === 'half' ? Math.round(window.innerHeight * 0.44) : mSheet === 'peek' ? 142 : 0;
+    engineRef.current?.setMobileBottomPadding(pad);
+  }, [mSheet]);
+
+  const arr = arrivalPopup.value;
+  useEffect(() => {
+    if (!arr) return;
+    const id = window.setTimeout(() => {
+      if (arrivalPopup.value?.seq === arr.seq) arrivalPopup.value = null;
+    }, 2600);
+    return () => window.clearTimeout(id);
+  }, [arr?.seq]);
+
   const theaterRafRef = useRef<number>(0);
   const verseTimerRef = useRef<number>(0);
 
   const animateTimelineRange = (fromT: number, toT: number, durationMs: number) => {
     if (theaterRafRef.current) cancelAnimationFrame(theaterRafRef.current);
-    setTimeClamped(fromT, false);
+    let cancelled = false;
+    registerTimelineAnim(() => {
+      cancelled = true;
+      if (theaterRafRef.current) cancelAnimationFrame(theaterRafRef.current);
+      theaterRafRef.current = 0;
+    });
+    setTimeClamped(fromT, false, true);
     const t0 = performance.now();
     const tick = (now: number) => {
+      if (cancelled) return;
       const p = Math.min(1, (now - t0) / Math.max(1, durationMs));
       const eased = 1 - Math.pow(1 - p, 3);
-      setTimeClamped(Math.round(fromT + (toT - fromT) * eased), false);
+      setTimeClamped(Math.round(fromT + (toT - fromT) * eased), false, true);
       if (p < 1) theaterRafRef.current = requestAnimationFrame(tick);
-      else theaterRafRef.current = 0;
+      else {
+        theaterRafRef.current = 0;
+        registerTimelineAnim(null);
+      }
     };
     theaterRafRef.current = requestAnimationFrame(tick);
-  };
-
-  const handleOtaReplay = () => {
-    cruiseRef.current?.stop();
-    filmMode.value = false;
-    nightfallVerse.value = false;
-    otaReceiptOpen.value = true;
-    ferryExpanded.value = true;
-    playShipBell();
-    const fjz = PLANNER.getStop('S06') || PLANNER.getStop('G1');
-    if (fjz) engineRef.current?.flyToCoord([fjz.coord.wgs84.lng, fjz.coord.wgs84.lat], 13.6);
-    animateTimelineRange(1440 + hm('17:45'), 1440 + hm('21:55'), 2200);
-  };
-
-  const handleOtaReset = () => {
-    otaReceiptOpen.value = false;
-    ferryExpanded.value = false;
-    const raft = PLANNER.getStop('S08');
-    setTimeClamped(1440 + hm('17:50'), true);
-    if (raft) engineRef.current?.flyToCoord([raft.coord.wgs84.lng, raft.coord.wgs84.lat], 14.0);
-    showToast(tx(lang.value, ['已切回「照我们走」：17:50 准时登渔排看日落 ✓', 'Back to Our Plan: 17:50 sunset on Tanka rafts ✓']));
   };
 
   const handleNightfallTheater = () => {
     cruiseRef.current?.stop();
     filmMode.value = false;
-    otaReceiptOpen.value = false;
     ferryExpanded.value = false;
     nightfallVerse.value = true;
     playShipBell();
-    const raft = PLANNER.getStop('S08');
-    if (raft) engineRef.current?.flyToCoord([raft.coord.wgs84.lng, raft.coord.wgs84.lat], 14.6);
-    animateTimelineRange(1440 + hm('17:44'), 1440 + hm('18:36'), 2600);
+    engineRef.current?.flyToCoord([109.9894, 18.4122], 14.35);
+    engineRef.current?.setLanternPoetry(true);
+    animateTimelineRange(1440 + hm('17:52'), 1440 + hm('18:48'), 2600);
     if (verseTimerRef.current) window.clearTimeout(verseTimerRef.current);
     verseTimerRef.current = window.setTimeout(() => {
       nightfallVerse.value = false;
-    }, 6800);
+    }, 22000);
   };
 
   const handleToggleSound = () => {
@@ -312,8 +435,8 @@ export function App() {
     soundOn.value = on;
     showToast(
       on
-        ? tx(lang.value, ['🌊 已开启南海轻浪与港口船铃音效', '🌊 Coastal surf & ship-bell sound on'])
-        : tx(lang.value, ['🔇 已关闭环境音效', '🔇 Sound muted'])
+        ? tx(lang.value, ['已开启南海轻浪与港口船铃音效', 'Coastal surf & ship-bell sound on'])
+        : tx(lang.value, ['已关闭环境音效', 'Sound muted'])
     );
   };
 
@@ -324,6 +447,10 @@ export function App() {
   };
 
   const handleToggleOnlineHd = () => {
+    if (forcedOffline.value) {
+      showToast(tx(lang.value, ['当前处于强制离线模式，仅使用内置底图', 'Forced offline mode: local basemaps only']));
+      return;
+    }
     const next = !onlineHdTiles.value;
     onlineHdTiles.value = next;
     engineRef.current?.setOnlineHd(next);
@@ -348,10 +475,8 @@ export function App() {
   const handleToggleRuler = () => {
     const next = !rulerOn.value;
     rulerOn.value = next;
-    if (!next) {
-      rulerPoints.value = [];
-    } else {
-      rulerPoints.value = [];
+    rulerPoints.value = [];
+    if (next) {
       showToast(tx(lang.value, ['测距尺已开启：点击地图或景点选两点测量距离', 'Ruler active: click 2 points or stops to measure']), 4000);
     }
   };
@@ -370,19 +495,23 @@ export function App() {
 
   const L = lang.value;
   const playing = cruiseOn.value;
+  const isPresent = presentationMode.value;
   const activeT = playing ? cruiseHudTime.value : currentTime.value;
   const ch = activeChain.value;
   const cal = calendar.value;
   const curDay = dayOf(activeT);
-  const ferries = getFerryStatuses(activeT);
-  const daidaiFerry = ferries.find((f) => f.id === 'daidai')!;
-  const fjzFerry = ferries.find((f) => f.id === 'fjz')!;
-  const showOverlays = launched.value && !sheet.value && !playing;
+  const showOverlays = launched.value && !sheet.value && !playing && !isPresent;
   const stamps = [...stampedStops.value];
   const activeChapters = STORY_CHAPTERS.filter((c) => ch.some((it) => (it.type === 'stop' || it.type === 'gate') && it.x.id === c.stopId));
   const curStop = focusStop.value;
 
-  // Film mode subtitle & live progress
+  const sunToday = cal.sunDays[curDay] || cal.sunDays[0];
+  const diurnal = getDiurnalState(activeT, sunToday.sunrise, sunToday.sunset);
+
+  const arrStop = arr ? PLANNER.getStop(arr.stopId) : null;
+  const arrPhotoIds = arrStop ? PHOTOS.stops[arrStop.id] || [] : [];
+  const arrPhoto = arrPhotoIds.length ? PHOTOS.items[arrPhotoIds[0]] : null;
+
   const filmCur = itemAt(ch, activeT);
   const filmChapter = STORY_CHAPTERS.find((c) => c.stopId === curStop.id);
   let filmKm = 0;
@@ -401,149 +530,288 @@ export function App() {
     }
   }
 
+  const diffBanner = routeDiffBannerOpen.value && !editorOpen.value && !isPresent ? lastRouteDiff.value : null;
+
   return (
-    <div id="app" data-lang={L} class={nightfallVerse.value ? 'harbour-evening' : ''}>
+    <div
+      id="app"
+      data-lang={L}
+      data-diurnal={diurnal.phase}
+      data-present={isPresent ? '1' : undefined}
+      class={`${nightfallVerse.value ? 'harbour-evening' : ''} ${isPresent ? 'present-mode' : ''} mob-sheet-${mSheet}`}
+    >
       <TopBar onBasemap={handleBasemap} onToggleOnlineHd={handleToggleOnlineHd} />
 
       <main class="stage">
         <section class="mapwrap">
           <div ref={mapElRef} id="map" />
-          <div class="map-floating">
-            <button type="button" onClick={() => engineRef.current?.fitItinerary(activeChain.value, true)}>
-              ⌖ {tx(L, COPY.fitBtn)}
-            </button>
-            <button type="button" class={userLoc.value ? 'on' : ''} onClick={handleLocate}>
-              📍 {tx(L, COPY.locateBtn)}
-            </button>
-            <button type="button" data-ruler-btn class={rulerOn.value ? 'on' : ''} onClick={handleToggleRuler}>
-              📏 {tx(L, ['测距', 'Ruler'])}
-            </button>
-            <button
-              type="button"
-              data-notes-btn
-              class={showNotes.value ? 'on' : ''}
-              onClick={() => (showNotes.value = !showNotes.value)}
-            >
-              📌 {tx(L, ['贴士', 'Tips'])}
-            </button>
-            <button type="button" data-film-btn class={filmMode.value && playing ? 'on' : ''} onClick={handleToggleFilm}>
-              🎬 {filmMode.value && playing ? tx(L, ['退微电影', 'Exit Film']) : tx(L, ['微电影', 'Film'])}
-            </button>
-            <button type="button" data-sound-btn class={soundOn.value ? 'on' : ''} onClick={handleToggleSound}>
-              {soundOn.value ? `🔊 ${tx(L, ['潮声开', 'Surf On'])}` : `🌊 ${tx(L, ['潮声', 'Surf'])}`}
-            </button>
-          </div>
 
-          {/* Top-right live Ferry Cutoff, OTA 22:00 Counterfactual & 18:08 Nightfall Theater */}
-          {launched.value && !sheet.value && (
-            <div class={`ferry-dock ${ferryExpanded.value ? 'open' : ''}`} data-ferry-dock>
-              {!ferryExpanded.value ? (
-                <div class="fd-mini mono">
-                  <span class="fd-tag">{tx(L, ['船班', 'FERRY'])}</span>
-                  <span class={`fd-st ${daidaiFerry.passed ? 'bad' : ''}`}>
-                    {tx(L, ['呆呆', 'Daidai'])} 17:00 {daidaiFerry.passed ? '✕' : '✓'}
-                  </span>
-                  <span class={`fd-st ${fjzFerry.passed ? 'bad' : ''}`}>
-                    {tx(L, ['分界洲', 'FJZ'])} 18:00 {fjzFerry.passed ? '✕' : '✓'}
-                  </span>
-                  <button type="button" class="fd-ota-btn" data-ota-replay onClick={handleOtaReplay}>
-                    ▶ {tx(L, ['OTA 22:00对照', 'OTA Replay'])}
-                  </button>
-                  <button type="button" class="fd-night-btn" data-nightfall onClick={handleNightfallTheater}>
-                    🌆 {tx(L, ['渔排点灯', 'Nightfall'])}
-                  </button>
-                  <button type="button" onClick={() => (ferryExpanded.value = true)}>
-                    {tx(L, ['详情 ▾', 'More ▾'])}
-                  </button>
-                </div>
-              ) : (
-                <div class="fd-panel">
-                  <div class="fd-head">
-                    <span class="mono">{tx(L, ['离岛末班船实时参照', 'Live Island Ferry Cutoffs'])} · {fmtT(activeT, cal.dayLabels)}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        ferryExpanded.value = false;
-                        otaReceiptOpen.value = false;
-                      }}
-                      aria-label="close"
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div class="fd-rows">
-                    {ferries.map((f) => (
-                      <div key={f.id} class={`fd-row ${f.passed ? 'gone' : ''}`}>
-                        <span>{L === 'en' ? f.nameEn : f.nameZh}</span>
-                        <b class="mono">{f.cutStr}</b>
-                        <small class="mono">{fmtCountdown(f.leftMin, L)}</small>
-                      </div>
-                    ))}
-                  </div>
-                  <div class="fd-acts">
-                    <button type="button" class="fd-ota-act" data-ota-replay onClick={handleOtaReplay}>
-                      ▶ {tx(L, ['按旧攻略 22:00 走一遍', 'Replay OTA 22:00'])}
-                    </button>
-                    <button type="button" class="fd-night-act" data-nightfall onClick={handleNightfallTheater}>
-                      🌆 {tx(L, ['18:08 渔排点灯剧场', '18:08 Raft Lights'])}
-                    </button>
-                  </div>
-                  {otaReceiptOpen.value && (
-                    <div class="fd-receipt" data-ota-receipt>
-                      <div class="fdr-h">
-                        <span class="fdr-bad mono">{tx(L, ['旧攻略损失回执', 'OTA 22:00 LOSS RECEIPT'])}</span>
-                        <span class="fdr-ok mono">{tx(L, ['VS 照我们走 · 18:08 ✓', 'VS OUR ROUTE ✓'])}</span>
-                      </div>
-                      <div class="fdr-grid mono">
-                        <div>
-                          <small>{tx(L, ['滞留耗时', 'STRANDED'])}</small>
-                          <b>+4h 00m</b>
-                        </div>
-                        <div>
-                          <small>{tx(L, ['额外车费', 'EXTRA CAB'])}</small>
-                          <b>+¥60–90</b>
-                        </div>
-                        <div>
-                          <small>{tx(L, ['错过点位', 'MISSED'])}</small>
-                          <b>2 {tx(L, ['站', 'STOPS'])}</b>
-                        </div>
-                      </div>
-                      <p class="fdr-note">
-                        {tx(L, [
-                          '按旧攻略 22:00 末班出发，20:50 抵达牛岭码头时闸门已锁且已错过 19:10 的 88 路末班（情景估算）。',
-                          'Following old 22:00 guides leaves you locked out at Niuling Pier by 20:50 after missing the 19:10 last Bus 88.',
-                        ])}
-                      </p>
-                      <button type="button" class="fd-fix" onClick={handleOtaReset}>
-                        ✓ {tx(L, ['切回「照我们走」17:50 登渔排看日落', 'Switch back to 17:50 Sunset Rafts'])}
-                      </button>
-                    </div>
-                  )}
-                  <div class="fd-foot">
-                    <button type="button" onClick={() => (sheet.value = 'tide')}>
-                      🌊 {tx(L, ['打开12月潮汐与赶海水尺', 'Open Dec Tide Calendar'])}
-                    </button>
-                  </div>
-                </div>
-              )}
+          {diurnal.veilOpacity > 0.01 && (
+            <div
+              class={`diurnal-veil phase-${diurnal.phase}`}
+              aria-hidden="true"
+              style={{ background: diurnal.veilBg, opacity: diurnal.veilOpacity }}
+            />
+          )}
+          {diurnal.stars > 0.08 && (
+            <div class="diurnal-stars" aria-hidden="true" style={{ opacity: +(diurnal.stars * 0.65).toFixed(2) }} />
+          )}
+
+          {hoverInfo && launched.value && !sheet.value && !playing && !isPresent && (
+            <MapHoverCard hoverInfo={hoverInfo} mapWidth={mapElRef.current?.clientWidth || 800} activeT={activeT} />
+          )}
+
+          {launched.value && (
+            <div class="mob-time-pill mono" data-mob-time-pill>
+              <span>{hhmm(activeT)} · DAY {curDay + 1}</span>
+              <i class="mtp-dot" style={{ background: diurnal.badgeColor }} />
+              <span>{isNonZhLang(L) ? diurnal.labelEn : diurnal.labelZh}</span>
             </div>
           )}
 
-          {/* 18:08 Harbour Evening Verse Overlay */}
-          {nightfallVerse.value && (
-            <div class="harbour-verse" data-harbour-verse onClick={() => (nightfallVerse.value = false)}>
-              <small class="mono">{tx(L, ['新村港 · 18:08 渔排点灯模拟', 'XINCUN HARBOUR · 18:08 RAFT LIGHTS'])}</small>
-              <p>
+          {launched.value && !sheet.value && !isPresent && (
+            <div class="mob-map-fabs">
+              <button
+                type="button"
+                aria-label={tx(L, COPY.fitBtn)}
+                onClick={() => engineRef.current?.fitItinerary(activeChain.value, true)}
+              >
+                <IconFit size={17} />
+              </button>
+              <button
+                type="button"
+                aria-label={tx(L, COPY.locateBtn)}
+                class={userLoc.value ? 'on' : ''}
+                onClick={handleLocate}
+              >
+                <IconLocate size={17} />
+              </button>
+              <button
+                type="button"
+                class="mob-fab-accent"
+                aria-label={tx(L, ['编辑或智能规划', 'Edit or Smart Plan'])}
+                onClick={() => (editorOpen.value = true)}
+              >
+                <IconPlus size={18} />
+              </button>
+            </div>
+          )}
+
+          {mobileMoreOpen.value && (
+            <div class="mob-more-popover" data-mob-more-menu>
+              <div class="mmp-row">
+                {([
+                  ['chart', COPY.bmChart],
+                  ['sat', COPY.bmSat],
+                  ['topo', COPY.bmTopo],
+                ] as const).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    class={basemap.value === m ? 'on' : ''}
+                    onClick={() => {
+                      handleBasemap(m);
+                      mobileMoreOpen.value = false;
+                    }}
+                  >
+                    {tx(L, label)}
+                  </button>
+                ))}
+              </div>
+              <div class="mmp-grid">
+                <button type="button" onClick={() => { mobileMoreOpen.value = false; handleToggleFilm(); }}>
+                  <IconFilm size={15} /> {tx(L, ['微电影', 'Film'])}
+                </button>
+                <button type="button" onClick={() => { mobileMoreOpen.value = false; handleNightfallTheater(); }}>
+                  <IconLantern size={15} /> {tx(L, ['渔排点灯', '18:08 Rafts'])}
+                </button>
+                <button type="button" onClick={() => { mobileMoreOpen.value = false; handleToggleRuler(); }}>
+                  <IconRuler size={15} /> {tx(L, ['测距', 'Ruler'])}
+                </button>
+                <button type="button" onClick={() => { mobileMoreOpen.value = false; handleToggleSound(); }}>
+                  <IconVolume size={15} /> {tx(L, ['海浪声', 'Surf'])}
+                </button>
+                <button type="button" onClick={() => { mobileMoreOpen.value = false; smartTab.value = 'whatif'; sheet.value = 'smart'; }}>
+                  <IconSparkles size={15} /> {tx(L, ['智能规划', 'Smart'])}
+                </button>
+                <button type="button" onClick={() => { mobileMoreOpen.value = false; sheet.value = 'journal'; }}>
+                  <IconJournal size={15} /> {tx(L, ['旅行手账', 'Journal'])}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!isPresent && (
+            <MapToolsBar
+              onFit={() => engineRef.current?.fitItinerary(activeChain.value, true)}
+              onLocate={handleLocate}
+              onToggleRuler={handleToggleRuler}
+              onToggleFilm={handleToggleFilm}
+              onToggleSound={handleToggleSound}
+            />
+          )}
+
+          {showOverlays && <ActiveRouteHud activeT={activeT} />}
+          {isPresent && launched.value && <PresentationOverlay activeT={activeT} />}
+
+          {userLoc.value && (userLoc.value.simulated || (userLoc.value.accuracy ?? 0) > 120) && !userLoc.value.calibrated && launched.value && !sheet.value && !isPresent && (
+            <div class="loc-calib-pill" data-loc-calib>
+              <span class="lcp-lbl">
+                <IconLocate size={12} /> {tx(L, ['定位有偏差？一键校准我在陵水的位置：', 'Inaccurate IP fix? Pin your exact Lingshui spot:'])}
+              </span>
+              <div class="lcp-btns">
+                {LINGSHUI_ANCHORS.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => {
+                      userLoc.value = {
+                        lng: a.coord[0],
+                        lat: a.coord[1],
+                        accuracy: 15,
+                        simulated: false,
+                        calibrated: true,
+                        labelZh: a.zh,
+                        labelEn: a.en,
+                      };
+                      engineRef.current?.flyToCoord(a.coord, 14.0);
+                      showToast(tx(L, [`已精准校准定位至「${a.zh}」`, `Location pinned to ${a.en}`]));
+                    }}
+                  >
+                    {tx(L, [a.zh, a.en])}
+                  </button>
+                ))}
+                <button type="button" class="lcp-x" onClick={() => (userLoc.value = { ...userLoc.value!, calibrated: true })} aria-label="dismiss">×</button>
+              </div>
+            </div>
+          )}
+
+          {restoredSharedRoute.value && launched.value && !sheet.value && !isPresent && (
+            <div class="shared-restore-banner" data-shared-banner>
+              <span>
                 {tx(L, [
-                  '“明早从缆车上，还能认出这片屋顶吗？”',
-                  '“Will we still recognize these floating roofs from the cable car tomorrow?”',
+                  '已还原分享的专属行程（保留人数、日期与路线顺序）',
+                  'Restored shared custom itinerary (party, dates & stop order preserved)',
                 ])}
-              </p>
-              <i>— Amara</i>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  restoredSharedRoute.value = false;
+                  editorOpen.value = true;
+                }}
+              >
+                {tx(L, ['复制一份继续修改', 'Duplicate & Edit'])}
+              </button>
+              <button type="button" class="srb-x" onClick={() => (restoredSharedRoute.value = false)} aria-label="close">
+                ×
+              </button>
             </div>
           )}
 
-          {/* Centered Vintage Crimson Stamp Slam Overlay */}
+          {diffBanner && (
+            <div class="route-diff-floating" data-route-diff-banner>
+              <div class="rd-head">
+                <strong>{isNonZhLang(L) ? diffBanner.titleEn : diffBanner.titleZh}</strong>
+                <span class="rd-delta mono">{formatBudgetDelta(diffBanner, L)}</span>
+                <button type="button" class="rd-x" onClick={() => (routeDiffBannerOpen.value = false)} aria-label="close">
+                  ×
+                </button>
+              </div>
+              <div class="rd-mini-row mono">
+                <span>
+                  {tx(L, ['站数', 'Stops'])}: {diffBanner.beforeStopCount} → <b>{diffBanner.afterStopCount}</b>
+                </span>
+                <span>
+                  {tx(L, ['人均', 'Budget'])}: {range(diffBanner.beforeBudget[0], diffBanner.beforeBudget[1])} →{' '}
+                  <b>{range(diffBanner.afterBudget[0], diffBanner.afterBudget[1])}</b>
+                </span>
+              </div>
+              <div class="rd-actions">
+                <button
+                  type="button"
+                  class="btn-primary"
+                  onClick={() => {
+                    routeDiffBannerOpen.value = false;
+                    engineRef.current?.fitItinerary(activeChain.value, true);
+                  }}
+                >
+                  {tx(L, ['查看新路线', 'View Route'])}
+                </button>
+                {undoStack.value.length > 0 && (
+                  <button type="button" class="btn-secondary" onClick={undoRouteAction}>
+                    <IconUndo size={12} /> {tx(L, ['撤销修改', 'Undo'])}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {launched.value && !sheet.value && !isPresent && (
+            <FerryDock activeT={activeT} onNightfall={handleNightfallTheater} />
+          )}
+
+          {playing && arrStop && arrPhoto && (
+            <div key={arr?.seq} class="cruise-polaroid" data-cruise-polaroid>
+              <img src={arrPhoto.u} alt={isNonZhLang(L) ? arrPhoto.ce : arrPhoto.cz} />
+              <div class="cp-cap">
+                <small class="mono">{arrStop.no || '★'} · {hhmm(arrStop.visitStart ?? arrStop.arrive)}</small>
+                <strong>{isNonZhLang(L) ? arrStop.card_title_en : arrStop.card_title_zh}</strong>
+              </div>
+            </div>
+          )}
+
+          {nightfallVerse.value && (() => {
+            const litCount = RAFT_LANTERN_MATRIX.filter((pt) => diurnal.raftLights > pt.order * 0.78 + 0.02).length;
+            return (
+              <div class="harbour-verse" data-harbour-verse>
+                <button type="button" class="hv-close" aria-label={tx(L, COPY.close)} onClick={() => (nightfallVerse.value = false)}>
+                  ×
+                </button>
+                <small class="mono">
+                  {tx(L, [
+                    `新村港 · ${hhmm(activeT)} 渔排点灯 · ${litCount}/${RAFT_LANTERN_MATRIX.length} 盏星火`,
+                    `XINCUN HARBOUR · ${hhmm(activeT)} · ${litCount}/${RAFT_LANTERN_MATRIX.length} LANTERNS`,
+                  ])}
+                </small>
+                {lanternInfo && lanternInfo.poetryOn ? (
+                  <div class="hv-poetry">
+                    <div class="hv-words">
+                      {lanternInfo.words.map((w, idx) => (
+                        <span key={`${w}-${idx}`} class={idx === lanternInfo.wordIdx ? 'on' : idx < lanternInfo.wordIdx ? 'done' : ''}>
+                          {w}
+                        </span>
+                      ))}
+                    </div>
+                    <p class="hv-sent">{lanternInfo.sentence}</p>
+                  </div>
+                ) : (
+                  <>
+                    <p>
+                      {tx(L, [
+                        '“明早从缆车上，还能认出这片屋顶吗？”',
+                        '“Will we still recognize these floating roofs from the cable car tomorrow?”',
+                      ])}
+                    </p>
+                    <i>— Amara</i>
+                  </>
+                )}
+                <div class="hv-actions">
+                  <button type="button" onClick={() => engineRef.current?.nextLanternPhrase()}>
+                    {tx(L, ['换一句渔火诗', 'Next phrase'])}
+                  </button>
+                  <button
+                    type="button"
+                    class={lanternInfo?.poetryOn ? 'on' : ''}
+                    onClick={() => engineRef.current?.setLanternPoetry(!(lanternInfo?.poetryOn ?? true))}
+                  >
+                    {lanternInfo?.poetryOn ? tx(L, ['还原自然渔排', 'Reset rafts']) : tx(L, ['开启渔火成诗', 'Lantern words'])}
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
           {stampFlash.value && (
             <div key={stampFlash.value.seq} class="stamp-fx" aria-hidden="true">
               <div class="st-ring">
@@ -554,83 +822,14 @@ export function App() {
             </div>
           )}
 
-          {/* Contextual 3-Day Route Fork Decision Card */}
-          {showOverlays && !storyForkDismissed.value && (
-            <div class="story-fork" data-story-fork>
-              <div class="sf-head">
-                <span>
-                  {curDay === 0
-                    ? `🌅 ${tx(L, ['周五 · 出发节奏抉择', 'Friday · Departure Timing'])}`
-                    : curDay === 1
-                      ? `⛵ ${tx(L, ['周六 · 海况备选支线', 'Saturday · Sea-State Fork'])}`
-                      : `🚠 ${tx(L, ['周日 · 收官路线抉择', 'Sunday · Finale Route'])}`}
-                </span>
-                <button type="button" onClick={() => (storyForkDismissed.value = true)} aria-label="dismiss">
-                  ×
-                </button>
-              </div>
-              {curDay === 0 ? (
-                <div class="sf-btns">
-                  <button
-                    type="button"
-                    class={settings.value.depTime === '14:00' ? 'on' : ''}
-                    onClick={() => updateSettings({ depTime: '14:00' })}
-                  >
-                    {tx(L, ['准点 14:00', 'On time 14:00'])}
-                  </button>
-                  <button
-                    type="button"
-                    class={settings.value.depTime === '15:00' ? 'on' : ''}
-                    onClick={() => updateSettings({ depTime: '15:00' })}
-                  >
-                    {tx(L, ['晚出门 +60分', '+60m (15:00)'])}
-                  </button>
-                </div>
-              ) : curDay === 1 ? (
-                <div class="sf-btns">
-                  <button
-                    type="button"
-                    class={branch.value === 'main' && preset.value !== 'windy' ? 'on' : ''}
-                    onClick={() => switchSeaBranch('main')}
-                  >
-                    {tx(L, ['风平浪静 · 登渔排', 'Calm · Tanka Rafts'])}
-                  </button>
-                  <button
-                    type="button"
-                    class={branch.value === 'alt' || preset.value === 'windy' ? 'on' : ''}
-                    onClick={() => switchSeaBranch('alt')}
-                  >
-                    {tx(L, ['大风停航 · 岸上吃', 'Windy · Shore Food'])}
-                  </button>
-                </div>
-              ) : (
-                <div class="sf-btns">
-                  <button
-                    type="button"
-                    class={preset.value === 'classic' ? 'on' : ''}
-                    onClick={() => selectPresetAction('classic')}
-                  >
-                    {tx(L, ['经典 · 跨海缆车', 'Classic Cableway'])}
-                  </button>
-                  <button
-                    type="button"
-                    class={preset.value === 'lighthouse' ? 'on' : ''}
-                    onClick={() => selectPresetAction('lighthouse')}
-                  >
-                    {tx(L, ['慢游 · 自由灯塔', 'Slow Lighthouse'])}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
+          {showOverlays && !storyForkDismissed.value && <StoryForkCard curDay={curDay} />}
 
-          {/* Bottom-center 5-Chapter Storyboard Strip & Stamp Mini-Bar */}
           {showOverlays && (
             <div class="map-bottom-dock">
               {stamps.length > 0 && (
                 <div class="stamp-bar" data-stamp-bar>
                   <span class="mono">
-                    ⚓ {tx(L, ['集章', 'Stamps'])} <b>{stamps.length}/12</b>
+                    <IconAnchor size={12} /> {tx(L, ['集章', 'Stamps'])} <b>{stamps.length}/12</b>
                   </span>
                   {stamps.slice(-5).map((sid) => {
                     const stp = PLANNER.getStop(sid);
@@ -650,8 +849,8 @@ export function App() {
                       </button>
                     );
                   })}
-                  <button type="button" class="sb-go" onClick={() => (sheet.value = 'pass')}>
-                    {tx(L, ['印明信片', 'Postcard'])}
+                  <button type="button" class="sb-go" onClick={() => (sheet.value = 'journal')}>
+                    {tx(L, ['旅行手账', 'Journal'])}
                   </button>
                   <button type="button" class="sb-clr" onClick={clearStampsAction} aria-label="clear stamps">
                     ×
@@ -673,7 +872,7 @@ export function App() {
                       }}
                     >
                       <b>{c.no}</b>
-                      <span>{L === 'en' ? c.en : c.zh}</span>
+                      <span>{isNonZhLang(L) ? c.en : c.zh}</span>
                     </button>
                   ))}
                 </div>
@@ -681,11 +880,10 @@ export function App() {
             </div>
           )}
 
-          {/* 48H Film Cruise Mode Subtitle Bar */}
           {filmMode.value && playing && (
             <div class="film-caption" data-film-caption>
               <div class="fc-meta mono">
-                <span>🎬 {tx(L, ['48H 微电影巡航', '48H FILM CRUISE'])}</span>
+                <span><IconFilm size={12} /> {tx(L, ['48H 微电影巡航', '48H FILM CRUISE'])}</span>
                 <span>{fmtT(activeT, cal.dayLabels)}</span>
                 <span>{filmKm.toFixed(1)} km · ≈¥{money(filmSpend)}</span>
                 <button
@@ -701,26 +899,64 @@ export function App() {
               <div class="fc-title">
                 {filmChapter ? `${filmChapter.no} · ` : ''}
                 {filmCur.type === 'leg'
-                  ? `${L === 'en' ? filmCur.x.mode_en : filmCur.x.mode_zh} → ${L === 'en' ? curStop.card_title_en : curStop.card_title_zh}`
-                  : L === 'en'
+                  ? `${isNonZhLang(L) ? filmCur.x.mode_en : filmCur.x.mode_zh} → ${isNonZhLang(L) ? curStop.card_title_en : curStop.card_title_zh}`
+                  : isNonZhLang(L)
                     ? curStop.name_en
                     : curStop.name_zh}
               </div>
               <div class="fc-sub">
                 {filmChapter
-                  ? L === 'en'
+                  ? isNonZhLang(L)
                     ? filmChapter.subtitleEn
                     : filmChapter.subtitleZh
-                  : L === 'en'
+                  : isNonZhLang(L)
                     ? curStop.one_liner_en
                     : curStop.one_liner_zh}
               </div>
             </div>
           )}
 
+          {launched.value && !sheet.value && (
+            <div class="map-zoom-pill" role="group" aria-label={tx(L, ['缩放地图', 'Zoom map'])} data-zoom-pill>
+              <button type="button" aria-label={tx(L, ['平滑放大', 'Zoom in smoothly'])} onClick={() => engineRef.current?.smoothZoom(0.95)}>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </button>
+              <i class="mzp-sep" aria-hidden="true" />
+              <button type="button" aria-label={tx(L, ['平滑缩小', 'Zoom out smoothly'])} onClick={() => engineRef.current?.smoothZoom(-0.95)}>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+          )}
+
+          {launched.value && !sheet.value && !isPresent && (
+            <div class={`map-legend ${legendOpen ? 'open' : ''}`} data-map-legend>
+              <button type="button" class="ml-toggle" onClick={() => setLegendOpen(!legendOpen)}>
+                <span class="ml-swatches" aria-hidden="true">
+                  <i class="sw-done" />
+                  <i class="sw-todo" />
+                  <i class="sw-wet" />
+                </span>
+                {txBi(L, ['图例', 'Legend'])} {legendOpen ? '▾' : '▴'}
+              </button>
+              {legendOpen && (
+                <div class="ml-panel">
+                  <div class="ml-row"><span class="ml-line done" /> {txBi(L, ['已走行程（公路实线）', 'Passed road (solid)'])}</div>
+                  <div class="ml-row"><span class="ml-line todo" /> {txBi(L, ['待走行程（陆路虚线）', 'Upcoming (dashed)'])}</div>
+                  <div class="ml-row"><span class="ml-line wet" /> {txBi(L, ['渡轮 / 跨海索道', 'Ferry / Cableway'])}</div>
+                  <div class="ml-row"><span class="ml-line rail" /> {txBi(L, ['海南东环高铁', 'Hainan East HSR'])}</div>
+                  <div class="ml-row"><span class="ml-dot stop" /> {txBi(L, ['行程站点搪瓷徽章', 'Stop badge'])}</div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div class="attrib mono">
             {basemap.value === 'sat'
-              ? onlineHdTiles.value
+              ? onlineHdTiles.value && !forcedOffline.value
                 ? 'HD World Imagery © Esri (Online + Offline Mercator) · Vector © OpenStreetMap'
                 : 'Native Web Mercator Imagery © Esri World Imagery · Vector © OpenStreetMap (ODbL)'
               : basemap.value === 'topo'
@@ -737,7 +973,15 @@ export function App() {
           <LaunchCard onSail={() => cruiseRef.current?.start()} />
         </section>
 
-        <Drawer onFocusStop={(coord) => engineRef.current?.flyToCoord(coord, 14.0)} />
+        {!isPresent && (
+          <Drawer
+            onFocusStop={(coord) => {
+              engineRef.current?.triggerClickRipple(coord);
+              engineRef.current?.flyToCoord(coord, 14.0);
+            }}
+            onToggleCruise={() => cruiseRef.current?.toggle()}
+          />
+        )}
       </main>
 
       <Timeline
@@ -745,11 +989,68 @@ export function App() {
         onNextCruise={() => cruiseRef.current?.jumpNext()}
       />
 
-      <RouteEditor />
+      {!isPresent && (
+        <nav class="mob-tabbar" aria-label="Mobile navigation" data-mob-tabbar>
+          <button
+            type="button"
+            class={mobileNav.value === 'map' ? 'on' : ''}
+            onClick={() => {
+              mobileNav.value = 'map';
+              mobileSheetState.value = 'peek';
+            }}
+          >
+            <IconMap size={17} />
+            <span>{txShort(L, ['地图', 'Map'])}</span>
+          </button>
+          <button
+            type="button"
+            class={mobileNav.value === 'trip' ? 'on' : ''}
+            onClick={() => {
+              mobileNav.value = 'trip';
+              if (tab.value === 'explore') tab.value = 'log';
+              mobileSheetState.value = 'half';
+            }}
+          >
+            <IconList size={17} />
+            <span>{txShort(L, ['行程', 'Trip'])}</span>
+          </button>
+          <button
+            type="button"
+            class={mobileNav.value === 'explore' ? 'on' : ''}
+            onClick={() => {
+              mobileNav.value = 'explore';
+              tab.value = 'explore';
+              mobileSheetState.value = 'half';
+            }}
+          >
+            <IconSearch size={17} />
+            <span>{txShort(L, ['探索', 'Explore'])}</span>
+          </button>
+          <button
+            type="button"
+            class={mobileNav.value === 'me' ? 'on' : ''}
+            onClick={() => {
+              mobileNav.value = 'me';
+              mobileSheetState.value = 'half';
+            }}
+          >
+            <IconUsers size={17} />
+            <span>{txShort(L, ['我的', 'Me'])}</span>
+          </button>
+        </nav>
+      )}
+
+      {!isPresent && <RouteEditor onViewNewRoute={() => engineRef.current?.fitItinerary(activeChain.value, true)} />}
+      {!editorOpen.value && <ScheduleConflictModal />}
       <Sheets
         onJumpStop={(id) => {
           const s = PLANNER.getStop(id);
           if (s) engineRef.current?.flyToCoord([s.coord.wgs84.lng, s.coord.wgs84.lat], 13.8);
+        }}
+        onFitRoute={() => engineRef.current?.fitItinerary(activeChain.value, true)}
+        onReplayTrip={() => {
+          setTimeClamped(cal.start, false);
+          cruiseRef.current?.start();
         }}
       />
       <PhotoLightbox />

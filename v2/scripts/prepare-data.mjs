@@ -54,6 +54,10 @@ const EXTRA_IDS = new Set([
   'dongdongyuan-studio', 'xincun-night-market', 'danjia-yuyue',
   'lingshui-railway-station', 'xincun-mangrove-wetland-park', 'clearwater-bay-maritime-art-center',
   'lian-haifeng-town-shops', 'xincun-ebike-rental-charging', 'lingshui-people-hospital',
+  // Additional rich Lingshui travel-guide spots
+  'lian-haigui-town', 'lian-kayak-donglong', 'lingshui-ich-hall', 'xincun-fish-port', 'bifenggang-dessert',
+  'dongrong-food-plaza', 'singing-beach-qingshui', 'guangpo-poached-chicken', 'rf-bay-water-sports',
+  'yetian-ancient-village', 'lingshui-soviet-site', 'lingshui-laoba-teahouse', 'chiling-tidepool-reef',
 ]);
 
 const PH_BANNED = new Set(['lagoon-1', 'fjz-3', 'regional-1']);

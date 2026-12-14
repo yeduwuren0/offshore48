@@ -1,4 +1,5 @@
 import type { BudgetResult, ChainItem, Lang, Stop, TripSettings } from './types';
+import { isNonZhLang } from '../i18n/multilingual';
 import { hhmm } from './time';
 
 export interface TideDay {
@@ -65,7 +66,8 @@ export function sunForDec(dk: string): { sunrise: string; sunset: string } {
 }
 
 export interface FerryCutoff {
-  id: 'monkey' | 'daidai' | 'fjz';
+  id: 'monkey' | 'daidai' | 'fjz' | 'rafts';
+  stopIds: readonly string[];
   shortZh: string;
   shortEn: string;
   nameZh: string;
@@ -74,28 +76,57 @@ export interface FerryCutoff {
   cutStr: string;
   leftMin: number;
   passed: boolean;
+  inRoute: boolean;
+  scheduledDay?: number;
 }
 
 const FERRY_BASE = [
-  { id: 'monkey' as const, shortZh: '猴岛入园', shortEn: 'Monkey', nameZh: '南湾猴岛 · 停止入园', nameEn: 'Nanwan Monkey Island · Last Entry', cutMin: 16 * 60 + 50, cutStr: '16:50' },
-  { id: 'daidai' as const, shortZh: '呆呆末班船', shortEn: 'Daidai', nameZh: '呆呆岛 · 末班离岛船', nameEn: 'Daidai Island · Last Ferry', cutMin: 17 * 60, cutStr: '17:00' },
-  { id: 'fjz' as const, shortZh: '分界洲离岛', shortEn: 'Fenjiezhou', nameZh: '分界洲 · 保守离岛参考', nameEn: 'Fenjiezhou · Plan to Leave By', cutMin: 18 * 60, cutStr: '18:00' },
+  { id: 'monkey' as const, stopIds: ['S11', 'G3', 'G4'] as const, shortZh: '猴岛', shortEn: 'Monkey', nameZh: '南湾猴岛 · 停止入园', nameEn: 'Nanwan Monkey Island · Last Entry', cutMin: 16 * 60 + 50, cutStr: '16:50' },
+  { id: 'daidai' as const, stopIds: ['P_daidai-island'] as const, shortZh: '呆呆', shortEn: 'Daidai', nameZh: '呆呆岛 · 末班离岛船', nameEn: 'Daidai Island · Last Ferry', cutMin: 17 * 60, cutStr: '17:00' },
+  { id: 'rafts' as const, stopIds: ['S08'] as const, shortZh: '渔排', shortEn: 'Rafts', nameZh: '疍家渔排 · 回程船确认', nameEn: 'Tanka Rafts · Confirm Return Boat', cutMin: 17 * 60, cutStr: '17:00' },
+  { id: 'fjz' as const, stopIds: ['S06', 'G1', 'G2'] as const, shortZh: '分界洲', shortEn: 'FJZ', nameZh: '分界洲 · 保守离岛参考', nameEn: 'Fenjiezhou · Plan to Leave By', cutMin: 18 * 60, cutStr: '18:00' },
 ];
 
-export function getFerryStatuses(tMinutes: number): FerryCutoff[] {
-  const tod = ((Math.round(tMinutes) % 1440) + 1440) % 1440;
-  return FERRY_BASE.map((r) => ({
-    ...r,
-    leftMin: r.cutMin - tod,
-    passed: tod >= r.cutMin,
-  }));
+export function getFerryStatuses(
+  tMinutes: number,
+  activeStopIds?: ReadonlySet<string>,
+  stopDayMap?: ReadonlyMap<string, number>
+): FerryCutoff[] {
+  const rounded = Math.round(tMinutes);
+  const tod = ((rounded % 1440) + 1440) % 1440;
+  const curDay = Math.max(0, Math.min(2, Math.floor(rounded / 1440)));
+  return FERRY_BASE.map((r) => {
+    const inRoute = !activeStopIds || r.stopIds.some((id) => activeStopIds.has(id));
+    let scheduledDay: number | undefined;
+    if (stopDayMap && inRoute) {
+      for (const id of r.stopIds) {
+        const d = stopDayMap.get(id);
+        if (d != null && (scheduledDay == null || d < scheduledDay)) scheduledDay = d;
+      }
+    }
+    const leftMin =
+      scheduledDay != null ? (scheduledDay - curDay) * 1440 + r.cutMin - tod : r.cutMin - tod;
+    const passed =
+      scheduledDay != null ? curDay > scheduledDay || (curDay === scheduledDay && tod >= r.cutMin) : tod >= r.cutMin;
+    return {
+      ...r,
+      leftMin,
+      passed,
+      inRoute,
+      scheduledDay,
+    };
+  });
 }
 
 export function fmtCountdown(leftMin: number, lang: Lang): string {
-  if (leftMin <= 0) return lang === 'en' ? 'Past cutoff' : '已过参考时点';
+  if (leftMin <= 0) return isNonZhLang(lang) ? 'Past cutoff' : '已过参考时点';
+  if (leftMin >= 1440) {
+    const days = Math.floor(leftMin / 1440);
+    return isNonZhLang(lang) ? `In ${days}d+` : `${days}天后参照`;
+  }
   const h = Math.floor(leftMin / 60);
   const m = leftMin % 60;
-  if (lang === 'en') return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+  if (isNonZhLang(lang)) return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
   return h > 0 ? `距参考 ${h}h${m}m` : `距参考 ${m}分`;
 }
 
@@ -194,12 +225,12 @@ export function buildShareSummary(opts: {
   const lo = Math.max(0, budget.lean.total - (studentPreview ? STUDENT_SAVINGS.max : 0));
   const hi = Math.max(lo, budget.comfort.total - (studentPreview ? STUDENT_SAVINGS.min : 0));
   const head =
-    lang === 'en'
+    isNonZhLang(lang)
       ? `Offshore 48 Hours (${dates[0]}–${dates[2]}, ${settings.depTime}, ${settings.party}p) · Est. ¥${lo}–${hi}/pp${studentPreview ? ' (incl. est. student discount)' : ''}`
       : `《离岸48小时》陵水行程（${dates[0]}–${dates[2]} · ${settings.depTime}出发 · ${settings.party}人）· 人均 ¥${lo}–${hi}${studentPreview ? '（含估算学生证优惠）' : ''}`;
   const lines = stops.map((c) => {
     const s = c.x;
-    const nm = lang === 'en' ? s.card_title_en : s.card_title_zh;
+    const nm = isNonZhLang(lang) ? s.card_title_en : s.card_title_zh;
     return `${s.no || '·'} ${hhmm(s.visitStart ?? s.arrive)} ${nm}`;
   });
   return `${head}\n${lines.join('\n')}\n${url}`;
@@ -208,7 +239,7 @@ export function buildShareSummary(opts: {
 export function rulerEstimate(km: number, lang: Lang): string {
   const driveMin = Math.max(3, Math.round((km * 1.28) / 0.65)); // ~39 km/h coastal road avg with 1.28 detour
   const walkMin = Math.max(1, Math.round((km * 1.15) / 0.075)); // ~4.5 km/h
-  if (lang === 'en') {
+  if (isNonZhLang(lang)) {
     return `${km.toFixed(2)} km straight · ~${driveMin} min drive / ~${walkMin} min walk`;
   }
   return `直线 ${km.toFixed(2)} km · 车程约 ${driveMin} 分 / 步行约 ${walkMin} 分`;

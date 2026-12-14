@@ -1,0 +1,522 @@
+@font-face {
+  font-family: "Coast Serif";
+  src: url("./headline.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+.coast {
+  --paper: #fffaf0;
+  --marine: #073958;
+  --jade: #006e6a;
+  --line: #d8d7c9;
+  --gold: #ffcf62;
+  --serif: "Coast Serif", "Noto Serif SC", "Songti SC", SimSun, serif;
+  --gutter: clamp(24px, 5.5vw, 124px);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: #045d87;
+  color: var(--paper);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 400 15px/1.5 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+}
+.coast::backdrop { background: #045d87; }
+.coast :where(h1,h2,p,dl,dd) { margin: 0; }
+.coast button {
+  border: none;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color .18s, color .18s, border-color .18s, transform .18s;
+}
+.coast :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.coast-poster {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  --ticket-width: clamp(438px, 36vw, 548px);
+  padding: max(92px, env(safe-area-inset-top)) var(--gutter) 48px;
+}
+.coast-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.coast-harbour {
+  /* The painting and the live scene always share the same crop. */
+  --x: 33%;
+  --y: 55%;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: calc(-1 * var(--x)) calc(-1 * var(--y));
+  width: max(100cqw, 159.88cqh);
+  height: max(100cqh, 62.55cqw);
+  background: url("./bay.webp") center / 100% 100% no-repeat;
+}
+.coast-harbour canvas {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 70.565%;
+}
+.coast-nav {
+  position: absolute;
+  inset: max(4vh, 22px, env(safe-area-inset-top)) var(--gutter) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fffef3;
+}
+.coast-logo, .coast-lang, .coast-audio span, .coast-ticket header,
+.coast-intro, .coast-prefs strong, .coast-actions {
+  display: flex;
+  align-items: center;
+}
+.coast-logo { gap: 12px; font-size: 17px; font-weight: 700; letter-spacing: .17em; }
+.coast-logo svg { width: 48px; }
+.coast-logo small { display: block; font: 500 10px/1.5 "OffshoreMono", monospace; letter-spacing: .115em; }
+.coast-lang, .coast .coast-audio, .coast .coast-motion {
+  border: 1px solid #fffc;
+  border-radius: 40px;
+  background: #063a5b73;
+  backdrop-filter: blur(8px);
+  padding: 4px;
+  color: white;
+  font-size: 13px;
+}
+.coast-lang { position: relative; }
+.coast-lang svg { width: 17px; margin: 0 7px 0 10px; }
+.coast-lang button { height: 30px; min-width: 38px; border-radius: 30px; padding: 0 10px; white-space: nowrap; }
+.coast-lang [aria-pressed="true"] { background: var(--paper); color: var(--marine); font-weight: 700; }
+.coast-lang-more { font-size: 12px; padding: 0 10px !important; }
+.coast-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 116px;
+  padding: 5px;
+  border-radius: 14px;
+  background: rgba(6, 44, 72, .95);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 224, 152, .45);
+  box-shadow: 0 14px 32px rgba(4, 24, 38, .42);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.coast-lang-menu button {
+  width: 100%;
+  justify-content: flex-start;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #fffaf0;
+}
+.coast-lang-menu button:hover { background: rgba(255, 250, 240, .14); }
+.coast-lang-menu button[aria-pressed="true"] { background: var(--paper); color: var(--marine); font-weight: 700; }
+.coast-controls {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 5%;
+  display: flex;
+  gap: 12px;
+}
+.coast .coast-audio, .coast .coast-motion { gap: 9px; padding: 11px 17px; }
+.coast .coast-motion[aria-pressed="false"] {
+  background: var(--gold);
+  color: var(--marine);
+  border-color: #fff0b3;
+  font-weight: 700;
+}
+.coast-motion[aria-pressed="false"] svg { fill: currentColor; }
+.coast-audio span { gap: 2px; }
+.coast-audio i { width: 2px; background: currentColor; border-radius: 2px; }
+.coast-audio[aria-pressed="true"] i { animation: surf .78s ease-in-out alternate infinite; color: var(--gold); }
+@keyframes surf { to { transform: scaleY(.3); } }
+
+/* The masthead sits in the open sky above the lighthouse. */
+.coast-heading {
+  position: absolute;
+  top: 13%;
+  width: min(52%, 87vh, 100% - var(--ticket-width) - var(--gutter) - 5%);
+  left: 3.8%;
+  text-align: center;
+  container-type: inline-size;
+  text-shadow: 0 3px 10px #003f6924;
+}
+.coast-english {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  justify-content: center;
+  font: 500 3cqw/1.3 "OffshoreNR", Georgia, serif;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.coast-english::before, .coast-english::after {
+  content: "";
+  width: 9%;
+  height: 1px;
+  background: currentColor;
+}
+.coast h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 900 14.85cqw/1.18 var(--serif);
+  letter-spacing: -.055em;
+  transform: rotate(-3deg) skewX(-6deg);
+  margin: 1.6cqw 0 3.7cqw;
+  color: #fff6d9;
+  text-shadow: 0 .5cqw 0 #00518d, 0 .85cqw 1.8cqw #00274538;
+}
+.coast h1 span {
+  position: relative;
+  font: 700 22.8cqw/.92 "OffshoreNR", Georgia, serif;
+  letter-spacing: -.076em;
+  color: var(--gold);
+  margin: 0 .094em 0 .04em;
+  transform: translateY(.025em) skewX(-3deg);
+}
+.coast h1 svg { position: absolute; bottom: -.015em; left: 0; width: 110%; transform: rotate(-2deg); }
+.coast-heading p,
+.coast-heading .coast-tagline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+  padding: 7px 22px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(6, 44, 72, .72) 0%, rgba(7, 57, 88, .82) 50%, rgba(6, 44, 72, .72) 100%);
+  border: 1px solid rgba(255, 224, 152, .44);
+  backdrop-filter: blur(8px);
+  color: #fff7e2;
+  font-family: var(--serif);
+  font-size: clamp(12.5px, 1.85cqw, 18px);
+  letter-spacing: .16em;
+  font-weight: 500;
+  line-height: 1.45;
+  text-shadow: 0 1px 6px rgba(3, 24, 40, .45);
+  box-shadow: 0 8px 24px rgba(4, 28, 46, .28);
+}
+.coast:lang(en) .coast-heading p,
+.coast:lang(en) .coast-heading .coast-tagline {
+  font-family: "OffshoreNR", Georgia, serif;
+  font-style: italic;
+  letter-spacing: .04em;
+}
+
+/* Cream stock, a dark ink header and a transparent tear line. */
+.coast-ticket {
+  --inset: 28px;
+  --row-h: 82px;
+  --row-gap: 10px;
+  width: var(--ticket-width);
+  color: var(--marine);
+  border-radius: 17px;
+  overflow: hidden;
+  filter: drop-shadow(0 18px 24px #00283b45) drop-shadow(0 2px 3px #001d2b29);
+}
+.coast-ticket header {
+  background: var(--marine);
+  padding: 19px var(--inset);
+  color: var(--paper);
+  gap: 12px;
+}
+.coast-ticket header svg { width: 32px; color: var(--gold); }
+.coast-ticket header b { font: 800 23px/1.35 var(--serif); letter-spacing: .08em; }
+.coast-ticket header span {
+  font: 500 12px/1.2 "OffshoreMono", monospace;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+.coast:lang(en) header span { font-size: 17px; }
+.coast-barcode { margin-left: auto; font-size: 11px; letter-spacing: .18em; text-align: center; }
+.coast-ticket header > * { white-space: nowrap; }
+.coast-barcode::before {
+  content: "";
+  display: block;
+  width: 94px;
+  height: 21px;
+  margin-bottom: 3px;
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px,
+    currentColor 3px 5px, transparent 5px 6px, currentColor 6px 7px, transparent 7px 10px,
+    currentColor 10px 14px, transparent 14px 16px, currentColor 16px 18px, transparent 18px 21px);
+}
+.coast-body, .coast-stub { background: var(--paper); padding-inline: var(--inset); }
+.coast-intro { padding: 20px 0 14px; justify-content: space-between; }
+.coast h2 { font-size: 19px; font-weight: 700; letter-spacing: .03em; }
+.coast-intro span { font-size: 14px; color: #496578; font-weight: 500; }
+.coast-routes { display: grid; gap: var(--row-gap); }
+.coast-routes button {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  min-height: var(--row-h);
+  border: 1px solid var(--line);
+  padding: 8px 16px 8px 9px;
+  gap: 16px;
+  border-radius: 10px;
+  background: #fffdf7;
+}
+.coast-art {
+  flex: none;
+  width: calc((var(--row-h) - 20px) / .7);
+  aspect-ratio: 10/7;
+  background: url("./routes.svg") center top / 100% 300% no-repeat;
+  border-radius: 5px;
+}
+[data-route="lighthouse"] .coast-art { background-position-y: center; }
+[data-route="windy"] .coast-art { background-position-y: bottom; }
+.coast-caption strong { font-size: 18px; letter-spacing: .03em; }
+.coast-caption em { font: italic 15px "OffshoreNR", Georgia, serif; color: #496578; margin-left: 10px; }
+.coast-caption small { display: block; color: #506371; font-size: 13px; margin-top: 4px; }
+.coast-check { flex: none; margin-left: auto; width: 21px; height: 21px; border-radius: 50%; border: 1.5px solid #a6b5b7; display: grid; place-items: center; }
+.coast-check svg { width: 16px; height: 16px; stroke-width: 3; opacity: 0; color: white; transition: opacity .16s, transform .16s; transform: scale(.6); }
+.coast-routes button[aria-pressed="true"] {
+  background: #e2f3ec;
+  border-color: var(--jade);
+  box-shadow: inset 0 0 0 1px var(--jade);
+}
+.coast-routes [aria-pressed="true"] strong { color: var(--jade); }
+.coast-routes [aria-pressed="true"] .coast-check { background: var(--jade); border-color: var(--jade); }
+.coast-routes [aria-pressed="true"] svg { opacity: 1; transform: scale(1); }
+.coast-body p { font-size: 13px; padding-bottom: 8px; color: #954326; }
+.coast-prefs { display: flex; flex-direction: column-reverse; }
+.coast-prefs .coast-setup { justify-content: flex-start; gap: 8px; min-height: 57px; font-size: 14px; }
+.coast-setup span + span::before { content: "·"; margin-right: 8px; }
+.coast-prefs strong { margin-left: auto; gap: 5px; color: var(--jade); }
+.coast-prefs svg { width: 17px; }
+.coast-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 10px;
+  min-height: calc(3 * var(--row-h) + 2 * var(--row-gap));
+  align-content: space-evenly;
+  border-block: 1px solid var(--line);
+}
+.coast-fields label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: 13px; }
+.coast-fields div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.coast-fields input, .coast-fields button {
+  min-width: 0;
+  height: 42px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 14px;
+  color: inherit;
+}
+.coast-fields input { padding: 0 7px; width: 100%; }
+.coast-fields [aria-pressed="true"] { background: var(--jade); color: white; border-color: var(--jade); }
+.coast-rip {
+  --cut: 12px;
+  height: 26px;
+  background: var(--paper);
+  padding-inline: 23px;
+  display: flex;
+  align-items: center;
+  mask: radial-gradient(circle at left, transparent var(--cut), black calc(var(--cut) + 1px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at right, transparent var(--cut), black calc(var(--cut) + 1px)) right / 51% 100% no-repeat;
+}
+.coast-rip::after { content: ""; width: 100%; height: 1px; background: repeating-linear-gradient(90deg, #a5b3b6 0 6px, transparent 6px 11px); }
+.coast-stub { padding-block: 9px 26px; }
+.coast-stub dl { display: flex; justify-content: space-between; align-items: center; }
+.coast-stub dl div:last-child { text-align: right; }
+.coast-stub dt { color: #526978; font-size: 13px; margin-bottom: 3px; }
+.coast-stub dd { font: bold 23px/1.35 Arial, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.coast-stub dd small { font: 600 14px "OffshoreSC", sans-serif; }
+.coast-stub dl div:last-child dd { color: #b73b20; }
+.coast-actions { margin-top: 20px; gap: 12px; }
+.coast-actions button { min-height: 54px; gap: 10px; font-size: 16px; font-weight: 700; border-radius: 9px; }
+.coast #sail { flex: 1.45; color: white; background: #d74623; letter-spacing: .03em; }
+.coast #sail svg { transition: transform .2s; }
+.coast #browse { flex: 1; border: 1px solid #80929a; }
+@media (hover:hover) {
+  .coast-lang button[aria-pressed="false"]:hover { background: #fffae829; }
+  .coast .coast-audio:hover, .coast .coast-motion:hover { background: var(--marine); color: white; }
+  .coast-routes button:hover, .coast-fields button:hover { border-color: var(--jade); }
+  .coast-setup:hover strong { text-decoration: underline; }
+  .coast #sail:hover { background: #b9371c; }
+  .coast #sail:hover svg { transform: translateX(4px); }
+  .coast #browse:hover { background: var(--marine); color: var(--paper); }
+}
+@media (min-aspect-ratio: 19/10) {
+  .coast-harbour { width: 100%; height: 120%; }
+  .coast-heading { left: 9%; }
+}
+@media (max-width: 1230px) {
+  .coast { --gutter: 3.8vw; }
+  .coast-ticket { --inset: 21px; }
+  .coast-heading { left: 2%; top: 15%; }
+  .coast-harbour { --x: 47%; }
+}
+@media (max-width: 1010px) {
+  .coast-poster { --ticket-width: 400px; }
+  .coast-harbour { --x: 41%; }
+  .coast-ticket { --inset: 18px; --row-h: 76px; }
+  .coast-routes button { gap: 11px; padding-right: 12px; }
+  .coast-caption small { font-size: 12px; }
+  .coast-heading p { font-size: 13px; }
+}
+@media (max-height: 810px) {
+  .coast-poster { padding-block: 78px 28px; }
+  .coast-nav { top: 20px; }
+  .coast-ticket { --row-h: 75px; --row-gap: 8px; }
+  .coast-ticket header { padding-block: 12px; }
+  .coast-intro { padding-block: 14px 12px; }
+  .coast-prefs .coast-setup { min-height: 50px; }
+  .coast-stub { padding-block: 6px 21px; }
+  .coast-actions { margin-top: 15px; }
+  .coast-actions button { min-height: 48px; }
+}
+@media (max-height: 680px) {
+  .coast-nav { top: 12px; }
+  .coast-poster { padding-block: 62px 15px; }
+  .coast-ticket { --row-h: 65px; --row-gap: 6px; }
+  .coast-routes button { padding-block: 5px; }
+  .coast-intro { padding-block: 9px; }
+  .coast-prefs .coast-setup { min-height: 42px; }
+  .coast-stub { padding-block: 4px 16px; }
+}
+@media (max-width: 850px), (max-aspect-ratio: 9/10) {
+  .coast { --gutter: clamp(18px, 5vw, 42px); }
+  .coast-poster {
+    --sky: clamp(212px, min(36svh, 88vw), 500px);
+    --ticket-width: min(100%, 484px);
+    align-items: start;
+    justify-items: center;
+    padding: var(--sky) 14px max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(#017d88 28%, #004766);
+  }
+  .coast-scene {
+    height: calc(1.12 * var(--sky));
+    mask-image: linear-gradient(black 85%, transparent);
+  }
+  .coast-harbour { --x: 4%; --y: 0%; width: max(100%, var(--sky) * 1.8); height: 100%; }
+  .coast-nav { top: max(14px, env(safe-area-inset-top)); }
+  .coast-logo { gap: 7px; font-size: 14px; }
+  .coast-logo svg { width: 35px; }
+  .coast-logo small { font-size: 8px; }
+  .coast-lang { font-size: 12px; padding: 2px; }
+  .coast-lang svg { display: none; }
+  .coast-lang button { min-width: 30px; padding: 0 6px; }
+  .coast-lang-more { height: 28px; padding: 0 4px; font-size: 11px; }
+  .coast-controls { display: contents; }
+  .coast .coast-audio { position: absolute; padding: 0; width: 34px; height: 34px; top: calc(var(--sky) - 44px); right: var(--gutter); font-size: 0; gap: 0; }
+  .coast .coast-motion {
+    position: absolute;
+    top: calc(var(--sky) - 44px);
+    left: var(--gutter);
+    gap: 5px;
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  .coast-motion svg { width: 16px; height: 16px; }
+  .coast-audio span { display: none; }
+  .coast-heading { left: 50%; transform: translateX(-50%); top: max(55px, var(--sky) * .19); width: min(95%, var(--sky) * 1.14); }
+  .coast-heading p { display: none; }
+  .coast h1 { margin: 1.5cqw 0 0; font-size: 15.3cqw; }
+  .coast-english { font-size: 3.5cqw; }
+  .coast-ticket { --inset: 18px; --row-h: 68px; --row-gap: 8px; border-radius: 13px; }
+  .coast-ticket header { gap: 9px; padding-block: 11px; }
+  .coast-ticket header svg { width: 26px; }
+  .coast-ticket header b { font-size: 19px; }
+  .coast-ticket header span { font-size: 10px; }
+  .coast:lang(en) header span { font-size: 14px; }
+  .coast-barcode { font-size: 9px; }
+  .coast-barcode::before { height: 14px; width: 74px; margin-bottom: 1px; }
+  .coast-intro { padding-block: 12px 10px; }
+  .coast h2 { font-size: 17px; }
+  .coast-intro span { font-size: 12px; }
+  .coast-routes button { padding: 6px 10px 6px 7px; gap: 10px; }
+  .coast-caption strong { font-size: 16px; }
+  .coast-caption em { font-size: 14px; margin-left: 7px; }
+  .coast-caption small { font-size: 12px; margin-top: 2px; }
+  .coast-check { width: 18px; height: 18px; }
+  .coast-prefs .coast-setup { gap: 6px; font-size: 12px; min-height: 47px; }
+  .coast-setup span + span::before { margin-right: 6px; }
+  .coast-fields button { font-size: 12px; }
+  .coast-fields input { font-size: 16px; }
+  .coast-rip { --cut: 8px; height: 18px; padding-inline: 18px; }
+  .coast-stub { padding-block: 6px 18px; }
+  .coast-stub dt { font-size: 12px; }
+  .coast-stub dd { font-size: 19px; }
+  .coast-stub dd small { font-size: 12px; }
+  .coast-actions { gap: 9px; margin-top: 15px; }
+  .coast-actions button { font-size: 14px; gap: 7px; min-height: 48px; }
+  .coast-actions svg { width: 18px; }
+}
+@media (min-width: 551px) and (max-width: 850px), (min-width: 551px) and (max-aspect-ratio: 9/10) {
+  .coast-poster { --sky: clamp(265px, 100svh - 560px, 56vw); }
+  .coast-heading { left: 37%; width: min(65%, var(--sky) * 1.13); }
+}
+@media (max-width: 380px), (max-width: 850px) and (max-height: 780px) {
+  .coast-ticket { --inset: 14px; --row-h: 61px; --row-gap: 6px; }
+  .coast-routes button { padding: 4px 8px 4px 5px; gap: 8px; }
+  .coast-ticket header { padding-block: 9px; }
+  .coast-intro { padding-block: 9px 8px; }
+  .coast-prefs .coast-setup { min-height: 41px; }
+  .coast-actions { margin-top: 10px; }
+  .coast-stub { padding-block: 3px 13px; }
+  .coast-actions button { min-height: 44px; }
+  .coast:lang(en) .coast-caption small { font-size: 11px; }
+}
+@media (max-width: 355px) {
+  .coast-poster { padding-inline: 8px; }
+  .coast-ticket header { gap: 6px; }
+  .coast-ticket header span { font-size: 9px; }
+  .coast-ticket header b { font-size: 17px; }
+  .coast-barcode::before { width: 65px; }
+  .coast-caption small, .coast-prefs .coast-setup { font-size: 11px; }
+  .coast-setup > svg, .coast-caption em, .coast-actions svg { display: none; }
+  .coast-logo svg { width: 28px; }
+  .coast-logo small { font-size: 7px; }
+  .coast-stub dd { font-size: 17px; }
+  .coast-stub dt { font-size: 11px; }
+}
+@media (max-width: 550px) {
+  .coast-poster:has(.coast-body p) { --sky: max(172px, min(29svh, 80vw)); }
+  .coast-body p { font-size: 12px; padding-bottom: 4px; }
+}
+@media (max-width: 550px) and (max-height: 780px) {
+  .coast-poster:has(.coast-body p) .coast-english { display: none; }
+  .coast-poster:has(.coast-body p) .coast-heading { top: 48px; left: 43%; }
+}
+@media (max-width: 550px) and (max-height: 710px) {
+  .coast-poster { --sky: clamp(144px, 100svh - 424px, 36svh); }
+  .coast-nav, .coast .coast-audio { top: 6px; }
+  .coast-heading { top: 44px; left: 43%; }
+  .coast-english { display: none; }
+  .coast-ticket { --row-h: 54px; --row-gap: 5px; }
+  .coast-ticket header { padding-block: 6px; }
+  .coast-intro { padding-block: 6px; }
+  .coast-caption strong { font-size: 15px; }
+  .coast-caption small { margin-top: 0; }
+  .coast-prefs .coast-setup { min-height: 36px; }
+  .coast-stub { padding-block: 0 10px; }
+  .coast-fields input, .coast-fields button { height: 36px; }
+}
+.coast[data-motion="off"] .coast-harbour { background-image: url("./lingshui.webp"); }
+.coast[data-motion="off"] .coast-harbour canvas { display: none; }
+.coast[data-motion="off"] * { animation: none !important; transition: none !important; }

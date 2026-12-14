@@ -1,7 +1,28 @@
 import type { Lang } from '../core/types';
+import { isNonZhLang, translatePair } from './multilingual';
 
 export function tx(lang: Lang, pair: readonly [string, string]): string {
-  return lang === 'en' ? pair[1] : pair[0];
+  return translatePair(lang, pair, false);
+}
+
+/** Compact label for controls that already render a stacked English micro-subtitle in 'bi' mode. */
+export function txShort(lang: Lang, pair: readonly [string, string]): string {
+  return translatePair(lang, pair, true);
+}
+
+/** Full inline bilingual string when lang === 'bi' ("中文 · English"), else localized single language. */
+export function txBi(lang: Lang, pair: readonly [string, string]): string {
+  return translatePair(lang, pair, false);
+}
+
+/** Secondary English line shown strictly in bilingual ('bi') mode. */
+export function biSub(lang: Lang, en: string | undefined | null): string | null {
+  return lang === 'bi' && en ? en : null;
+}
+
+/** Pick localized text from a zh/en pair: zh & bi use Chinese, en/ja/ko/fr use English. */
+export function pickText(lang: Lang, zh: string, en: string): string {
+  return isNonZhLang(lang) ? en || zh : zh || en;
 }
 
 export function money(n: number): string {
