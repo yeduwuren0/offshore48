@@ -64,7 +64,7 @@ export function Sheets({
         {active === 'tide' && <TideSheetContent />}
         {active === 'settings' && <TripSettingsContent />}
         {active === 'smart' && <SmartPlannerContent onApplied={onFitRoute} />}
-        {active === 'journal' && <JournalSheetContent onReplayTrip={() => onReplayTrip?.()} />}
+        {active === 'journal' && <JournalSheetContent onJumpStop={onJumpStop} onReplayTrip={() => onReplayTrip?.()} />}
         {active === 'check' && <ChecklistSheetContent onJumpStop={onJumpStop} onClose={close} />}
         {active === 'photos' && <PhotosSheetContent />}
         {active === 'card' && (

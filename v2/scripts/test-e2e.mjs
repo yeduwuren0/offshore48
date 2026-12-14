@@ -248,6 +248,26 @@ async function verifyLaunchViewport(browser, baseUrl, width, height, label) {
     await page.locator('[data-mob-tabbar] button').nth(3).click();
     await page.waitForSelector('[data-mob-me]');
     await page.locator('[data-mob-tabbar] button').nth(0).click();
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.click('[data-mobile-more]');
+    await page.locator('[data-mob-more-menu] button').filter({ hasText: '旅行手账' }).click();
+    await page.click('[data-journal-day="1"]');
+    await page.click('[data-journal-place="S08"]');
+    await page.click('[data-journal-place="S08"]');
+    await page.click('[data-journal-visit="S08"]');
+    await page.waitForSelector('[data-stop-detail]');
+    // A second easeTo for the mobile drawer used to cancel the trip to the pier.
+    await page.waitForFunction(() => {
+      const map = window.__OFFSHORE_V2.engine.map;
+      const c = map.getCenter();
+      return !map.isMoving() && Math.abs(c.lng - 109.97588) < 0.0005 && Math.abs(c.lat - 18.41227) < 0.0005;
+    });
+    assert.ok(await page.evaluate(() => {
+      const m = window.__OFFSHORE_V2.engine.map;
+      const y = m.project(m.getCenter()).y + document.querySelector('#map').getBoundingClientRect().top;
+      return y > 75 && y < document.querySelector('[data-drawer]').getBoundingClientRect().top - 16;
+    }), 'The selected stop is visible above the sheet');
   }
   assert.deepEqual(errs, []);
   await context.close();
@@ -1013,21 +1033,55 @@ print(json.dumps(out))
     await page.click('[data-top-tools]');
     await page.click('[data-open-journal]');
     await page.waitForSelector('[data-journal-finale]');
+    const journalRows = page.locator('[data-journal-stop]');
+    const rowCount = await journalRows.count();
+    assert.equal(await page.locator('[data-day-group]').count(), 3);
+    assert.ok(rowCount > 2);
+    await page.click('[data-journal-next]');
+    const firstStop = await journalRows.first().getAttribute('data-journal-stop');
+    assert.equal(await page.locator('[data-chart-pin]').getAttribute('data-chart-pin'), firstStop);
+    await page.click('[data-journal-next]');
+    assert.equal(await page.locator('[data-chart-pin]').getAttribute('data-chart-pin'), await journalRows.nth(1).getAttribute('data-journal-stop'));
+    await page.click('[data-journal-prev]');
+    assert.equal(await page.locator('[data-journal-visit]').getAttribute('data-journal-visit'), firstStop);
+    await page.click('[data-journal-album]');
     await page.locator('.jf-mode-toggle button').last().click();
     const previewWidths = await page.locator('.jf-polaroid img').evaluateAll(async imgs =>
       Promise.all(imgs.map(async img => { await img.decode(); return img.naturalWidth; }))
     );
     assert.deepEqual(previewWidths, [384, 384, 384], 'Journal uses compact versions of all three photos');
+    await page.locator('.jf-polaroid').first().click();
+    await page.waitForSelector('#photoDialog[open] .ph-dlg-img.is-ready');
+    const firstPhoto = await page.locator('.ph-dlg-img').getAttribute('src');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForSelector('#photoDialog .ph-dlg-img.is-ready');
+    assert.notEqual(firstPhoto, await page.locator('.ph-dlg-img').getAttribute('src'));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#photoDialog', { state: 'hidden' });
+    await page.click('[data-journal-album]');
+    await page.click('[data-journal-day="1"]');
+    assert.equal(await page.locator('[data-chart-pin]').count(), 0);
     const [journal] = await Promise.all([
       page.waitForEvent('download'),
       page.click('[data-journal-export]'),
     ]);
     assert.equal(journal.suggestedFilename(), 'offshore48-travel-journal.png');
     assert.equal(await journal.failure(), null);
-    await page.click('[data-journal-day="1"]');
+    await journal.delete();
     const times = await page.locator('.jf-times time').allTextContents();
-    assert.ok(times.length > 0 && times.every(t => t.startsWith('D2 ')));
-    assert.equal(await page.locator('.jf-route-svg g[transform] text:not([y="-16"])').count(), times.length);
+    assert.ok(times.length > 0 && times.length < rowCount && times.every(t => /^\d\d:\d\d$/.test(t)));
+    assert.equal(await page.locator('[data-day-group="1"]').count(), 1);
+    assert.equal(await page.locator('[data-chart-day="1"]').getAttribute('opacity'), '1');
+    assert.equal(await page.locator('[data-chart-day="0"]').getAttribute('opacity'), '0.13');
+    await page.locator('[data-journal-place]').first().click();
+    assert.equal(await page.locator('[data-chart-pin]').getAttribute('data-chart-pin'),
+      await page.locator('[data-journal-stop][aria-pressed=true]').getAttribute('data-journal-stop'));
+    await page.locator('[data-journal-day="1"]').press('ArrowLeft');
+    await page.waitForSelector('[data-day-group="0"]');
+    assert.equal(await page.locator('[data-day-group="1"]').count(), 0);
+    await page.click('[data-journal-day="-1"]');
+    assert.equal(await journalRows.count(), rowCount);
+    console.log('PASS illustrated journal, timeline, day filters, photo preview and poster export');
     await page.click('.sheet-close');
 
     // 10c. Full QR -> Open Restored Link in Fresh Tab -> Compare Original Route & Budget (Tonight Ashore + Complex Lighthouse)

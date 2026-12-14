@@ -1,293 +1,137 @@
-import { dayOf, hhmm } from './time';
+import { legDistanceKm } from './planner';
+import { dayOf } from './time';
 import type { ChainItem, Lang, UnpackedGeo } from './types';
+import { isNonZhLang } from '../i18n/multilingual';
 
-export interface CoastTraceSvgData {
-  width: number;
-  height: number;
-  landPaths: string[];
-  waterPaths: string[];
-  roadPaths: string[];
-  wetPaths: string[];
-  stops: { x: number; y: number; no: string; label: string; highlight: boolean }[];
+type Point = [number, number];
+type StopItem = Extract<ChainItem, { type: 'stop' }>;
+export type JournalStop = StopItem & { day: number; xPos: number; yPos: number; name: string };
+type Caption = { title: string; x: number; y: number; w: number; anchor: JournalStop; members: JournalStop[] };
+export type CoastChart = ReturnType<typeof buildCoastChart>;
+
+// All days share the same frame. Preserve the Li'an–Fenjiezhou composition when
+// possible, then widen it for the western bays or a custom inland itinerary.
+function projector(chain: readonly ChainItem[]) {
+  const local = ([lng, lat]: Point): Point => [(lng - 109.9) * 1430, (18.665 - lat) * 1506];
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  const include = (coord: Point) => {
+    const [x, y] = local(coord);
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  };
+  for (const c of chain) {
+    if (c.type === 'leg') c.x.coords.forEach(include);
+    else if (c.type !== 'night') include([c.x.coord.wgs84.lng, c.x.coord.wgs84.lat]);
+  }
+  const scale = Math.min(1, 382 / Math.max(1, right - left), 344 / Math.max(1, bottom - top));
+  const dx = Math.max(68 - left * scale, Math.min(0, 450 - right * scale));
+  const dy = Math.max(70 - top * scale, Math.min(0, 414 - bottom * scale));
+  return (p: Point): Point => {
+    const [x, y] = local(p);
+    return [Math.round((x * scale + dx) * 10) / 10, Math.round((y * scale + dy) * 10) / 10];
+  };
 }
 
-interface Bounds {
-  minLng: number;
-  maxLng: number;
-  minLat: number;
-  maxLat: number;
-}
+// Preferred callout directions in the 520 × 520 journal illustration. A place
+// can cover several visits, but each stop retains its own precise coordinate.
+const places: [string[], string, string, number, number][] = [
+  [['S06'], '分界洲岛', 'Fenjiezhou', -48, 36],
+  [['P_qingshui-lighthouse', 'P_qingshui-bay'], '清水湾', 'Clearwater Bay', 12, 43],
+  [['S01', 'S03', 'S05'], '陵水县城', 'Lingshui', -78, -11],
+  [['S08', 'S08a', 'S10', 'S07', 'S08b', 'S09'], '新村港', 'Xincun', -61, -31],
+  [['S02'], '黎安潟湖', "Li'an Lagoon", 79, 3],
+  [['S11'], '南湾猴岛', 'Monkey Island', -34, 44],
+  [['S14'], '海归小镇', "Li'an Town", 75, -10],
+  [['S12'], '黎安校区', "Li'an Campus", 50, 32],
+  [['P_yingzhou-night-market'], '英州夜市', 'Yingzhou', -5, -49],
+  [['P_xiangshui-bay'], '香水湾', 'Perfume Bay', 72, 18],
+];
 
-function computeRouteBounds(chain: readonly ChainItem[]): Bounds {
-  let minLng = Infinity;
-  let maxLng = -Infinity;
-  let minLat = Infinity;
-  let maxLat = -Infinity;
-
-  for (const it of chain) {
-    if (it.type === 'leg') {
-      for (const [lng, lat] of it.x.coords) {
-        if (lng < minLng) minLng = lng;
-        if (lng > maxLng) maxLng = lng;
-        if (lat < minLat) minLat = lat;
-        if (lat > maxLat) maxLat = lat;
-      }
-    } else if (it.type === 'stop' || it.type === 'gate') {
-      const { lng, lat } = it.x.coord.wgs84;
-      if (lng < minLng) minLng = lng;
-      if (lng > maxLng) maxLng = lng;
-      if (lat < minLat) minLat = lat;
-      if (lat > maxLat) maxLat = lat;
+function placeCaptions(stops: JournalStop[], en: boolean) {
+  const labels: Caption[] = [];
+  function add(anchor: JournalStop, title: string, dx: number, dy: number, gap = 33) {
+    if (labels.length >= 8 || labels.some(l => Math.hypot(l.anchor.xPos - anchor.xPos, l.anchor.yPos - anchor.yPos) < gap)) return;
+    const w = Math.min(150, Math.max(60, title.length * (en ? 9.5 : 18) + 10));
+    for (const [vx, vy] of [[dx, dy], [0, -43], [0, 43], [w / 2 + 26, -12], [-w / 2 - 26, -12], [45, 51], [-45, -51], [82, 51], [-82, -51]]) {
+      const x = Math.min(513 - w / 2, Math.max(7 + w / 2, anchor.xPos + vx));
+      const y = anchor.yPos + vy;
+      if (y < 21 || y > 471 || (x - w / 2 < 82 && y < 95)) continue;
+      if (labels.some(l => Math.abs(l.x - x) < (l.w + w) / 2 + 8 && Math.abs(l.y - y) < 36)) continue;
+      if (stops.some(s => Math.abs(s.xPos - x) < w / 2 + 7 && Math.abs(s.yPos - y) < 22)) continue;
+      labels.push({ x, y, w, anchor, title, members: [] });
+      return;
     }
   }
-  if (!Number.isFinite(minLng)) {
-    return { minLng: 109.84, maxLng: 110.22, minLat: 18.36, maxLat: 18.61 };
+  for (const [ids, zh, english, dx, dy] of places) {
+    const match = ids.map(id => stops.find(s => s.x.id === id)).find(Boolean);
+    if (match) add(match, en ? english : zh, dx, dy, 16);
   }
-  const padLng = Math.max(0.035, (maxLng - minLng) * 0.18);
-  const padLat = Math.max(0.028, (maxLat - minLat) * 0.22);
+  for (const s of stops) {
+    const title = (en ? s.x.card_title_en : s.x.card_title_zh)?.split(/[·（(]/)[0].trim() || s.name;
+    const max = en ? 15 : 7;
+    add(s, title.length > max ? title.slice(0, max - 1) + '…' : title, 50, -42);
+  }
+  for (const s of stops) {
+    let nearest: Caption | undefined;
+    let best = 47;
+    for (const l of labels) {
+      const distance = Math.hypot(s.xPos - l.anchor.xPos, s.yPos - l.anchor.yPos);
+      if (distance < best) { nearest = l; best = distance; }
+    }
+    nearest?.members.push(s);
+  }
+  return labels;
+}
+
+function dayTitle(items: JournalStop[], en: boolean) {
+  const ids = items.map(s => s.x.id);
+  if (!ids.length) return en ? 'Free time' : '自由安排';
+  if (ids.includes('P_qingshui-lighthouse')) return en ? 'Clearwater lighthouse' : '去清水湾看灯塔';
+  if (ids.includes('S06') && ids.some(id => ['S08', 'S08a', 'S08b'].includes(id) && ids.indexOf(id) > ids.indexOf('S06')))
+    return en ? 'Island to Xincun' : '从分界洲岛到新村港';
+  if (ids.includes('S11')) return en ? 'A view from the cable car' : '从缆车上看渔排';
+  if (items.some(s => s.x.id === 'S02' && s.a % 1440 >= 960 && s.a % 1440 < 1140)) return en ? "Sunset in Li'an" : '在黎安等日落';
+  if (ids.includes('S08b')) return en ? 'Xincun night market' : '逛新村夜市';
+  if (ids.includes('S03')) return en ? 'Lingshui after dark' : '县城夜市寻味';
+  if (ids.includes('S10')) return en ? 'Xincun morning market' : '新村港赶早市';
+  return (en ? items[0].x.card_title_en : items[0].x.card_title_zh) || items[0].name;
+}
+
+export function buildCoastChart(geo: UnpackedGeo, chain: readonly ChainItem[], lang: Lang) {
+  const en = isNonZhLang(lang);
+  const project = projector(chain);
+  const line = (coords: Point[]) => coords.length > 1 ? 'M' + coords.map(project).join(' ') : '';
+  const areas = (rings: Point[][]) => rings.filter(r => r.length > 2).map(r => line(r) + 'Z').join('');
+  const stops: JournalStop[] = [];
+  const days = [0, 1, 2].map(day => ({ day, road: '', wet: '', km: 0, travel: 0, modes: new Set<string>(), stops: [] as JournalStop[], title: '' }));
+  for (const c of chain) {
+    const day = dayOf(c.a);
+    if (c.type === 'leg') {
+      const wet = c.x.mode === 'ferry' || c.x.mode === 'cable';
+      days[day][wet ? 'wet' : 'road'] += line(c.x.coords);
+      days[day].travel += c.b - c.a;
+      days[day].km += legDistanceKm(c.x);
+      days[day].modes.add(c.x.mode);
+    } else if (c.type === 'stop' && c.x.kind === 'stop') {
+      const [xPos, yPos] = project([c.x.coord.wgs84.lng, c.x.coord.wgs84.lat]);
+      const stop = { ...c, day, xPos, yPos, name: en ? c.x.name_en : c.x.name_zh };
+      stops.push(stop);
+      days[day].stops.push(stop);
+    }
+  }
+  for (const d of days) d.title = dayTitle(d.stops, en);
+  const labels = placeCaptions(stops, en);
   return {
-    minLng: minLng - padLng,
-    maxLng: maxLng + padLng,
-    minLat: minLat - padLat,
-    maxLat: maxLat + padLat,
+    days, stops, labels, en,
+    land: areas(geo.land.flatMap(f => f.r)),
+    lakes: areas(geo.water.flatMap(f => f.r)),
+    greenery: areas(geo.detail.greens),
+    urban: areas(geo.detail.urban),
+    roads: geo.roads.filter(r => r.k !== 'secondary').map(r => line(r.c)).join(''),
+    rivers: geo.detail.rivers.filter(r => r.k === 'river').map(r => line(r.c)).join(''),
+    // Shift the illustration south when the map extends west to Clearwater Bay.
+    seaY: Math.min(56, Math.max(0, Math.round((project([110.19, 18.43])[0] - 418) * .66))),
   };
-}
-
-function makeProjector(bounds: Bounds, x0: number, y0: number, w: number, h: number) {
-  const cosLat = Math.cos((((bounds.minLat + bounds.maxLat) / 2) * Math.PI) / 180);
-  const geoW = (bounds.maxLng - bounds.minLng) * cosLat;
-  const geoH = bounds.maxLat - bounds.minLat;
-  const scale = Math.min(w / Math.max(1e-5, geoW), h / Math.max(1e-5, geoH));
-  const usedW = geoW * scale;
-  const usedH = geoH * scale;
-  const ox = x0 + (w - usedW) / 2;
-  const oy = y0 + (h - usedH) / 2;
-
-  return (lng: number, lat: number): [number, number] => [
-    ox + (lng - bounds.minLng) * cosLat * scale,
-    oy + (bounds.maxLat - lat) * scale,
-  ];
-}
-
-function ringToSvgPath(ring: readonly [number, number][], proj: (lng: number, lat: number) => [number, number], step = 2): string {
-  if (ring.length < 3) return '';
-  const parts: string[] = [];
-  for (let i = 0; i < ring.length; i += step) {
-    const [x, y] = proj(ring[i][0], ring[i][1]);
-    parts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`);
-  }
-  parts.push('Z');
-  return parts.join(' ');
-}
-
-function lineToSvgPath(coords: readonly [number, number][], proj: (lng: number, lat: number) => [number, number]): string {
-  if (coords.length < 2) return '';
-  const step = coords.length > 90 ? 2 : 1;
-  const parts: string[] = [];
-  for (let i = 0; i < coords.length; i += step) {
-    const [x, y] = proj(coords[i][0], coords[i][1]);
-    parts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`);
-  }
-  const last = coords[coords.length - 1];
-  const [lx, ly] = proj(last[0], last[1]);
-  parts.push(`L${lx.toFixed(1)} ${ly.toFixed(1)}`);
-  return parts.join(' ');
-}
-
-/** Keep the pin anchored and move only its number if stops share a pier or street. */
-export function placeStopNumbers(trace: CoastTraceSvgData) {
-  const placed: { x: number; y: number }[] = [];
-  for (const point of trace.stops) {
-    const xy = { x: point.x, y: point.y };
-    outer: for (let ring = 0; ring <= 10; ring++) {
-      for (let i = 0; i < Math.max(1, ring * 8); i++) {
-        const angle = (2 * Math.PI * i) / (ring * 8 || 1);
-        const x = point.x + ring * 25 * Math.cos(angle);
-        const y = point.y + ring * 25 * Math.sin(angle);
-        if (x < 13 || x > trace.width - 13 || y < 13 || y > trace.height - 13) continue;
-        if (placed.every((p) => Math.hypot(p.x - x, p.y - y) >= 24)) {
-          xy.x = x;
-          xy.y = y;
-          break outer;
-        }
-      }
-    }
-    placed.push(xy);
-  }
-  return placed;
-}
-
-/** Build real OSM coastline silhouette + actual routed road/sea paths for SVG rendering. */
-export function buildCoastTraceSvgData(
-  geo: UnpackedGeo,
-  chain: readonly ChainItem[],
-  width: number,
-  height: number,
-  lang: Lang
-): CoastTraceSvgData {
-  const bounds = computeRouteBounds(chain);
-  const pad = 8;
-  const proj = makeProjector(bounds, pad, pad, width - pad * 2, height - pad * 2);
-
-  const landPaths: string[] = [];
-  for (const f of geo.land) {
-    for (const r of f.r) {
-      const p = ringToSvgPath(r, proj, r.length > 260 ? 3 : 2);
-      if (p) landPaths.push(p);
-    }
-  }
-  const waterPaths: string[] = [];
-  for (const f of geo.water) {
-    for (const r of f.r) {
-      const p = ringToSvgPath(r, proj, r.length > 180 ? 3 : 2);
-      if (p) waterPaths.push(p);
-    }
-  }
-
-  const roadPaths: string[] = [];
-  const wetPaths: string[] = [];
-  const stops: CoastTraceSvgData['stops'] = [];
-
-  for (const it of chain) {
-    if (it.type === 'leg' && it.x.coords.length >= 2) {
-      const p = lineToSvgPath(it.x.coords, proj);
-      if (!p) continue;
-      if (it.x.mode === 'ferry' || it.x.mode === 'cable') wetPaths.push(p);
-      else roadPaths.push(p);
-    } else if (it.type === 'stop' && it.x.kind === 'stop') {
-      const [x, y] = proj(it.x.coord.wgs84.lng, it.x.coord.wgs84.lat);
-      stops.push({
-        x: +x.toFixed(1),
-        y: +y.toFixed(1),
-        no: it.x.no || '·',
-        label: lang === 'zh' || lang === 'bi' ? it.x.name_zh : it.x.name_en,
-        highlight: ['S02', 'S06', 'S08', 'S11', 'P_qingshui-lighthouse'].includes(it.x.id),
-      });
-    }
-  }
-
-  return { width, height, landPaths, waterPaths, roadPaths, wetPaths, stops };
-}
-
-/** Draw an editorial nautical coastline map with real OSM landmass, lagoons & routed path onto Canvas. */
-export function drawCoastTraceCanvas(
-  ctx: CanvasRenderingContext2D,
-  geo: UnpackedGeo,
-  chain: readonly ChainItem[],
-  boxX: number,
-  boxY: number,
-  boxW: number,
-  boxH: number,
-  lang: Lang
-): void {
-  const mapW = Math.round(boxW * 0.47);
-  const trace = buildCoastTraceSvgData(geo, chain, mapW, boxH, lang);
-  const pins = placeStopNumbers(trace);
-  const times = chain.filter(c => c.type === 'stop' && c.x.kind === 'stop').map(c => c.a);
-  const ink = '#073958';
-  const en = lang !== 'zh' && lang !== 'bi';
-  ctx.save();
-  ctx.translate(boxX, boxY);
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fffaf0';
-  ctx.fillRect(0, 0, boxW, boxH);
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, mapW, boxH);
-  ctx.clip();
-  ctx.fillStyle = '#c5e3ef';
-  ctx.fillRect(0, 0, mapW, boxH);
-  ctx.lineJoin = ctx.lineCap = 'round';
-  for (const [paths, fill] of [[trace.landPaths, '#f6efe2'], [trace.waterPaths, '#a8d4e6']] as const) {
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = '#6c98ad';
-    ctx.lineWidth = 1.3;
-    for (const d of paths) {
-      const path = new Path2D(d);
-      ctx.fill(path);
-      ctx.stroke(path);
-    }
-  }
-  for (const [paths, wet] of [[trace.roadPaths, false], [trace.wetPaths, true]] as const) {
-    for (const d of paths) {
-      const path = new Path2D(d);
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = '#fffaf0';
-      ctx.stroke(path);
-      ctx.lineWidth = 3.2;
-      ctx.strokeStyle = wet ? '#006e6a' : '#d94d2b';
-      if (wet) ctx.setLineDash([5, 4]);
-      ctx.stroke(path);
-      ctx.setLineDash([]);
-    }
-  }
-  ctx.strokeStyle = ctx.fillStyle = ink;
-  ctx.lineWidth = 1.3;
-  trace.stops.forEach(({ x, y }, i) => {
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(pins[i].x, pins[i].y);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(x, y, 3, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  const number = (x: number, y: number, i: number, radius: number) => {
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = ink;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#fffaf0';
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.font = `700 ${Math.round(radius * 1.14)}px sans-serif`;
-    ctx.fillText(String(i + 1), x, y + 0.5);
-  };
-  pins.forEach(({ x, y }, i) => number(x, y, i, 11.5));
-  ctx.restore();
-
-  // The poster is a complete itinerary even when a single day is selected on screen.
-  const left = mapW + 18;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = ink;
-  ctx.font = '700 19px "OffshoreSC", sans-serif';
-  ctx.fillText(en ? 'Planned stops' : '三天怎么走', left, 23);
-  ctx.font = '600 14px "OffshoreSC", sans-serif';
-  for (const wet of [false, true]) {
-    const x = boxW - (wet ? 148 : 238);
-    ctx.strokeStyle = wet ? '#006e6a' : '#d94d2b';
-    ctx.lineWidth = 3;
-    ctx.setLineDash(wet ? [5, 4] : []);
-    ctx.beginPath();
-    ctx.moveTo(x, 23);
-    ctx.lineTo(x + 22, 23);
-    ctx.stroke();
-    ctx.fillText(wet ? (en ? 'Ferry / cable' : '渡轮 / 缆车') : (en ? 'Road' : '公路'), x + 28, 23);
-  }
-  ctx.setLineDash([]);
-  const cols = trace.stops.length > 14 ? 2 : 1;
-  const rows = Math.max(1, Math.ceil(trace.stops.length / cols));
-  const rowH = Math.min(32, (boxH - 52) / rows);
-  const colW = (boxW - left) / cols;
-  trace.stops.forEach((stop, i) => {
-    const x = left + Math.floor(i / rows) * colW;
-    const y = 44 + (i % rows + 0.5) * rowH;
-    const size = Math.min(cols === 1 ? 17 : 14, Math.floor(rowH * 0.72));
-    number(x + 10, y, i, Math.min(10, rowH * 0.46));
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#006e6a';
-    ctx.font = `600 ${size - 1}px "OffshoreMono", monospace`;
-    ctx.fillText(`D${dayOf(times[i]) + 1} ${hhmm(times[i])}`, x + 27, y, cols === 1 ? 92 : 68);
-    ctx.font = `600 ${size}px "OffshoreSC", sans-serif`;
-    ctx.fillStyle = ink;
-    const indent = cols === 1 ? 126 : 102;
-    ctx.fillText(stop.label, x + indent, y, colW - indent - 12);
-  });
-  ctx.strokeStyle = '#c5d6e0';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(0, 0, boxW, boxH);
-  ctx.restore();
 }

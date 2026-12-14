@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cruiseZoom } from '../../application/cruise';
-import { placeStopNumbers, type CoastTraceSvgData } from '../coastTrace';
+import { buildCoastChart } from '../coastTrace';
 import routeRaw from '../../generated/route.json';
 import poisRaw from '../../generated/pois.json';
 import geoRaw from '../../generated/geo.json';
@@ -696,12 +696,45 @@ describe('Offshore 48h v2 Core Domain', () => {
     expect(cruiseZoom(1, 'ferry', 0.5)).toBeGreaterThan(range[2]);
   });
 
-  it('keeps route numbers legible when several stops share a pier', () => {
-    const trace = { width: 360, height: 278, stops: Array(12).fill({ x: 78, y: 144 }) } as CoastTraceSvgData;
-    const pins = placeStopNumbers(trace);
-    pins.forEach((p, i) => {
-      for (const q of pins.slice(0, i)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(24);
-    });
+  it('keeps every journal visit selectable while grouping nearby piers into one caption', () => {
+    const plan = planner.presetPlan('classic', DEFAULT_SETTINGS, 'main');
+    if (!plan.ok) throw Error(plan.error);
+    const chart = buildCoastChart(unpackedGeo, plan.out, 'bi');
+    expect(chart.days.map(d => d.stops.length)).toEqual([4, 5, 3]);
+    expect(chart.labels.find(l => l.title === '新村港')?.members.map(s => s.x.id)).toEqual(['S07', 'S08', 'S09', 'S10']);
+    expect(chart.days[1].wet).toContain('M');
+    expect(chart.days[2].wet).toContain('M');
+    const branch = planner.presetPlan('classic', DEFAULT_SETTINGS, 'alt');
+    if (!branch.ok) throw Error(branch.error);
+    const shore = buildCoastChart(unpackedGeo, branch.out, 'zh');
+    expect(shore.stops.some(s => s.x.id === 'S08')).toBe(false);
+    expect(shore.stops.some(s => s.x.id === 'S08a')).toBe(true);
+  });
+
+  it('fits all routes and separates map captions in both languages', () => {
+    for (const preset of ['classic', 'windy', 'lighthouse'] as const) {
+      const plan = planner.presetPlan(preset, DEFAULT_SETTINGS);
+      if (!plan.ok) throw Error(plan.error);
+      for (const lang of ['en', 'zh'] as const) {
+        const chart = buildCoastChart(unpackedGeo, plan.out, lang);
+        if (preset === 'lighthouse') expect(chart.labels.some(l => l.anchor.x.id === 'P_qingshui-lighthouse')).toBe(true);
+        expect(chart.days.flatMap(d => d.stops)).toEqual(chart.stops);
+        for (const s of chart.stops) {
+          expect(s.xPos).toBeGreaterThan(24);
+          expect(s.xPos).toBeLessThan(496);
+          expect(s.yPos).toBeGreaterThan(24);
+          expect(s.yPos).toBeLessThan(496);
+        }
+        chart.labels.forEach((l, i) => {
+          expect(l.members).toContain(l.anchor);
+          expect(l.x - l.w / 2).toBeGreaterThan(0);
+          expect(l.x + l.w / 2).toBeLessThan(520);
+          for (const other of chart.labels.slice(0, i)) {
+            expect(Math.abs(other.y - l.y) >= 36 || Math.abs(other.x - l.x) > (other.w + l.w) / 2).toBe(true);
+          }
+        });
+      }
+    }
   });
 
   it('keeps both manual shore stops when a v2 share omits the empty auto-added list', () => {

@@ -120,8 +120,8 @@ export function getDiurnalState(tMinutes: number, sunriseStr = '07:05', sunsetSt
     badgeColor = '#0e8599';
   } else if (tod >= 600 && tod < 995) {
     phase = 'midday';
-    labelZh = '碧蓝正午';
-    labelEn = 'Azure Midday';
+    labelZh = tod >= 840 ? '海风午后' : '碧蓝正午';
+    labelEn = tod >= 840 ? 'Coastal Afternoon' : 'Azure Midday';
     badgeColor = '#006e6a';
   } else if (tod >= 995 && tod < 1082) {
     phase = 'golden';

@@ -1,7 +1,7 @@
 import { encodeQrMatrix, getQrCapacityInfo } from '../core/qr';
-import { drawCoastTraceCanvas } from '../core/coastTrace';
+import type { CoastChart } from '../core/coastTrace';
 import { PUBLIC_SHARE_ORIGIN } from '../core/serialization';
-import type { BudgetResult, ChainItem, Lang, PhotoItem, RouteData, TripSettings, UnpackedGeo } from '../core/types';
+import type { BudgetResult, ChainItem, Lang, PhotoItem, RouteData, TripSettings } from '../core/types';
 import { dayOf, hhmm } from '../core/time';
 import { legDistanceKm } from '../core/planner';
 import { money } from '../i18n/dict';
@@ -713,7 +713,8 @@ export async function renderTravelJournalPoster(opts: {
   names: string;
   lang: Lang;
   chain: readonly ChainItem[];
-  geo?: UnpackedGeo;
+  chart: CoastChart;
+  mapImage: HTMLImageElement;
   budget: BudgetResult;
   dates: readonly string[];
   photos: readonly PhotoItem[];
@@ -844,10 +845,49 @@ export async function renderTravelJournalPoster(opts: {
     ctx.restore();
   }
 
-  // Real OSM Coastline & Lagoon Editorial Map Trace
-  if (opts.geo) {
-    drawCoastTraceCanvas(ctx, opts.geo, opts.chain, 78, 796, 924, 360, opts.lang);
+  // Use the same illustration as the journal, with the complete timetable.
+  ctx.save();
+  ctx.drawImage(opts.mapImage, 78, 795, 422, 422);
+  ctx.translate(526, 795);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#113d46';
+  ctx.font = '700 23px "OffshoreSC", sans-serif';
+  ctx.fillText(opts.chart.en ? 'Along the Coast' : '沿海三日', 0, 16);
+  if (!opts.chart.en) {
+    ctx.font = 'italic 18px "OffshoreNR", Georgia, serif';
+    ctx.fillStyle = '#28655e';
+    ctx.fillText('Along the Coast', 114, 17);
   }
+  ctx.font = '500 14px "OffshoreSC", sans-serif';
+  ctx.fillText(opts.chart.en ? 'Estimated arrival' : '预计到站', 348, 17);
+  const rowH = Math.min(29, 285 / Math.max(1, opts.chart.stops.length));
+  const size = Math.min(17, Math.floor(rowH * .86));
+  let y = 43;
+  for (const d of opts.chart.days) {
+    ctx.fillStyle = '#e5dbc3';
+    ctx.fillRect(0, y, 475, 1);
+    ctx.fillStyle = '#b84222';
+    ctx.font = 'italic 700 19px "OffshoreNR", Georgia, serif';
+    ctx.fillText('Day 0' + (d.day + 1), 0, y + 17);
+    ctx.fillStyle = '#113d46';
+    ctx.font = '700 17px "OffshoreSC", sans-serif';
+    ctx.fillText(d.title, 82, y + 16, 310);
+    ctx.fillStyle = '#345d58';
+    ctx.font = '500 15px "OffshoreMono", monospace';
+    ctx.fillText(opts.dates[d.day], 420, y + 17);
+    y += 30;
+    for (const stop of d.stops) {
+      ctx.font = `500 ${size}px "OffshoreMono", monospace`;
+      ctx.fillStyle = '#086c64';
+      ctx.fillText(hhmm(stop.a), 0, y + rowH / 2);
+      ctx.fillStyle = '#113d46';
+      ctx.font = `500 ${size}px "OffshoreSC", sans-serif`;
+      ctx.fillText(stop.name, 82, y + rowH / 2, 390);
+      y += rowH;
+    }
+  }
+  ctx.restore();
 
   // Footer with Crimson Port Seals & Dynamic Per-Route QR
   const seals = opts.stamps.slice(0, 5);
@@ -886,7 +926,7 @@ export async function renderTravelJournalPoster(opts: {
     ctx.restore();
   });
 
-  const jQrOk = drawQrCode(ctx, 824, 1206, 168, opts.shareUrl, opts.lang);
+  const jQrOk = drawQrCode(ctx, 824, 1243, 168, opts.shareUrl, opts.lang);
   ctx.fillStyle = jQrOk ? '#073958' : '#b9381c';
   ctx.font = '600 14px "OffshoreSC", sans-serif';
   ctx.fillText(
@@ -898,7 +938,7 @@ export async function renderTravelJournalPoster(opts: {
         ? 'Link too long — copy URL'
         : '链接过长，请复制链接',
     826,
-    1412
+    1446
   );
   ctx.fillStyle = '#526673';
   ctx.font = '500 15px "OffshoreMono", monospace';

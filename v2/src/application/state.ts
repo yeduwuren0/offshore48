@@ -10,6 +10,7 @@ import type {
   Leg,
   Night,
   PackedGeo,
+  PhotoItem,
   Poi,
   PresetName,
   RouteData,
@@ -105,7 +106,7 @@ export const toastMsg = signal<string | null>(null);
 export const userLoc = signal<UserLocation | null>(null);
 export const offlineReady = signal<boolean>(false);
 export const undoStack = signal<UndoSnapshot[]>([]);
-export const lightboxState = signal<{ stopId: string; index: number } | null>(null);
+export const lightboxState = signal<{ stopId: string; index: number; album?: readonly PhotoItem[] } | null>(null);
 
 // Travel utility, POI explorer, stamps & interactive overlays
 export const studentDiscountPreview = signal<boolean>(false);

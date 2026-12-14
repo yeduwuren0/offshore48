@@ -119,6 +119,7 @@ export class OffshoreMapEngine {
   private resizeObs: ResizeObserver | null = null;
   private containerEl: HTMLElement | null = null;
   private mobileBottomPad = 0;
+  private pendingFocus?: { center: [number, number]; zoom: number };
   private currentLang: Lang = 'bi';
   private onLanternPhrase?: (info: LanternPhraseInfo) => void;
   private lanternPoetryOn = true;
@@ -236,6 +237,8 @@ export class OffshoreMapEngine {
         }
       });
       map.on('click', 'pois-circle', (e) => {
+        // A nearby optional POI must not undo a click on the foreground stop.
+        if (map.queryRenderedFeatures(e.point, { layers: ['stops-circle'] }).length) return;
         const feat = e.features?.[0];
         const id = feat?.properties?.id;
         if (feat && typeof id === 'string') {
@@ -745,21 +748,31 @@ export class OffshoreMapEngine {
     });
   }
 
-  /** Shift map camera focal center upward when mobile bottom sheet is half-expanded. */
   setMobileBottomPadding(bottomPx: number): void {
-    this.mobileBottomPad = Math.max(0, Math.round(bottomPx));
-    if (!this.map || !this.ready) return;
-    const isMobile = (this.containerEl?.clientWidth ?? 1200) <= 820;
-    this.map.easeTo({
-      padding: isMobile ? { top: 48, bottom: this.mobileBottomPad, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 },
-      duration: 260,
-      essential: true,
-    });
+    const pad = Math.max(0, Math.round(bottomPx));
+    if (this.mobileBottomPad === pad) return;
+    this.mobileBottomPad = pad;
+    this.easeCamera(this.pendingFocus);
   }
 
   flyToCoord(coord: [number, number], zoom = 13.4): void {
+    this.easeCamera({ center: coord, zoom });
+  }
+
+  // MapLibre cancels the previous easing when another one starts. Preserve
+  // an in-flight stop selection when its mobile detail sheet changes padding.
+  private easeCamera(target?: { center: [number, number]; zoom: number }): void {
     if (!this.map || !this.ready) return;
-    this.map.easeTo({ center: coord, zoom, duration: 550, essential: true });
+    const mobile = (this.containerEl?.clientWidth ?? 1200) <= 820;
+    this.map.easeTo({
+      ...target,
+      padding: { top: mobile ? 48 : 0, bottom: mobile ? this.mobileBottomPad : 0, left: 0, right: 0 },
+      duration: this.reduceCameraMotion.matches ? 0 : target ? 550 : 260,
+    });
+    if (target && this.map.isMoving()) {
+      this.pendingFocus = target;
+      this.map.once('moveend', () => { this.pendingFocus = undefined; });
+    }
   }
 
   /** Imperative 60fps cruise update: mode-aware SVG vehicle Marker + smooth camera follow (zero dwell jitter). */

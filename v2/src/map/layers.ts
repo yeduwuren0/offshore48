@@ -851,6 +851,43 @@ export function buildUnifiedStyle(
       },
     },
 
+    // ---- Curated Extra POIs (Subtle secondary layer so active itinerary remains focal) ----
+    {
+      id: 'pois-circle',
+      type: 'circle',
+      source: 'extra-pois',
+      minzoom: 11.4,
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11.4, 2.2, 12.8, 3.6, 14.5, 5.8],
+        'circle-color': ['get', 'color'],
+        'circle-stroke-color': '#fffdf8',
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11.4, 0.7, 13.5, 1.3],
+        'circle-opacity': ['case', ['==', ['get', 'inPlan'], 1], 0.2, 0.58],
+      },
+    },
+    {
+      id: 'pois-label',
+      type: 'symbol',
+      source: 'extra-pois',
+      minzoom: 12.8,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 12.8, 9.2, 14.5, 10.6],
+        'text-offset': [0, 1.1],
+        'text-anchor': 'top',
+        'text-padding': 6,
+        'text-allow-overlap': false,
+        'text-optional': true,
+      },
+      paint: {
+        'text-color': isSat ? '#e4dfd0' : '#3a4f5c',
+        'text-halo-color': isSat ? 'rgba(9,22,32,0.84)' : 'rgba(255,253,248,0.88)',
+        'text-halo-width': 1.4,
+        'text-opacity': 0.72,
+      },
+    },
+
     // ---- Itinerary Stops & Gates (Zoom-Adaptive Vintage Enamel Badge Pin Style) ----
     {
       id: 'stops-halo',
@@ -928,6 +965,7 @@ export function buildUnifiedStyle(
       source: 'route-stops',
       filter: ['!=', ['get', 'kind'], 'gate'],
       layout: {
+        'symbol-sort-key': ['case', ['==', ['get', 'active'], 1], 0, ['==', ['get', 'sameDay'], 1], 1, 2],
         'text-field': ['get', 'title'],
         'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
         'text-size': [
@@ -948,43 +986,6 @@ export function buildUnifiedStyle(
         'text-halo-color': isSat ? 'rgba(9,22,32,0.92)' : 'rgba(255,253,248,0.94)',
         'text-halo-width': 1.8,
         'text-opacity': ['case', ['==', ['get', 'active'], 1], 1, ['==', ['get', 'sameDay'], 1], 0.94, 0.4],
-      },
-    },
-
-    // ---- Curated Extra POIs (Subtle secondary layer so active itinerary remains focal) ----
-    {
-      id: 'pois-circle',
-      type: 'circle',
-      source: 'extra-pois',
-      minzoom: 11.4,
-      paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 11.4, 2.2, 12.8, 3.6, 14.5, 5.8],
-        'circle-color': ['get', 'color'],
-        'circle-stroke-color': '#fffdf8',
-        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11.4, 0.7, 13.5, 1.3],
-        'circle-opacity': ['case', ['==', ['get', 'inPlan'], 1], 0.2, 0.58],
-      },
-    },
-    {
-      id: 'pois-label',
-      type: 'symbol',
-      source: 'extra-pois',
-      minzoom: 12.8,
-      layout: {
-        'text-field': ['get', 'name'],
-        'text-font': ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'sans-serif'],
-        'text-size': ['interpolate', ['linear'], ['zoom'], 12.8, 9.2, 14.5, 10.6],
-        'text-offset': [0, 1.1],
-        'text-anchor': 'top',
-        'text-padding': 6,
-        'text-allow-overlap': false,
-        'text-optional': true,
-      },
-      paint: {
-        'text-color': isSat ? '#e4dfd0' : '#3a4f5c',
-        'text-halo-color': isSat ? 'rgba(9,22,32,0.84)' : 'rgba(255,253,248,0.88)',
-        'text-halo-width': 1.4,
-        'text-opacity': 0.72,
       },
     },
 

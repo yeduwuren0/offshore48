@@ -378,9 +378,14 @@ export function App({ boot, onReady }: {
   const mSheet = mobileSheetState.value;
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const isMob = window.innerWidth <= 820;
-    const pad = !isMob ? 0 : mSheet === 'half' ? Math.round(window.innerHeight * 0.44) : mSheet === 'peek' ? 142 : 0;
-    engineRef.current?.setMobileBottomPadding(pad);
+    const syncPadding = () => {
+      const isMob = window.innerWidth <= 820;
+      const pad = !isMob ? 0 : mSheet === 'half' ? Math.round(window.innerHeight * 0.44) : mSheet === 'peek' ? 142 : 0;
+      engineRef.current?.setMobileBottomPadding(pad);
+    };
+    syncPadding();
+    window.addEventListener('resize', syncPadding);
+    return () => window.removeEventListener('resize', syncPadding);
   }, [mSheet]);
 
   const arr = arrivalPopup.value;

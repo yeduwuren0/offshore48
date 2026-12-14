@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geo
 import type { ChainItem, Lang, Leg, Poi, UnpackedGeo } from '../core/types';
 import { dayOf } from '../core/time';
 import { haversineKm } from '../core/geo';
-import { legProgress, splitLegAt } from '../core/planner';
+import { legProgress, poiKey, splitLegAt } from '../core/planner';
 import {
   CITY_LIGHT_POINTS,
   LIGHTHOUSE_ANCHORS,
@@ -397,7 +397,7 @@ export function buildPoisGeoJson(
   const feats: Feature<Point>[] = [];
   for (const p of matched) {
     const cat = POI_CATEGORIES[p.category] || { color: '#475569', icon: '•' };
-    const inPlan = activeStopIds.has(p.id);
+    const inPlan = activeStopIds.has(poiKey(p.id));
     feats.push({
       type: 'Feature',
       properties: {
