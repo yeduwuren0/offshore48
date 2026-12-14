@@ -4,17 +4,10 @@ import crypto from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 
-const CORE_BASEMAPS = new Set([
-  './media/basemaps/sat-lingshui.webp',
-  './media/basemaps/topo-lingshui.webp',
-  './media/basemaps/sat-core.webp',
-  './media/basemaps/topo-core.webp',
-]);
-
 function isCorePrecacheAsset(rel: string): boolean {
-  if (rel === './index.html' || rel.startsWith('./assets/') || rel.startsWith('./media/fonts')) return true;
-  if (CORE_BASEMAPS.has(rel)) return true;
-  return false;
+  // Keep the interactive vector map usable even if an HD tile or photo times out.
+  return rel === './index.html' || rel.startsWith('./media/fonts') ||
+    (rel.startsWith('./assets/') && (/\.(js|css|woff2)$/.test(rel) || rel.includes('/bay-screen-')));
 }
 
 function pwaPrecachePlugin(): Plugin {
@@ -63,52 +56,67 @@ const CACHE_NAME = CACHE_PREFIX + '${hash}';
 const CORE_URLS = ${JSON.stringify(coreUrls)};
 const HD_URLS = ${JSON.stringify(hdUrls)};
 
-async function warmHdAssets(cache) {
-  const BATCH = 4;
-  for (let i = 0; i < HD_URLS.length; i += BATCH) {
-    const chunk = HD_URLS.slice(i, i + BATCH);
-    await Promise.all(
-      chunk.map(async (u) => {
-        try {
-          const hit = await cache.match(u, { ignoreSearch: true });
-          if (!hit) {
-            const res = await fetch(u);
-            if (res.ok) await cache.put(u, res);
-          }
-        } catch {
-          // Ignore transient offline errors during background HD warm-up
-        }
-      })
-    );
+async function populate(cache, urls) {
+  const pending = urls.slice();
+  const missing = [];
+  async function worker() {
+    while (pending.length) {
+      const u = pending.shift();
+      try {
+        if (await cache.match(u)) continue;
+        const res = await fetch(u, { cache: 'no-cache', priority: 'low' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        await cache.put(u, res);
+      } catch { missing.push(u); }
+    }
   }
+  await Promise.all([worker(), worker(), worker()]);
+  return missing;
+}
+
+async function fill(cache, urls) {
+  let missing = await populate(cache, urls);
+  if (missing.length) missing = await populate(cache, missing);
+  return missing.length === 0;
 }
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  // Fast first-load: precache cover, app shell, fonts & base map immediately
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_URLS))
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    if (!await fill(cache, CORE_URLS)) throw new Error('Incomplete offline app shell');
+    await self.skipWaiting();
+  })());
 });
 
+let warming;
+async function warmMedia() {
+  if (warming) return warming;
+  warming = (async () => {
+    const cache = await caches.open(CACHE_NAME);
+    if (!await fill(cache, HD_URLS)) return;
+    const clients = await self.clients.matchAll({ includeUncontrolled: true });
+    for (const client of clients) client.postMessage({ type: 'OFFLINE_READY', cache: CACHE_NAME });
+  })().finally(() => { warming = undefined; });
+  return warming;
+}
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-      .then(() => caches.open(CACHE_NAME).then((cache) => warmHdAssets(cache)))
-      .then(() => self.clients.matchAll({ includeUncontrolled: true }))
-      .then((clients) => clients.forEach((c) => c.postMessage({ type: 'OFFLINE_READY', cache: CACHE_NAME })))
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map(k => caches.delete(k)));
+    await self.clients.claim();
+    await warmMedia();
+  })());
+});
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'WARM_MEDIA') event.waitUntil(warmMedia());
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(

@@ -1,3 +1,4 @@
+import { PhotoPreview } from '../PhotoPreview';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import photosRaw from '../../generated/photos.json';
 import { COPY, range, tx } from '../../i18n/dict';
@@ -269,7 +270,7 @@ export function PassStudioSheetContent() {
                     title={isNonZhLang(L) ? `${a.ce} · ${a.styleEn}` : `${a.cz} · ${a.styleZh}`}
                     onClick={() => setPhotoId(a.id)}
                   >
-                    <img src={a.u} alt={isNonZhLang(L) ? a.ce : a.cz} />
+                    <PhotoPreview photo={a} alt={isNonZhLang(L) ? a.ce : a.cz} />
                     <span>{isNonZhLang(L) ? a.styleEn : a.styleZh}</span>
                   </button>
                 ))}
@@ -286,7 +287,7 @@ export function PassStudioSheetContent() {
                     title={isNonZhLang(L) ? p.ce : p.cz}
                     onClick={() => setPhotoId(p.id)}
                   >
-                    <img src={p.u} alt={isNonZhLang(L) ? p.ce : p.cz} loading="lazy" />
+                    <PhotoPreview photo={p} alt={isNonZhLang(L) ? p.ce : p.cz} />
                   </button>
                 ))}
               </div>

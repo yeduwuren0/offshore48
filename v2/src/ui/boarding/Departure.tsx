@@ -42,7 +42,7 @@ export function Breaker() {
 }
 
 function revealInterface(dialog: HTMLElement) {
-  const app = dialog.closest('#app');
+  const app = dialog.ownerDocument.getElementById('app');
   const narrow = matchMedia('(max-width: 820px)').matches;
   const parts = [
     ['.timeline, .cruise-hud', '0 22px', 0],

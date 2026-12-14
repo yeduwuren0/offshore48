@@ -6,11 +6,13 @@ export function registerOfflineServiceWorker(onReady: () => void): void {
     if (event.data && event.data.type === 'OFFLINE_READY') onReady();
   });
 
+  const resume = () => navigator.serviceWorker.controller?.postMessage({ type: 'WARM_MEDIA' });
+  window.addEventListener('online', resume);
   const doRegister = () => {
     navigator.serviceWorker
       .register('./sw.js')
       .then((reg) => {
-        if (reg.active && navigator.serviceWorker.controller) onReady();
+        if (reg.active) resume();
       })
       .catch(() => {
         // SW registration optional when served from restricted origin

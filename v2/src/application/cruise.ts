@@ -32,6 +32,15 @@ export interface CruiseFramePayload {
 
 const DWELL_MS = 1800;
 
+/** Pull back mid-leg for context, then approach the destination at street scale. */
+export function cruiseZoom(km: number, mode: Leg['mode'], progress: number): number {
+  const shore = mode === 'ferry' || mode === 'cable';
+  const close = shore ? 14.3 : 13.8;
+  const wide = clamp(close - Math.log2(1 + Math.max(0, km)) * (shore ? 0.57 : 0.65), 10.9, close);
+  const arc = Math.sin(Math.PI * clamp(progress, 0, 1));
+  return close + (wide - close) * arc * arc;
+}
+
 /**
  * Independent 60fps cruise clock.
  * Calls `onFrame` on every rAF to drive MapLibre camera + DOM marker imperatively,
@@ -166,7 +175,7 @@ export class CruiseController {
       coord = legCoordAt(it.x, lProg);
       bearing = legBearingAt(it.x, lProg);
       mode = it.x.mode;
-      zoom = clamp(13.6 - km * 0.08, 11.4, 14.2);
+      zoom = cruiseZoom(km, mode, lProg);
     } else if (it.type === 'night') {
       coord = [it.x.coord.wgs84.lng, it.x.coord.wgs84.lat];
       zoom = 11.6;

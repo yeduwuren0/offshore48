@@ -104,6 +104,7 @@ export class OffshoreMapEngine {
   private lastVesselCoord: [number, number] | null = null;
   private lastVesselDeg: number | null = null;
   private cruiseCamSettled = false;
+  private readonly reduceCameraMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private lastCruiseTarget: [number, number, number] | null = null;
   private userLocMarker: Marker | null = null;
   private readonly geo: UnpackedGeo;
@@ -773,6 +774,7 @@ export class OffshoreMapEngine {
   ): void {
     if (!this.map || !this.ready) return;
     if (!active) {
+      if (this.lastCruiseTarget && this.map.getPitch() > 0) this.map.easeTo({ pitch: 0, duration: 350 });
       this.vesselMarker?.remove();
       this.vesselMarker = null;
       this.vesselMode = null;
@@ -817,6 +819,7 @@ export class OffshoreMapEngine {
       }
     }
     if (!follow) {
+      if (this.lastCruiseTarget && this.map.getPitch() > 0) this.map.easeTo({ pitch: 0, duration: 350 });
       this.cruiseCamSettled = false;
       this.lastCruiseTarget = null;
       return;
@@ -838,9 +841,13 @@ export class OffshoreMapEngine {
     const curZ = this.map.getZoom();
     const dlng = coord[0] - cur.lng;
     const dlat = coord[1] - cur.lat;
+    // A distant overview is flatter. Approach at a shallow angle and level out at stops.
+    const curPitch = this.map.getPitch();
+    const pitch = this.reduceCameraMotion.matches || mode === 'stop' ? 0 : Math.max(5, Math.min(28, (zoom - 10.8) * 8));
+    const dp = pitch - curPitch;
     const dz = zoom - curZ;
-    if (Math.abs(dlng) < 4e-5 && Math.abs(dlat) < 4e-5 && Math.abs(dz) < 0.008) {
-      this.map.jumpTo({ center: coord, zoom });
+    if (Math.abs(dlng) < 4e-5 && Math.abs(dlat) < 4e-5 && Math.abs(dz) < 0.008 && Math.abs(dp) < 0.12) {
+      this.map.jumpTo({ center: coord, zoom, pitch });
       this.cruiseCamSettled = true;
       return;
     }
@@ -851,6 +858,7 @@ export class OffshoreMapEngine {
     this.map.jumpTo({
       center: [cur.lng + dlng * k, cur.lat + dlat * k],
       zoom: curZ + dz * k,
+      pitch: curPitch + dp * k,
     });
     // Guard against maxBounds / minZoom clamping preventing convergence
     const after = this.map.getCenter();
@@ -858,7 +866,7 @@ export class OffshoreMapEngine {
     if (
       Math.abs(after.lng - cur.lng) < 1e-6 &&
       Math.abs(after.lat - cur.lat) < 1e-6 &&
-      Math.abs(afterZ - curZ) < 1e-4
+      Math.abs(afterZ - curZ) < 1e-4 && Math.abs(dp) < 0.12
     ) {
       this.cruiseCamSettled = true;
     }

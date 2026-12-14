@@ -70,7 +70,8 @@
   translate: calc(-1 * var(--x)) calc(-1 * var(--y));
   width: max(100cqw, 159.88cqh);
   height: max(100cqh, 62.55cqw);
-  background: url("./bay.webp") center / 100% 100% no-repeat;
+  background: url("./bay-screen.webp") center / 100% 100% no-repeat,
+              url("./bay-small.webp") center / 100% 100% no-repeat;
 }
 .coast-harbour canvas {
   position: absolute;
@@ -517,6 +518,6 @@
   .coast-stub { padding-block: 0 10px; }
   .coast-fields input, .coast-fields button { height: 36px; }
 }
-.coast[data-motion="off"] .coast-harbour { background-image: url("./lingshui.webp"); }
+
 .coast[data-motion="off"] .coast-harbour canvas { display: none; }
 .coast[data-motion="off"] * { animation: none !important; transition: none !important; }

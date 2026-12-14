@@ -300,7 +300,10 @@ async function runSuite(browser) {
       for (const n of names) {
         const c = await caches.open(n);
         const keys = await c.keys();
-        if (keys.length >= 30) return true;
+        const paths = keys.map(req => new URL(req.url).pathname);
+        if (paths.filter(p => p.startsWith('/media/photos/')).length === 17 &&
+            paths.filter(p => p.startsWith('/media/basemaps/')).length === 8 &&
+            paths.filter(p => p.startsWith('/media/art/')).length === 4) return true;
       }
       return false;
     }, null, { timeout: 15000 });
@@ -427,6 +430,14 @@ async function runSuite(browser) {
     assert.ok(shots.sat.nonBgSatPct > 35 && shots.sat.buckets >= 25, `Satellite basemap appears empty`);
     assert.ok(shots.topo.nonBgTopoPct > 25 && shots.topo.buckets >= 18, `Topo basemap appears empty`);
     assert.ok(diffChartSat.pct > 25 && diffSatTopo.pct > 25 && diffChartTopo.pct > 15, `Basemap modes visually indistinct`);
+
+    await page.click('[data-tools-menu]');
+    const uncovered = await page.locator('[data-ruler-btn]').evaluate(btn => {
+      const r = btn.getBoundingClientRect();
+      return [0.1, 0.5, 0.9].every(p => btn.contains(document.elementFromPoint(r.left + p * r.width, r.top + r.height / 2)));
+    });
+    assert.ok(uncovered, 'Map overlays must not obscure the first toolbox row');
+    await page.click('[data-tools-menu]');
 
     // 4. Language switch zh/en/bi + 1280px single-row TopBar layout guarantee (no brand wrap, Pass CTA on same row)
     for (const l of ['en', 'zh', 'bi']) await page.click(`[data-l="${l}"]`);
@@ -882,7 +893,14 @@ async function runSuite(browser) {
     assert.equal(await page.locator('.pc-art-thumb').count(), 4, 'Postcard studio must list 4 curated Art Editions');
     const artLoaded = await page.locator('.pc-art-thumb img').evaluateAll(async (imgs) => {
       await Promise.all(imgs.map((im) => im.decode()));
-      return imgs.every((im) => im.naturalWidth >= 1000 && im.naturalHeight >= 600);
+      const originals = await Promise.all(imgs.map(async (im) => {
+        const original = new Image();
+        original.src = './media/art/' + im.closest('[data-art-thumb]').dataset.artThumb + '.webp';
+        await original.decode();
+        return original;
+      }));
+      return imgs.every((im) => im.naturalWidth === 384) &&
+        originals.every((im) => im.naturalWidth >= 1000 && im.naturalHeight >= 600);
     });
     assert.ok(artLoaded, 'All 4 curated Art Editions must decode cleanly offline');
     const classicPassDataUrl = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => cv.toDataURL('image/png'));
@@ -995,6 +1013,21 @@ print(json.dumps(out))
     await page.click('[data-top-tools]');
     await page.click('[data-open-journal]');
     await page.waitForSelector('[data-journal-finale]');
+    await page.locator('.jf-mode-toggle button').last().click();
+    const previewWidths = await page.locator('.jf-polaroid img').evaluateAll(async imgs =>
+      Promise.all(imgs.map(async img => { await img.decode(); return img.naturalWidth; }))
+    );
+    assert.deepEqual(previewWidths, [384, 384, 384], 'Journal uses compact versions of all three photos');
+    const [journal] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('[data-journal-export]'),
+    ]);
+    assert.equal(journal.suggestedFilename(), 'offshore48-travel-journal.png');
+    assert.equal(await journal.failure(), null);
+    await page.click('[data-journal-day="1"]');
+    const times = await page.locator('.jf-times time').allTextContents();
+    assert.ok(times.length > 0 && times.every(t => t.startsWith('D2 ')));
+    assert.equal(await page.locator('.jf-route-svg g[transform] text:not([y="-16"])').count(), times.length);
     await page.click('.sheet-close');
 
     // 10c. Full QR -> Open Restored Link in Fresh Tab -> Compare Original Route & Budget (Tonight Ashore + Complex Lighthouse)

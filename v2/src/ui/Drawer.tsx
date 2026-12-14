@@ -1,3 +1,4 @@
+import { PhotoPreview } from './PhotoPreview';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import photosRaw from '../generated/photos.json';
 import { COPY, biSub, range, tx, txBi, txShort } from '../i18n/dict';
@@ -636,7 +637,7 @@ export function Drawer({
                   class="photo-hero-btn"
                   onClick={() => (lightboxState.value = { stopId: s.id, index: 0 })}
                 >
-                  <img src={heroPhoto.u} alt={isNonZhLang(L) ? heroPhoto.ce : heroPhoto.cz} loading="lazy" />
+                  <PhotoPreview photo={heroPhoto} alt={isNonZhLang(L) ? heroPhoto.ce : heroPhoto.cz} />
                   <span>
                     {tx(L, ['查看大图', 'Enlarge'])} ({stopPhotoIds.length})
                   </span>

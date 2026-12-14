@@ -1,3 +1,4 @@
+import { dayOf, hhmm } from './time';
 import type { ChainItem, Lang, UnpackedGeo } from './types';
 
 export interface CoastTraceSvgData {
@@ -93,6 +94,29 @@ function lineToSvgPath(coords: readonly [number, number][], proj: (lng: number, 
   return parts.join(' ');
 }
 
+/** Keep the pin anchored and move only its number if stops share a pier or street. */
+export function placeStopNumbers(trace: CoastTraceSvgData) {
+  const placed: { x: number; y: number }[] = [];
+  for (const point of trace.stops) {
+    const xy = { x: point.x, y: point.y };
+    outer: for (let ring = 0; ring <= 10; ring++) {
+      for (let i = 0; i < Math.max(1, ring * 8); i++) {
+        const angle = (2 * Math.PI * i) / (ring * 8 || 1);
+        const x = point.x + ring * 25 * Math.cos(angle);
+        const y = point.y + ring * 25 * Math.sin(angle);
+        if (x < 13 || x > trace.width - 13 || y < 13 || y > trace.height - 13) continue;
+        if (placed.every((p) => Math.hypot(p.x - x, p.y - y) >= 24)) {
+          xy.x = x;
+          xy.y = y;
+          break outer;
+        }
+      }
+    }
+    placed.push(xy);
+  }
+  return placed;
+}
+
 /** Build real OSM coastline silhouette + actual routed road/sea paths for SVG rendering. */
 export function buildCoastTraceSvgData(
   geo: UnpackedGeo,
@@ -102,7 +126,7 @@ export function buildCoastTraceSvgData(
   lang: Lang
 ): CoastTraceSvgData {
   const bounds = computeRouteBounds(chain);
-  const pad = 16;
+  const pad = 8;
   const proj = makeProjector(bounds, pad, pad, width - pad * 2, height - pad * 2);
 
   const landPaths: string[] = [];
@@ -136,7 +160,7 @@ export function buildCoastTraceSvgData(
         x: +x.toFixed(1),
         y: +y.toFixed(1),
         no: it.x.no || '·',
-        label: lang === 'en' ? it.x.card_title_en : it.x.card_title_zh,
+        label: lang === 'zh' || lang === 'bi' ? it.x.name_zh : it.x.name_en,
         highlight: ['S02', 'S06', 'S08', 'S11', 'P_qingshui-lighthouse'].includes(it.x.id),
       });
     }
@@ -156,170 +180,114 @@ export function drawCoastTraceCanvas(
   boxH: number,
   lang: Lang
 ): void {
-  const bounds = computeRouteBounds(chain);
-  const pad = 26;
-  const proj = makeProjector(bounds, boxX + pad, boxY + pad + 18, boxW - pad * 2, boxH - pad * 2 - 18);
+  const mapW = Math.round(boxW * 0.47);
+  const trace = buildCoastTraceSvgData(geo, chain, mapW, boxH, lang);
+  const pins = placeStopNumbers(trace);
+  const times = chain.filter(c => c.type === 'stop' && c.x.kind === 'stop').map(c => c.a);
+  const ink = '#073958';
+  const en = lang !== 'zh' && lang !== 'bi';
+  ctx.save();
+  ctx.translate(boxX, boxY);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(0, 0, boxW, boxH);
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(boxX, boxY, boxW, boxH);
+  ctx.rect(0, 0, mapW, boxH);
   ctx.clip();
-
-  // Coastal sea backdrop gradient
-  const seaGrad = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
-  seaGrad.addColorStop(0, '#cfe5ef');
-  seaGrad.addColorStop(1, '#b6d8e8');
-  ctx.fillStyle = seaGrad;
-  ctx.fillRect(boxX, boxY, boxW, boxH);
-
-  // Subtle nautical graticule lines
-  ctx.strokeStyle = 'rgba(7, 57, 88, 0.08)';
-  ctx.lineWidth = 1;
-  for (let i = 1; i <= 5; i++) {
-    const gx = boxX + (boxW / 6) * i;
-    ctx.beginPath();
-    ctx.moveTo(gx, boxY);
-    ctx.lineTo(gx, boxY + boxH);
-    ctx.stroke();
-  }
-  for (let j = 1; j <= 3; j++) {
-    const gy = boxY + (boxH / 4) * j;
-    ctx.beginPath();
-    ctx.moveTo(boxX, gy);
-    ctx.lineTo(boxX + boxW, gy);
-    ctx.stroke();
-  }
-
-  // Real OSM landmass silhouettes with coastal bathymetry halo
-  const traceRing = (ring: readonly [number, number][]) => {
-    for (let i = 0; i < ring.length; i++) {
-      const [px, py] = proj(ring[i][0], ring[i][1]);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+  ctx.fillStyle = '#c5e3ef';
+  ctx.fillRect(0, 0, mapW, boxH);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  for (const [paths, fill] of [[trace.landPaths, '#f6efe2'], [trace.waterPaths, '#a8d4e6']] as const) {
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = '#6c98ad';
+    ctx.lineWidth = 1.3;
+    for (const d of paths) {
+      const path = new Path2D(d);
+      ctx.fill(path);
+      ctx.stroke(path);
     }
-    ctx.closePath();
-  };
-
-  // Bathymetry outer glow
-  ctx.strokeStyle = 'rgba(120, 188, 212, 0.45)';
-  ctx.lineWidth = 10;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  for (const f of geo.land) for (const r of f.r) if (r.length >= 3) traceRing(r);
-  ctx.stroke();
-
-  // Warm parchment land fill + crisp coastline ink
-  ctx.fillStyle = '#f5eee1';
-  ctx.strokeStyle = '#6c98ad';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  for (const f of geo.land) for (const r of f.r) if (r.length >= 3) traceRing(r);
-  ctx.fill();
-  ctx.stroke();
-
-  // Real lagoons (Xincun & Li'an)
-  ctx.fillStyle = '#a9d5e6';
-  ctx.strokeStyle = '#6297ad';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (const f of geo.water) for (const r of f.r) if (r.length >= 3) traceRing(r);
-  ctx.fill();
-  ctx.stroke();
-
-  // Actual routed road & sea legs
-  for (const it of chain) {
-    if (it.type !== 'leg' || it.x.coords.length < 2) continue;
-    const isWet = it.x.mode === 'ferry' || it.x.mode === 'cable';
-    // Cream casing
-    ctx.strokeStyle = 'rgba(255, 250, 240, 0.88)';
-    ctx.lineWidth = isWet ? 6 : 6.4;
-    ctx.setLineDash([]);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+  }
+  for (const [paths, wet] of [[trace.roadPaths, false], [trace.wetPaths, true]] as const) {
+    for (const d of paths) {
+      const path = new Path2D(d);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#fffaf0';
+      ctx.stroke(path);
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = wet ? '#006e6a' : '#d94d2b';
+      if (wet) ctx.setLineDash([5, 4]);
+      ctx.stroke(path);
+      ctx.setLineDash([]);
+    }
+  }
+  ctx.strokeStyle = ctx.fillStyle = ink;
+  ctx.lineWidth = 1.3;
+  trace.stops.forEach(({ x, y }, i) => {
     ctx.beginPath();
-    it.x.coords.forEach(([lng, lat], i) => {
-      const [px, py] = proj(lng, lat);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
+    ctx.moveTo(x, y);
+    ctx.lineTo(pins[i].x, pins[i].y);
     ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const number = (x: number, y: number, i: number, radius: number) => {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = ink;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#fffaf0';
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${Math.round(radius * 1.14)}px sans-serif`;
+    ctx.fillText(String(i + 1), x, y + 0.5);
+  };
+  pins.forEach(({ x, y }, i) => number(x, y, i, 11.5));
+  ctx.restore();
 
-    // Inner colored route stroke
-    ctx.strokeStyle = isWet ? '#006e6a' : '#d94d2b';
-    ctx.lineWidth = isWet ? 3.2 : 3.6;
-    ctx.setLineDash(isWet ? [7, 5] : []);
+  // The poster is a complete itinerary even when a single day is selected on screen.
+  const left = mapW + 18;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = ink;
+  ctx.font = '700 19px "OffshoreSC", sans-serif';
+  ctx.fillText(en ? 'Planned stops' : '三天怎么走', left, 23);
+  ctx.font = '600 14px "OffshoreSC", sans-serif';
+  for (const wet of [false, true]) {
+    const x = boxW - (wet ? 148 : 238);
+    ctx.strokeStyle = wet ? '#006e6a' : '#d94d2b';
+    ctx.lineWidth = 3;
+    ctx.setLineDash(wet ? [5, 4] : []);
+    ctx.beginPath();
+    ctx.moveTo(x, 23);
+    ctx.lineTo(x + 22, 23);
     ctx.stroke();
+    ctx.fillText(wet ? (en ? 'Ferry / cable' : '渡轮 / 缆车') : (en ? 'Road' : '公路'), x + 28, 23);
   }
   ctx.setLineDash([]);
-
-  // Enamel stop pins + selective clean labels
-  const stops = chain.filter((c): c is Extract<ChainItem, { type: 'stop' }> => c.type === 'stop' && c.x.kind === 'stop');
-  const placedLabels: [number, number][] = [];
-  stops.forEach((c, idx) => {
-    const [px, py] = proj(c.x.coord.wgs84.lng, c.x.coord.wgs84.lat);
-    ctx.fillStyle = '#fffaf0';
-    ctx.beginPath();
-    ctx.arc(px, py, 9.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = idx === 0 || idx === stops.length - 1 ? '#d94d2b' : '#073958';
-    ctx.beginPath();
-    ctx.arc(px, py, 6.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fffaf0';
-    ctx.font = '700 8px "OffshoreMono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(c.x.no || '', px, py + 3);
-
-    const tooClose = placedLabels.some(([lx, ly]) => Math.hypot(lx - px, ly - py) < 76);
-    if (!tooClose) {
-      placedLabels.push([px, py]);
-      const nm = (lang === 'en' ? c.x.card_title_en : c.x.card_title_zh).slice(0, 8);
-      ctx.font = '600 12px "OffshoreSC", sans-serif';
-      const tw = ctx.measureText(nm).width;
-      const ly = py - 15;
-      ctx.fillStyle = 'rgba(255, 250, 240, 0.88)';
-      ctx.fillRect(px - tw / 2 - 4, ly - 11, tw + 8, 15);
-      ctx.fillStyle = '#073958';
-      ctx.fillText(nm, px, ly);
-    }
+  const cols = trace.stops.length > 14 ? 2 : 1;
+  const rows = Math.max(1, Math.ceil(trace.stops.length / cols));
+  const rowH = Math.min(32, (boxH - 52) / rows);
+  const colW = (boxW - left) / cols;
+  trace.stops.forEach((stop, i) => {
+    const x = left + Math.floor(i / rows) * colW;
+    const y = 44 + (i % rows + 0.5) * rowH;
+    const size = Math.min(cols === 1 ? 17 : 14, Math.floor(rowH * 0.72));
+    number(x + 10, y, i, Math.min(10, rowH * 0.46));
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#006e6a';
+    ctx.font = `600 ${size - 1}px "OffshoreMono", monospace`;
+    ctx.fillText(`D${dayOf(times[i]) + 1} ${hhmm(times[i])}`, x + 27, y, cols === 1 ? 92 : 68);
+    ctx.font = `600 ${size}px "OffshoreSC", sans-serif`;
+    ctx.fillStyle = ink;
+    const indent = cols === 1 ? 126 : 102;
+    ctx.fillText(stop.label, x + indent, y, colW - indent - 12);
   });
-
-  // Cartographic header pill & vintage compass rose
-  ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(7, 57, 88, 0.88)';
-  ctx.fillRect(boxX + 14, boxY + 12, 274, 24);
-  ctx.fillStyle = '#ffcf62';
-  ctx.font = '700 11px "OffshoreMono", monospace';
-  ctx.fillText('LINGSHUI COASTLINE CHART · 18°24′N 110°00′E', boxX + 24, boxY + 28);
-
-  // Subtle compass rose in bottom-right corner
-  const cx = boxX + boxW - 38;
-  const cy = boxY + boxH - 36;
-  ctx.strokeStyle = 'rgba(7, 57, 88, 0.42)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - 22);
-  ctx.lineTo(cx, cy + 22);
-  ctx.moveTo(cx - 22, cy);
-  ctx.lineTo(cx + 22, cy);
-  ctx.stroke();
-  ctx.fillStyle = '#d94d2b';
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - 18);
-  ctx.lineTo(cx - 4, cy);
-  ctx.lineTo(cx + 4, cy);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#073958';
-  ctx.font = '700 9px "OffshoreMono", monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('N', cx, cy - 24);
-
-  ctx.restore();
   ctx.strokeStyle = '#c5d6e0';
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  ctx.strokeRect(0, 0, boxW, boxH);
+  ctx.restore();
 }

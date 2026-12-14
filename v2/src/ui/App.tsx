@@ -1,3 +1,4 @@
+import { PhotoPreview } from './PhotoPreview';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { effect } from '@preact/signals';
 import photosRaw from '../generated/photos.json';
@@ -38,7 +39,7 @@ import {
   forcedOffline,
   goToStop,
   hoveredStopId,
-  hydrateFromUrl,
+  type hydrateFromUrl,
   lang,
   lastRouteDiff,
   launched,
@@ -79,7 +80,7 @@ import {
 } from '../application/state';
 import type { BasemapMode, PhotoSet } from '../core/types';
 import { TopBar } from './TopBar';
-import { LaunchCard } from './LaunchCard';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { Drawer } from './Drawer';
 import { Timeline } from './Timeline';
 import { RouteEditor } from './RouteEditor';
@@ -109,7 +110,10 @@ import {
 
 const PHOTOS = photosRaw as unknown as PhotoSet;
 
-export function App() {
+export function App({ boot, onReady }: {
+  boot: ReturnType<typeof hydrateFromUrl>;
+  onReady: (start: () => void) => void;
+}) {
   const mapElRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<OffshoreMapEngine | null>(null);
   const cruiseRef = useRef<CruiseController | null>(null);
@@ -119,7 +123,6 @@ export function App() {
   const [lanternInfo, setLanternInfo] = useState<LanternPhraseInfo | null>(null);
 
   useEffect(() => {
-    const boot = hydrateFromUrl();
     registerOfflineServiceWorker(() => {
       offlineReady.value = true;
     });
@@ -325,6 +328,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
 
+    onReady(() => cruise.start());
     document.getElementById('bootSplash')?.remove();
     (window as unknown as Record<string, unknown>).__OFFSHORE_READY = true;
 
@@ -753,7 +757,7 @@ export function App() {
 
           {playing && arrStop && arrPhoto && (
             <div key={arr?.seq} class="cruise-polaroid" data-cruise-polaroid>
-              <img src={arrPhoto.u} alt={isNonZhLang(L) ? arrPhoto.ce : arrPhoto.cz} />
+              <PhotoPreview priority photo={arrPhoto} alt={isNonZhLang(L) ? arrPhoto.ce : arrPhoto.cz} />
               <div class="cp-cap">
                 <small class="mono">{arrStop.no || '★'} · {hhmm(arrStop.visitStart ?? arrStop.arrive)}</small>
                 <strong>{isNonZhLang(L) ? arrStop.card_title_en : arrStop.card_title_zh}</strong>
@@ -970,7 +974,6 @@ export function App() {
             </div>
           )}
 
-          <LaunchCard onSail={() => cruiseRef.current?.start()} />
         </section>
 
         {!isPresent && (

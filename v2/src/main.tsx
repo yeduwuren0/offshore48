@@ -1,11 +1,12 @@
-import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles/app.css';
 import './styles/polish.css';
 import { render } from 'preact';
-import { App } from './ui/App';
+import { hydrateFromUrl, launched } from './application/state';
+import { LaunchCard } from './ui/LaunchCard';
 
 function showFatal(msg: string) {
   if ((window as unknown as Record<string, unknown>).__OFFSHORE_READY) return;
+  document.querySelector<HTMLDialogElement>('#launch[open]')?.close();
   document.getElementById('bootSplash')?.remove();
   const box = document.getElementById('errFallback');
   const sum = document.getElementById('errSummary');
@@ -27,19 +28,28 @@ window.addEventListener('unhandledrejection', (e) => {
 });
 
 async function boot() {
-  // Preload embedded CJK font so MapLibre 5.24 native local-font symbol rendering has crisp Chinese glyphs on frame 1
-  if (typeof document !== 'undefined' && document.fonts?.load) {
-    try {
-      await Promise.race([
-        document.fonts.load('400 20px OffshoreSC', '陵水离岸新村黎安分界洲'),
-        new Promise((r) => setTimeout(r, 800)),
-      ]);
-    } catch {
-      // continue even if font API rejects
+  const root = document.getElementById('root')!;
+  const initial = hydrateFromUrl();
+  let startCruise: (() => void) | undefined;
+  let pendingSail = false;
+  // Keep the same dialog mounted while the WebGL bundle loads. An early
+  // boarding click is consumed exactly once, when the controller is ready.
+  const cover = () => <LaunchCard onSail={() => {
+    if (startCruise) startCruise();
+    else {
+      pendingSail = true;
+      launched.value = true;
     }
+  }} />;
+  if (!launched.value) {
+    render(<>{cover()}{null}</>, root);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   }
-  const root = document.getElementById('root');
-  if (root) render(<App />, root);
+  const { App } = await import('./ui/App');
+  render(<>{cover()}<App boot={initial} onReady={(start) => {
+    startCruise = start;
+    if (pendingSail) start();
+  }} /></>, root);
 }
 
-boot();
+boot().catch((err) => showFatal(String(err)));

@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { cruiseZoom } from '../../application/cruise';
+import { placeStopNumbers, type CoastTraceSvgData } from '../coastTrace';
 import routeRaw from '../../generated/route.json';
 import poisRaw from '../../generated/pois.json';
 import geoRaw from '../../generated/geo.json';
@@ -684,6 +686,22 @@ describe('Offshore 48h v2 Core Domain', () => {
     expect(restoredMain!.days[1]).toContain('S08b');
     expect(computeBudget(restoredMain!.out).lean.total).toBe(833);
     expect(computeBudget(restoredMain!.out).comfort.total).toBe(1785);
+  });
+
+  it('widens the camera en route and returns to a close view for arrival', () => {
+    const range = [0, 0.25, 0.5, 0.75, 1].map((p) => cruiseZoom(18, 'taxi', p));
+    expect(range[0]).toEqual(range[4]);
+    expect(range[0]).toBeGreaterThan(range[1]);
+    expect(range[2]).toBeLessThan(range[3]);
+    expect(cruiseZoom(1, 'ferry', 0.5)).toBeGreaterThan(range[2]);
+  });
+
+  it('keeps route numbers legible when several stops share a pier', () => {
+    const trace = { width: 360, height: 278, stops: Array(12).fill({ x: 78, y: 144 }) } as CoastTraceSvgData;
+    const pins = placeStopNumbers(trace);
+    pins.forEach((p, i) => {
+      for (const q of pins.slice(0, i)) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(24);
+    });
   });
 
   it('keeps both manual shore stops when a v2 share omits the empty auto-added list', () => {

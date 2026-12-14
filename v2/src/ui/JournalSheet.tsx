@@ -1,9 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
+import { dayOf, hhmm } from '../core/time';
+import { PhotoPreview } from './PhotoPreview';
 import photosRaw from '../generated/photos.json';
 import { tx } from '../i18n/dict';
 import { isNonZhLang } from '../i18n/multilingual';
 import { ART_EDITIONS } from '../core/artEditions';
-import { buildCoastTraceSvgData } from '../core/coastTrace';
+import { buildCoastTraceSvgData, placeStopNumbers } from '../core/coastTrace';
 import { legDistanceKm } from '../core/planner';
 import { getStampInfo } from '../core/studio';
 import { downloadCanvasPng, renderTravelJournalPoster } from '../platform/exporter';
@@ -37,20 +39,14 @@ export function JournalSheetContent({ onReplayTrip }: { onReplayTrip: () => void
     .filter((c): c is Extract<ChainItem, { type: 'leg' }> => c.type === 'leg')
     .reduce((sum, c) => sum + legDistanceKm(c.x), 0);
 
-  const sunsetCount = Math.max(
-    1,
-    stops.filter((c) => c.x.view_sunset || ['S02', 'S08', 'P_qingshui-lighthouse', 'P_tufu-bay'].includes(c.x.id)).length
-  );
+  const sunsetCount = stops.filter(
+    (c) => c.x.view_sunset || ['S02', 'S08', 'P_qingshui-lighthouse', 'P_tufu-bay'].includes(c.x.id)
+  ).length;
 
-  const stampSeals = [...stampedStops.value]
+  const displaySeals = [...stampedStops.value]
     .map((id) => PLANNER.getStop(id))
     .filter((x): x is NonNullable<typeof x> => Boolean(x))
     .map((x) => getStampInfo(x));
-
-  const displaySeals: [string, string][] =
-    stampSeals.length > 0
-      ? stampSeals
-      : stops.slice(0, 4).map((c) => getStampInfo(c.x));
 
   // Collect up to 3 real photos matching the user's actual stops
   const realPhotos: PhotoItem[] = [];
@@ -72,8 +68,11 @@ export function JournalSheetContent({ onReplayTrip }: { onReplayTrip: () => void
   const artPhotos: PhotoItem[] = [...matchedArt, ...ART_EDITIONS.filter((a) => !matchedArt.includes(a))].slice(0, 3);
   const journeyPhotos: PhotoItem[] = visualMode === 'art' ? artPhotos : realPhotos;
 
-  // Build REAL geographic Lingshui coastline & lagoon cartographic SVG trace
-  const mapTrace = buildCoastTraceSvgData(UNPACKED_GEO, ch, 620, 236, L);
+  const [routeDay, setRouteDay] = useState(-1);
+  const routeItems = useMemo(() => routeDay < 0 ? ch : ch.filter((c) => dayOf(c.a) === routeDay), [ch, routeDay]);
+  const mapTrace = useMemo(() => buildCoastTraceSvgData(UNPACKED_GEO, routeItems, 360, 278, L), [routeItems, L]);
+  const pins = useMemo(() => placeStopNumbers(mapTrace), [mapTrace]);
+  const visibleStops = stops.filter((c) => routeDay < 0 || dayOf(c.a) === routeDay);
 
   const handleExportJournal = async () => {
     setExporting(true);
@@ -119,7 +118,7 @@ export function JournalSheetContent({ onReplayTrip }: { onReplayTrip: () => void
       <div class="jf-stats">
         <div class="jf-stat">
           <b class="mono">{stops.length}</b>
-          <span>{tx(L, ['走过的地方', 'Places Visited'])}</span>
+          <span>{tx(L, ['计划停靠', 'Planned Stops'])}</span>
         </div>
         <div class="jf-stat">
           <b class="mono">{stampedStops.value.size}</b>
@@ -131,7 +130,7 @@ export function JournalSheetContent({ onReplayTrip }: { onReplayTrip: () => void
         </div>
         <div class="jf-stat">
           <b class="mono">{totalKm.toFixed(0)} km</b>
-          <span>{tx(L, ['海岸航程', 'Coastline Traced'])}</span>
+          <span>{tx(L, ['行程总里程', 'Trip distance'])}</span>
         </div>
       </div>
 
@@ -141,8 +140,8 @@ export function JournalSheetContent({ onReplayTrip }: { onReplayTrip: () => void
           {journeyPhotos.map((p, i) => (
             <figure key={p.id} class={`jf-polaroid p${i}`}>
               <i class="jf-tape" aria-hidden="true" />
-              <img src={p.u} alt={isNonZhLang(L) ? p.ce : p.cz} />
-              <figcaption>{(isNonZhLang(L) ? p.ce : p.cz).slice(0, 18)}</figcaption>
+              <PhotoPreview photo={p} priority alt={isNonZhLang(L) ? p.ce : p.cz} />
+              <figcaption>{(isNonZhLang(L) ? p.ce : p.cz).split(/[。.，,（(]/)[0]}</figcaption>
             </figure>
           ))}
         </div>
@@ -161,13 +160,21 @@ export function JournalSheetContent({ onReplayTrip }: { onReplayTrip: () => void
       {/* Real OSM Lingshui Coastline & Lagoon Editorial Chart */}
       <div class="jf-route-box">
         <div class="jf-route-head mono">
-          <span>{tx(L, ['陵水海岸线真实航迹图 · LINGSHUI COASTLINE CHART', 'LINGSHUI COASTLINE CHART · 18°24′N 110°00′E'])}</span>
+          <strong>{tx(L, ['三天怎么走', 'Your three-day itinerary'])}</strong>
           <span class="jf-legend">
             <i><em class="lg-road" /> {tx(L, ['公路', 'Road'])}</i>
             <i><em class="lg-wet" /> {tx(L, ['渡轮/索道', 'Sea/Cable'])}</i>
           </span>
         </div>
-        <svg viewBox={`0 0 ${mapTrace.width} ${mapTrace.height}`} class="jf-route-svg" aria-hidden="true">
+        <div class="jf-days" role="group" aria-label={tx(L, ['按天查看计划路线', 'View plan by day'])}>
+          {[-1, 0, 1, 2].map((d) => (
+            <button type="button" key={d} data-journal-day={d} aria-pressed={d === routeDay} onClick={() => setRouteDay(d)}>
+              {d < 0 ? tx(L, ['全程', 'All']) : isNonZhLang(L) ? `Day ${d + 1}` : `第 ${d + 1} 天`}
+            </button>
+          ))}
+        </div>
+        <div class="jf-itinerary">
+        <svg key={routeDay} viewBox={`0 0 ${mapTrace.width} ${mapTrace.height}`} class="jf-route-svg" aria-hidden="true">
           <defs>
             <linearGradient id="jfSeaGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#cde4ef" />
@@ -205,16 +212,16 @@ export function JournalSheetContent({ onReplayTrip }: { onReplayTrip: () => void
               <path d={d} fill="none" stroke="#006e6a" stroke-width="2.6" stroke-dasharray="5 4" stroke-linecap="round" />
             </g>
           ))}
-          {/* Enamel stop badges */}
           {mapTrace.stops.map((st, i) => (
-            <g key={`st${i}`}>
-              <circle cx={st.x} cy={st.y} r="5.5" fill="#fffaf0" stroke="#073958" stroke-width="1.2" />
-              <circle cx={st.x} cy={st.y} r="3.4" fill={st.highlight ? '#d94d2b' : '#073958'} />
-              {(st.highlight || i === 0 || i === mapTrace.stops.length - 1) && (
-                <text x={st.x} y={st.y - 9} text-anchor="middle" font-size="9" font-weight="600" fill="#073958" stroke="#fffaf0" stroke-width="2.4" paint-order="stroke">
-                  {st.label.slice(0, 7)}
-                </text>
-              )}
+            <g key={i}>
+              <line x1={st.x} y1={st.y} x2={pins[i].x} y2={pins[i].y} stroke="#073958" stroke-width="1.3" />
+              <circle cx={st.x} cy={st.y} r="3.4" fill="#073958" />
+            </g>
+          ))}
+          {pins.map((pin, i) => (
+            <g key={i} transform={`translate(${pin.x} ${pin.y})`}>
+              <circle r="10.5" fill="#073958" stroke="#fffaf0" stroke-width="1.6" />
+              <text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="white">{i + 1}</text>
             </g>
           ))}
           {/* Minimal compass rose */}
@@ -225,6 +232,17 @@ export function JournalSheetContent({ onReplayTrip }: { onReplayTrip: () => void
             <text y="-16" text-anchor="middle" font-size="7.5" font-weight="700" fill="#073958">N</text>
           </g>
         </svg>
+        <ol class="jf-times">
+          {visibleStops.map((c, i) => (
+            <li key={c.x.id}>
+              <b>{i + 1}</b><time class="mono">D{dayOf(c.a) + 1} {hhmm(c.a)}</time>
+              <span>{isNonZhLang(L) ? c.x.name_en : c.x.name_zh}</span>
+            </li>
+          ))}
+          {!visibleStops.length && <li>{tx(L, ['当天未安排景点', 'No stops planned'])}</li>}
+        </ol>
+        </div>
+        <p class="jf-map-note">{tx(L, ['按编号查看预计到站时间。图中展示计划路线，未记录定位。', 'Numbers show planned stops in order. No GPS track is recorded.'])}</p>
       </div>
 
       <div class="jf-actions">

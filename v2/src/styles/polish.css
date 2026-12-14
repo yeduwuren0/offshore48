@@ -173,8 +173,13 @@
 .tools-menu-wrap {
   position: relative;
 }
+.topbar:has([data-top-tools-menu]) {
+  z-index: 55;
+}
 .top-tools-popover {
   position: absolute;
+  max-height: calc(100dvh - 78px);
+  overflow-y: auto;
   top: calc(100% + 6px);
   right: 0;
   min-width: 210px;
@@ -217,8 +222,14 @@
 .map-floating {
   overflow: visible;
 }
+.map-floating:has([data-tools-menu][aria-expanded="true"]) {
+  /* Lift the whole stacking context above the current-route and ferry overlays. */
+  z-index: 45;
+}
 .map-tools-popover {
   position: absolute;
+  max-height: min(55dvh, 450px);
+  overflow-y: auto;
   top: calc(100% + 6px);
   left: 0;
   min-width: 196px;
@@ -835,4 +846,28 @@ dialog#routeEditor.has-conflict {
   .route-nav-hud {
     display: none;
   }
+}
+.jf-kicker { padding-right: 42px; gap: 8px; flex-wrap: wrap; }
+.jf-stage .jf-seals:empty { display: none; }
+.jf-route-head strong { font: 700 16px/1.35 var(--sans, sans-serif); letter-spacing: 0; }
+.jf-days { display: flex; gap: 6px; margin: 10px 0; }
+.jf-days button { font: inherit; font-size: 12px; padding: 6px 10px; color: var(--navy); background: white; border: 1px solid #bad0d9; border-radius: 6px; cursor: pointer; }
+.jf-days [aria-pressed=true] { color: white; background: var(--navy); border-color: var(--navy); }
+.jf-itinerary { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: center; }
+.jf-itinerary .jf-route-svg { width: 100%; height: auto; }
+.jf-itinerary .jf-route-draw { animation-duration: .65s; animation-delay: 0s; }
+.jf-times { margin: 0; padding: 0; list-style: none; }
+.jf-times li { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; line-height: 1.3; color: var(--navy); }
+.jf-times b { flex: 0 0 19px; line-height: 19px; text-align: center; color: white; border-radius: 50%; background: var(--navy); font-size: 11px; }
+.jf-times time { white-space: nowrap; font-size: 11px; color: var(--teal); }
+.jf-map-note { font-size: 11.5px; color: var(--ink2); margin: 10px 0 0; }
+@media (max-width: 720px) {
+  .jf-itinerary { grid-template-columns: 1fr; }
+  .jf-days { gap: 3px; }
+  .jf-days button { flex: 1; padding: 7px 2px; }
+  .jf-kicker { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jf-itinerary .jf-route-draw { animation: none; stroke-dashoffset: 0; }
+  .jf-stage .jf-polaroid { animation: none; opacity: 1; }
 }

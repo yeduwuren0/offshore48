@@ -1,3 +1,4 @@
+import { PhotoPreview } from '../PhotoPreview';
 import { useEffect, useRef } from 'preact/hooks';
 import photosRaw from '../../generated/photos.json';
 import { biSub, tx } from '../../i18n/dict';
@@ -31,7 +32,7 @@ export function PhotosSheetContent() {
                   data-ph-open={sid}
                   onClick={() => (lightboxState.value = { stopId: sid, index: idx })}
                 >
-                  <img src={p.u} alt={isNonZhLang(L) ? p.ce : p.cz} loading="lazy" />
+                  <PhotoPreview photo={p} alt={isNonZhLang(L) ? p.ce : p.cz} />
                 </button>
                 <div class="ph-cap">
                   {isNonZhLang(L) ? p.ce : p.cz}

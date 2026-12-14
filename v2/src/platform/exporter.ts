@@ -761,10 +761,10 @@ export async function renderTravelJournalPoster(opts: {
     .filter((c): c is Extract<ChainItem, { type: 'leg' }> => c.type === 'leg')
     .reduce((sum, c) => sum + legDistanceKm(c.x), 0);
   const stats = [
-    [String(stops.length), isNonZhLang(opts.lang) ? 'PLACES VISITED' : '走过的地方'],
+    [String(stops.length), isNonZhLang(opts.lang) ? 'PLANNED STOPS' : '计划停靠'],
     [String(opts.stamps.length), isNonZhLang(opts.lang) ? 'PORT STAMPS' : '收藏印章'],
     [String(opts.sunsetCount), isNonZhLang(opts.lang) ? 'SEA SUNSETS' : '海边日落'],
-    [`${totalKm.toFixed(0)} km`, isNonZhLang(opts.lang) ? 'COASTLINE' : '海岸航程'],
+    [`${totalKm.toFixed(0)} km`, isNonZhLang(opts.lang) ? 'DISTANCE' : '行程总里程'],
   ];
   ctx.strokeStyle = '#d3c7b2';
   ctx.lineWidth = 1.4;
@@ -786,6 +786,12 @@ export async function renderTravelJournalPoster(opts: {
 
   // 3 Taped Polaroids with realistic paper depth
   const picks = opts.photos.slice(0, 3);
+  const frames = await Promise.all(picks.map(async photo => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = photo.u;
+    return img.decode().then(() => img, () => null);
+  }));
   for (let i = 0; i < picks.length; i++) {
     const px = 78 + i * 316;
     const py = 442;
@@ -807,11 +813,8 @@ export async function renderTravelJournalPoster(opts: {
     ctx.fillStyle = 'rgba(255, 224, 152, 0.62)';
     ctx.fillRect(-44, -166, 88, 24);
 
-    try {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.src = picks[i].u;
-      await img.decode();
+    const img = frames[i];
+    if (img) {
       const fw = 264, fh = 228;
       const sc = Math.max(fw / img.naturalWidth, fh / img.naturalHeight);
       ctx.save();
@@ -820,14 +823,24 @@ export async function renderTravelJournalPoster(opts: {
       ctx.clip();
       ctx.drawImage(img, -132 + (fw - img.naturalWidth * sc) / 2, -138 + (fh - img.naturalHeight * sc) / 2, img.naturalWidth * sc, img.naturalHeight * sc);
       ctx.restore();
-    } catch {
+    } else {
       ctx.fillStyle = '#073958';
       ctx.fillRect(-132, -138, 264, 228);
     }
     ctx.fillStyle = '#0f2c3d';
     ctx.font = '600 16px "OffshoreSC", sans-serif';
-    const cap = (isNonZhLang(opts.lang) ? picks[i].ce : picks[i].cz).slice(0, 16);
-    ctx.fillText(cap, -128, 128);
+    const caption = isNonZhLang(opts.lang) ? picks[i].ce : picks[i].cz;
+    const lines = [''];
+    for (const word of caption.match(/[a-zA-Z0-9'’-]+|./gu) ?? []) {
+      const n = lines.length - 1;
+      if (ctx.measureText(lines[n] + word).width <= 256) lines[n] += word;
+      else if (n === 0) lines.push(word.trimStart());
+      else {
+        lines[n] = lines[n].trimEnd() + '…';
+        break;
+      }
+    }
+    lines.forEach((line, j) => ctx.fillText(line, -128, lines.length === 1 ? 128 : 116 + j * 22, 256));
     ctx.restore();
   }
 
@@ -837,7 +850,19 @@ export async function renderTravelJournalPoster(opts: {
   }
 
   // Footer with Crimson Port Seals & Dynamic Per-Route QR
-  const seals = (opts.stamps.length ? opts.stamps : [['LI AN PORT', '离岸48H'] as [string, string]]).slice(0, 5);
+  const seals = opts.stamps.slice(0, 5);
+  if (!seals.length) {
+    const en = isNonZhLang(opts.lang);
+    ctx.fillStyle = '#006e6a';
+    ctx.font = '700 17px "OffshoreSC", sans-serif';
+    ctx.fillText(en ? 'BEFORE YOU GO' : '出发前的约定', 78, 1246);
+    ctx.fillStyle = '#073958';
+    ctx.font = '600 28px "OffshoreSC", sans-serif';
+    ctx.fillText(en ? 'Which stop are you most excited about?' : '这 48 小时，你最期待哪一站？', 78, 1296, 674);
+    ctx.font = '500 18px "OffshoreSC", sans-serif';
+    ctx.fillText(en ? 'Scan to open the plan. Share your changes with your travel partner.' :
+      '扫码打开这份行程，选好想去的地方，把新路线发给同行的人。', 78, 1338, 674);
+  }
   seals.forEach(([enCode, zhLabel], idx) => {
     const cx = 136 + idx * 124;
     const cy = 1296 + (idx % 2 === 0 ? -8 : 8);
