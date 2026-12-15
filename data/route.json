@@ -34,7 +34,7 @@
    "blue_end": "18:26",
    "approx": false,
    "lat": 18.4,
-   "lng": 110.0,
+   "lng": 110,
    "confidence": "verified",
    "checked_at": "2026-12-06",
    "days": [
@@ -315,9 +315,9 @@
    "comfort": {
     "label_zh": "舒适",
     "label_en": "Comfort",
-    "total": 1705,
+    "total": 1707,
     "by_cat": {
-     "transport": 239,
+     "transport": 241,
      "food": 631,
      "tickets": 528,
      "lodging": 307
@@ -344,7 +344,7 @@
       "ref": "L03",
       "zh": "网约车 · S01→S02",
       "en": "Ride-hail",
-      "value": 22,
+      "value": 23,
       "conf": "estimate"
      },
      {
@@ -392,7 +392,7 @@
       "ref": "L18",
       "zh": "网约车 · G4→S12",
       "en": "Ride-hail",
-      "value": 31,
+      "value": 32,
       "conf": "estimate"
      },
      {
@@ -623,17 +623,17 @@
    ],
    "coord": {
     "wgs84": {
-     "lat": 18.4585,
-     "lng": 110.0685
+     "lat": 18.454651,
+     "lng": 110.07162
     },
     "gcj02": {
-     "lat": 18.456942,
-     "lng": 110.072837
+     "lat": 18.453097,
+     "lng": 110.075961
     },
     "precision": "area",
-    "basis_user_zh": "黎安海归小镇（海风小镇）红顶别墅建筑群核心区，已对照高德/谷歌卫星影像与 OSM 路网核准（修正旧资料约 2.6 km 的黎安老镇错位）。",
-    "basis_user_en": "Core red-roof villa cluster of Li'an Returnee (Haifeng) Town, verified on satellite imagery & OSM road grid (fixed 2.6 km offset from Li'an Old Town).",
-    "basis_dev": "Esri z15 & Google/Bing Haifeng villa complex 18.45850,110.06850",
+    "basis_user_zh": "海归小镇尔蔚街片区参考点，按目的地选择入口。",
+    "basis_user_en": "Erwei Street area of Returnee Town. Confirm your entrance.",
+    "basis_dev": "https://gs.ctrip.com/html5/you/sight/lingshui1509/8003000156479978.html",
     "confidence": "estimate"
    },
    "arrive": 860,
@@ -670,12 +670,17 @@
      "optional": true
     }
    ],
-   "guide_zh": "坐标只到黎安镇，导航搜'海归小镇'。下午两点太阳大、遮阴少，所以只留不到一小时，戴帽子。",
-   "guide_en": "Our dot is only the Li'an town centre; navigate to '海归小镇'. Two o'clock is bright with little shade, so we stay under an hour. Wear a hat.",
+   "guide_zh": "导航搜黎安海归小镇，核对尔蔚街附近的下车点。下午遮阴少，记得戴帽子。",
+   "guide_en": "Search for 黎安海归小镇 near Erwei Street. Bring a hat for the afternoon sun.",
    "roommate_en": "Pastel walls, thatched huts and water the colour of mouthwash. A short first stop close to campus. Bring a hat; there is almost no shade.",
    "culture_tag": null,
    "checked_at": "2026-11-30",
    "sources": [
+    {
+     "title": "携程地图 · 黎安海归小镇",
+     "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/8003000156479978.html",
+     "accessed": "2026-12-15"
+    },
     {
      "title": "去哪儿：3天2夜陵水黎安毕业玩海",
      "url": "https://travelnews.qunar.com/ugc/lingshui-lian-3-day-sea-trip",
@@ -692,8 +697,8 @@
    "one_liner_zh": "粉色通道、椰林草屋和马卡龙色街区拼成的海边小镇，走到尽头就是果冻色浅滩。",
    "one_liner_en": "A seaside cluster of pink walkways, thatched huts and pastel houses, ending in a jelly-coloured shallow bay.",
    "poi_confidence": "likely",
-   "address_zh": "黎安镇黎安半岛（海归小镇）",
-   "address_en": "Li'an Peninsula, Li'an Town (Returnee Town)",
+   "address_zh": "黎安镇尔蔚街，合景汀澜海岸一期西南侧海归小镇片区",
+   "address_en": "Returnee Town, near Erwei Street, Li'an",
    "no": "01"
   },
   {
@@ -800,22 +805,22 @@
    ],
    "coord": {
     "wgs84": {
-     "lat": 18.418343,
-     "lng": 110.041337
+     "lat": 18.4167,
+     "lng": 110.044025
     },
     "gcj02": {
-     "lat": 18.416742,
-     "lng": 110.04562
+     "lat": 18.415106,
+     "lng": 110.048314
     },
-    "precision": "area",
-    "basis_user_zh": "黎安潟湖桨板体验点（岭仔村、黎安港码头一侧的岸边）。位置取自攻略文章，不是测绘点；潟湖有 8.48 平方公里，请按名称导航。",
-    "basis_user_en": "Paddle-board launch on the lagoon shore (Lingzai village / Li'an harbour pier side). The point comes from a guide article, not a survey; the lagoon covers 8.48 sq km, so navigate by name.",
-    "basis_dev": "pois.json lian-kayak-donglong wgs84",
+    "precision": "approx",
+    "basis_user_zh": "岭仔村临水岸段示意，桨板集合点请跟运营方确认。",
+    "basis_user_en": "Shore by Lingzai village. Confirm the launch point with your operator.",
+    "basis_dev": "https://gs.ctrip.com/html5/you/sight/lingshui1509/149999052.html",
     "confidence": "estimate"
    },
-   "arrive": 1030,
+   "arrive": 1035,
    "depart": 1110,
-   "arrive_label": "FRI 17:10",
+   "arrive_label": "FRI 17:15",
    "depart_label": "FRI 18:30",
    "hours": {
     "display_zh": "潟湖全天开放；桨板约 08:00–18:00（估计）",
@@ -890,8 +895,8 @@
    "one_liner_zh": "8.48 平方公里的半封闭潟湖，只有一条 40 米宽水道通向外海，湖内几乎无浪。",
    "one_liner_en": "An 8.48 sq km semi-enclosed lagoon linked to the sea by a 40 m channel: glassy inside, breaking waves outside.",
    "poi_confidence": "verified",
-   "address_zh": "黎安镇岭仔村 / 黎安港码头",
-   "address_en": "Lingzai Village / Li'an Harbour Pier",
+   "address_zh": "黎安镇岭仔村海边",
+   "address_en": "Lingzai village waterfront",
    "no": "03"
   },
   {
@@ -1129,7 +1134,9 @@
    "poi_confidence": "likely",
    "transfer_note_zh": "买票、护照核验和候船共预留约 45 分钟。线上票如何使用外国护照验票没有公开说明，出发前致电景区确认；仍不清楚就带护照到人工窗口办理。",
    "transfer_note_en": "Allow about 45 minutes for ticketing, passport checks and boarding. Public information does not explain online ticket validation for foreign passports; call the park, and if still unclear bring the passport to the staffed window.",
-   "no": null
+   "no": null,
+   "address_zh": "光坡镇分界洲岛旅游区游客中心（牛岭出口，基地验票处）",
+   "address_en": "Fenjiezhou mainland visitor centre, Niuling exit"
   },
   {
    "id": "S06",
@@ -1305,7 +1312,9 @@
    "poi_confidence": "likely",
    "transfer_note_zh": "码头偏僻，下船就开始叫车，留 20 分钟等车。",
    "transfer_note_en": "The pier is remote. Start calling a car as you step off the boat, and allow 20 minutes.",
-   "no": null
+   "no": null,
+   "address_zh": "光坡镇分界洲岛旅游区游客中心（牛岭出口，基地验票处）",
+   "address_en": "Fenjiezhou mainland visitor centre, Niuling exit"
   },
   {
    "id": "S07",
@@ -1426,11 +1435,11 @@
      "lat": 18.410484,
      "lng": 109.979968
     },
-    "precision": "exact",
-    "basis_user_zh": "疍家渔排，位置在新村潟湖水面上。",
-    "basis_user_en": "The Tanka rafts, on the water of Xincun Lagoon.",
+    "precision": "area",
+    "basis_user_zh": "图钉标示渔排水域。先确认餐厅接驳码头，再乘船登排。",
+    "basis_user_en": "Raft area only. Confirm the pickup pier with the restaurant before travelling.",
     "basis_dev": "OSM node 6550739485 tourism=attraction",
-    "confidence": "likely"
+    "confidence": "estimate"
    },
    "arrive": 2430,
    "depart": 2590,
@@ -1750,7 +1759,9 @@
    "poi_confidence": "likely",
    "transfer_note_zh": "08:00 开门。买票与证件核验预留约 30 分钟；官方公开页面未说明外国护照及外国学生证流程，提前电话确认。",
    "transfer_note_en": "Opens 08:00. Allow about 30 minutes for tickets and ID checks; the official public page does not explain foreign-passport or foreign-student-card processing, so confirm by phone.",
-   "no": null
+   "no": null,
+   "address_zh": "新村镇望海大道1号南湾猴岛售票处",
+   "address_en": "Monkey Island ticket office, 1 Wanghai Ave, Xincun"
   },
   {
    "id": "S11",
@@ -1905,7 +1916,9 @@
    "poi_confidence": "likely",
    "transfer_note_zh": "下缆车就叫车，留 10 分钟。",
    "transfer_note_en": "Call the car as you step off the cable car; allow 10 minutes.",
-   "no": null
+   "no": null,
+   "address_zh": "新村镇望海大道1号南湾猴岛售票处",
+   "address_en": "Monkey Island ticket office, 1 Wanghai Ave, Xincun"
   },
   {
    "id": "S12",
@@ -1920,23 +1933,23 @@
    ],
    "coord": {
     "wgs84": {
-     "lat": 18.3965,
-     "lng": 110.01396
+     "lat": 18.39411,
+     "lng": 110.016052
     },
     "gcj02": {
-     "lat": 18.394831,
-     "lng": 110.018165
+     "lat": 18.392448,
+     "lng": 110.020263
     },
-    "precision": "area",
-    "basis_user_zh": "Vibes 餐吧在试验区园区内，没有门店坐标，这里取园区中心。",
-    "basis_user_en": "Vibes is inside the pilot-zone campus with no shop coordinates; we use the campus centre.",
-    "basis_dev": "OSM way 1125998151 centroid",
-    "confidence": "estimate"
+    "precision": "exact",
+    "basis_user_zh": "黎安国际教育创新试验区敬业路，生活一区食堂西侧约50米，篮球场旁白色玻璃房。",
+    "basis_user_en": "White glass building by the basketball courts on Jingye Road, about 50 m west of the Area 1 canteen.",
+    "basis_dev": "https://www.amap.com/place/B0L3RSOG6Z",
+    "confidence": "likely"
    },
    "arrive": 3635,
-   "depart": 3710,
+   "depart": 3705,
    "arrive_label": "SUN 12:35",
-   "depart_label": "SUN 13:50",
+   "depart_label": "SUN 13:45",
    "hours": {
     "display_zh": "约 10:00–22:00（估计）",
     "display_en": "≈ 10:00–22:00 (est.)",
@@ -1973,6 +1986,11 @@
    "checked_at": "2026-12-09",
    "sources": [
     {
+     "title": "高德地图 · Vibes空间餐吧",
+     "url": "https://www.amap.com/place/B0L3RSOG6Z",
+     "accessed": "2026-12-15"
+    },
+    {
      "title": "海南日报：我在黎安试验区当老板",
      "url": "https://news.hndaily.cn/html/2026-06/25/content_58471_19648712.htm",
      "accessed": "2026-11-30"
@@ -1982,8 +2000,8 @@
    "one_liner_zh": "园区第一家西餐厅，由北京体育大学在读学生主理，50 平方米、8 张桌，是中外学生聚餐的据点。",
    "one_liner_en": "The zone's first Western restaurant, run by a BSU undergraduate: 50 sqm and eight tables, a hub for mixed student dinners.",
    "poi_confidence": "estimate",
-   "address_zh": "黎安国际教育创新试验区园区内",
-   "address_en": "Inside the Li'an pilot-zone campus",
+   "address_zh": "黎安国际教育创新试验区敬业路，生活一区食堂西侧约50米，篮球场旁白色玻璃房",
+   "address_en": "Jingye Road, 50 m west of the Area 1 canteen, by the courts",
    "no": "12"
   },
   {
@@ -2103,8 +2121,8 @@
      "accessed": "2026-11-30"
     }
    ],
-   "note_zh": "目的地搜'海归小镇'或'黎安镇'。",
-   "note_en": "Navigate to '海归小镇' (Haigui Xiaozhen) or 'Li'an Town'.",
+   "note_zh": "目的地搜'黎安海归小镇'，核对尔蔚街附近的下车点。",
+   "note_en": "Search for 黎安海归小镇 near Erwei Street.",
    "cost": {
     "min": 10,
     "max": 17,
@@ -2113,8 +2131,8 @@
      34
     ],
     "confidence": "estimate",
-    "basis_user_zh": "路线约 10.6 公里，每公里 2.0–3.2 元，一辆车 21–34 元，两人均摊；计划时间含等车约 5 分钟。",
-    "basis_user_en": "Route of about 10.6 km at ¥2.0–3.2 per km: ¥21–34 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_user_zh": "路线约 10.7 公里，每公里 2.0–3.2 元，一辆车 21–34 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 10.7 km at ¥2.0–3.2 per km: ¥21–34 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
     "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
    },
    "coords": [
@@ -2191,36 +2209,36 @@
      18.44289
     ],
     [
-     110.04102,
-     18.44476
+     110.04122,
+     18.44561
     ],
     [
-     110.04125,
-     18.44834
+     110.0411,
+     18.44755
     ],
     [
      110.04162,
      18.44993
     ],
     [
-     110.04245,
-     18.45135
+     110.0433,
+     18.45218
     ],
     [
-     110.04411,
-     18.4528
+     110.04437,
+     18.45292
     ],
     [
-     110.04664,
+     110.04618,
      18.4534
     ],
     [
-     110.04909,
-     18.45284
+     110.04886,
+     18.45294
     ],
     [
-     110.05219,
-     18.451
+     110.05193,
+     18.4511
     ],
     [
      110.05465,
@@ -2235,31 +2253,27 @@
      18.44989
     ],
     [
-     110.06049,
-     18.4501
+     110.06026,
+     18.45005
     ],
     [
-     110.06146,
-     18.45073
+     110.06111,
+     18.45039
     ],
     [
-     110.06414,
-     18.4551
+     110.06411,
+     18.45501
     ],
     [
-     110.06592,
-     18.45512
+     110.07085,
+     18.45504
     ],
     [
-     110.0677,
-     18.4587
-    ],
-    [
-     110.0685,
-     18.4585
+     110.07162,
+     18.45465
     ]
    ],
-   "km": 10.6,
+   "km": 10.7,
    "geom_kind": "road"
   },
   {
@@ -2274,8 +2288,8 @@
    "mode_zh": "网约车",
    "mode_en": "Ride-hail",
    "minutes": [
-    16,
-    21
+    17,
+    22
    ],
    "planned_min": 20,
    "rule": "taxi_km",
@@ -2314,26 +2328,30 @@
     "min": 9,
     "max": 15,
     "per_car": [
-     18,
-     29
+     19,
+     30
     ],
     "confidence": "estimate",
-    "basis_user_zh": "路线约 8.9 公里，每公里 2.0–3.2 元，一辆车 18–29 元，两人均摊；计划时间含等车约 5 分钟。",
-    "basis_user_en": "Route of about 8.9 km at ¥2.0–3.2 per km: ¥18–29 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_user_zh": "路线约 9.5 公里，每公里 2.0–3.2 元，一辆车 19–30 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 9.5 km at ¥2.0–3.2 per km: ¥19–30 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
     "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
    },
    "coords": [
     [
-     110.0685,
-     18.4585
+     110.07162,
+     18.45465
     ],
     [
-     110.0677,
-     18.4587
+     110.07085,
+     18.45504
     ],
     [
-     110.06916,
-     18.46466
+     110.07106,
+     18.45676
+    ],
+    [
+     110.07249,
+     18.46198
     ],
     [
      110.06755,
@@ -2360,16 +2378,16 @@
      18.47544
     ],
     [
-     110.06448,
-     18.47859
+     110.06447,
+     18.47734
     ],
     [
-     110.06483,
-     18.47958
+     110.06469,
+     18.47933
     ],
     [
-     110.06577,
-     18.48044
+     110.06576,
+     18.48036
     ],
     [
      110.06527,
@@ -2452,7 +2470,7 @@
      18.51391
     ]
    ],
-   "km": 8.9,
+   "km": 9.5,
    "geom_kind": "road"
   },
   {
@@ -2460,17 +2478,17 @@
    "from": "S01",
    "to": "S02",
    "depart": 1005,
-   "arrive": 1030,
+   "arrive": 1035,
    "depart_label": "FRI 16:45",
-   "arrive_label": "FRI 17:10",
+   "arrive_label": "FRI 17:15",
    "mode": "taxi",
    "mode_zh": "网约车",
    "mode_en": "Ride-hail",
    "minutes": [
-    22,
-    29
+    23,
+    30
    ],
-   "planned_min": 25,
+   "planned_min": 30,
    "rule": "taxi_km",
    "geom": null,
    "schedule": null,
@@ -2501,18 +2519,18 @@
      "accessed": "2026-11-30"
     }
    ],
-   "note_zh": "目的地搜'黎安港码头'或'岭仔村'。",
-   "note_en": "Tell the driver 'Lí'ān Gǎng mǎtóu' (Li'an harbour pier).",
+   "note_zh": "目的地搜岭仔村海边，提前确认集合点。",
+   "note_en": "Confirm pickup with the operator at Lingzai village.",
    "cost": {
     "min": 14,
-    "max": 22,
+    "max": 23,
     "per_car": [
      28,
-     44
+     45
     ],
     "confidence": "estimate",
-    "basis_user_zh": "路线约 13.8 公里，每公里 2.0–3.2 元，一辆车 28–44 元，两人均摊；计划时间含等车约 5 分钟。",
-    "basis_user_en": "Route of about 13.8 km at ¥2.0–3.2 per km: ¥28–44 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_user_zh": "路线约 14.2 公里，每公里 2.0–3.2 元，一辆车 28–45 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 14.2 km at ¥2.0–3.2 per km: ¥28–45 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
     "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
    },
    "coords": [
@@ -2561,16 +2579,20 @@
      18.45452
     ],
     [
-     110.0412,
-     18.45028
+     110.0411,
+     18.45048
+    ],
+    [
+     110.04133,
+     18.44966
     ],
     [
      110.04085,
      18.44721
     ],
     [
-     110.04102,
-     18.44476
+     110.04106,
+     18.44504
     ],
     [
      110.03997,
@@ -2605,19 +2627,23 @@
      18.42374
     ],
     [
-     110.03545,
-     18.42172
+     110.03506,
+     18.42255
     ],
     [
-     110.0358,
-     18.41963
+     110.03576,
+     18.42092
     ],
     [
-     110.04134,
-     18.41834
+     110.03556,
+     18.41868
+    ],
+    [
+     110.04403,
+     18.4167
     ]
    ],
-   "km": 13.8,
+   "km": 14.2,
    "geom_kind": "road"
   },
   {
@@ -2632,7 +2658,7 @@
    "mode_zh": "网约车",
    "mode_en": "Ride-hail",
    "minutes": [
-    22,
+    23,
     30
    ],
    "planned_min": 30,
@@ -2672,26 +2698,30 @@
     "min": 14,
     "max": 23,
     "per_car": [
-     28,
-     45
+     29,
+     46
     ],
     "confidence": "estimate",
-    "basis_user_zh": "路线约 14.1 公里，每公里 2.0–3.2 元，一辆车 28–45 元，两人均摊；计划时间含等车约 5 分钟。",
-    "basis_user_en": "Route of about 14.1 km at ¥2.0–3.2 per km: ¥28–45 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_user_zh": "路线约 14.5 公里，每公里 2.0–3.2 元，一辆车 29–46 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 14.5 km at ¥2.0–3.2 per km: ¥29–46 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
     "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
    },
    "coords": [
     [
-     110.04134,
-     18.41834
+     110.04403,
+     18.4167
     ],
     [
-     110.0358,
-     18.41963
+     110.03556,
+     18.41868
     ],
     [
-     110.03545,
-     18.42172
+     110.03576,
+     18.42092
+    ],
+    [
+     110.03506,
+     18.42255
     ],
     [
      110.03392,
@@ -2726,16 +2756,20 @@
      18.44263
     ],
     [
-     110.04102,
-     18.44476
+     110.04106,
+     18.44504
     ],
     [
      110.04085,
      18.44721
     ],
     [
-     110.0412,
-     18.45028
+     110.04133,
+     18.44966
+    ],
+    [
+     110.0411,
+     18.45048
     ],
     [
      110.03719,
@@ -2794,7 +2828,7 @@
      18.51315
     ]
    ],
-   "km": 14.1,
+   "km": 14.5,
    "geom_kind": "road"
   },
   {
@@ -3518,7 +3552,7 @@
      18.419
     ]
    ],
-   "km": 34.0,
+   "km": 34,
    "geom_kind": "road"
   },
   {
@@ -3645,7 +3679,7 @@
      18.4159
     ]
    ],
-   "km": 1.0,
+   "km": 1,
    "geom_kind": "water",
    "branch": {
     "id": "raft-return",
@@ -3693,7 +3727,7 @@
      18.4159
     ]
    ],
-   "km": 0.0,
+   "km": 0,
    "geom_kind": "walk",
    "bz": null
   },
@@ -3967,14 +4001,14 @@
    "note_en": "The road goes around two lagoons, so it is much longer than the straight line.",
    "cost": {
     "min": 19,
-    "max": 31,
+    "max": 32,
     "per_car": [
      39,
-     62
+     63
     ],
     "confidence": "estimate",
-    "basis_user_zh": "路线约 19.4 公里，每公里 2.0–3.2 元，一辆车 39–62 元，两人均摊；计划时间含等车约 5 分钟。",
-    "basis_user_en": "Route of about 19.4 km at ¥2.0–3.2 per km: ¥39–62 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
+    "basis_user_zh": "路线约 19.6 公里，每公里 2.0–3.2 元，一辆车 39–63 元，两人均摊；计划时间含等车约 5 分钟。",
+    "basis_user_en": "Route of about 19.6 km at ¥2.0–3.2 per km: ¥39–63 a car, split by two. Planned time includes about 5 minutes waiting for the car.",
     "basis_dev": "road length from OSM tile cache via road_osm.py; transport.json local_transport[1] 70/22-24km; local_transport[5] 30/15km (via costs rationale); 2.0-3.2 CNY/km"
    },
    "coords": [
@@ -4063,12 +4097,16 @@
      18.43568
     ],
     [
-     110.01305,
-     18.43684
+     110.01233,
+     18.43636
     ],
     [
-     110.01434,
-     18.43833
+     110.0138,
+     18.43756
+    ],
+    [
+     110.01465,
+     18.43894
     ],
     [
      110.01518,
@@ -4079,12 +4117,8 @@
      18.44246
     ],
     [
-     110.01288,
-     18.4513
-    ],
-    [
-     110.01295,
-     18.45274
+     110.01282,
+     18.45174
     ],
     [
      110.01352,
@@ -4095,12 +4129,12 @@
      18.455
     ],
     [
-     110.01627,
-     18.45527
+     110.01695,
+     18.45523
     ],
     [
-     110.01785,
-     18.45499
+     110.0187,
+     18.45448
     ],
     [
      110.02032,
@@ -4111,12 +4145,12 @@
      18.45221
     ],
     [
-     110.02595,
-     18.45217
+     110.02546,
+     18.45224
     ],
     [
-     110.02801,
-     18.45131
+     110.02693,
+     18.4519
     ],
     [
      110.02914,
@@ -4135,8 +4169,8 @@
      18.43896
     ],
     [
-     110.03916,
-     18.43576
+     110.03894,
+     18.43548
     ],
     [
      110.03577,
@@ -4147,16 +4181,16 @@
      18.43069
     ],
     [
-     110.03138,
-     18.42865
+     110.03172,
+     18.42901
     ],
     [
      110.02983,
      18.42609
     ],
     [
-     110.02921,
-     18.42576
+     110.02913,
+     18.42564
     ],
     [
      110.02915,
@@ -4168,7 +4202,7 @@
     ],
     [
      110.02727,
-     18.41998
+     18.42036
     ],
     [
      110.02824,
@@ -4179,57 +4213,57 @@
      18.41349
     ],
     [
-     110.02728,
-     18.41243
+     110.02687,
+     18.41175
     ],
     [
-     110.02591,
-     18.4101
+     110.02239,
+     18.40373
     ],
     [
-     110.02462,
-     18.41079
+     110.01932,
+     18.39987
     ],
     [
-     110.02316,
-     18.40924
+     110.02139,
+     18.39758
     ],
     [
-     110.02102,
-     18.40545
+     110.01969,
+     18.39707
     ],
     [
-     110.0182,
-     18.40169
+     110.01778,
+     18.3956
     ],
     [
-     110.01312,
-     18.39693
+     110.01695,
+     18.39376
     ],
     [
-     110.01396,
-     18.3965
+     110.01605,
+     18.39411
     ]
    ],
-   "km": 19.4,
+   "km": 19.6,
    "geom_kind": "road"
   },
   {
    "id": "L19",
    "from": "S12",
    "to": "S13",
-   "depart": 3710,
+   "depart": 3705,
    "arrive": 3720,
-   "depart_label": "SUN 13:50",
+   "depart_label": "SUN 13:45",
    "arrive_label": "SUN 14:00",
    "mode": "walk",
    "mode_zh": "步行",
    "mode_en": "Walk",
    "minutes": [
-    5,
-    10
+    10,
+    15
    ],
-   "planned_min": 10,
+   "planned_min": 15,
    "rule": null,
    "geom": null,
    "schedule": null,
@@ -4241,22 +4275,18 @@
     "max": 0,
     "per_car": null,
     "confidence": "estimate",
-    "basis_user_zh": "步行约 0.4 公里，按每小时 4.5 公里估。",
-    "basis_user_en": "About 0.4 km on foot at roughly 4.5 km/h.",
-    "basis_dev": "walk 0.45 km at 4.5 km/h"
+    "basis_user_zh": "步行约 0.9 公里，按每小时 4.5 公里估。",
+    "basis_user_en": "About 0.9 km on foot at roughly 4.5 km/h.",
+    "basis_dev": "walk 0.90 km at 4.5 km/h"
    },
    "coords": [
     [
-     110.01396,
-     18.3965
+     110.01605,
+     18.39411
     ],
     [
-     110.01312,
-     18.39693
-    ],
-    [
-     110.01372,
-     18.39738
+     110.01695,
+     18.39376
     ],
     [
      110.01247,
@@ -4267,7 +4297,7 @@
      18.39861
     ]
    ],
-   "km": 0.4,
+   "km": 0.9,
    "geom_kind": "walk"
   }
  ],
@@ -4583,7 +4613,7 @@
      18.4159
     ]
    ],
-   "km": 0.0,
+   "km": 0,
    "geom_kind": "walk"
   }
  ],
@@ -4693,7 +4723,7 @@
     "label_zh": "交通",
     "label_en": "Transport",
     "min": 121,
-    "max": 239,
+    "max": 241,
     "items": [
      {
       "ref": "L01",
@@ -4718,7 +4748,7 @@
       "label_zh": "网约车 · S01→S02",
       "label_en": "Ride-hail",
       "min": 14,
-      "max": 22,
+      "max": 23,
       "confidence": "estimate",
       "optional": false
      },
@@ -4772,7 +4802,7 @@
       "label_zh": "网约车 · G4→S12",
       "label_en": "Ride-hail",
       "min": 19,
-      "max": 31,
+      "max": 32,
       "confidence": "estimate",
       "optional": false
      }
@@ -4940,7 +4970,7 @@
   },
   "total": {
    "min": 803,
-   "max": 1705
+   "max": 1707
   },
   "unit": "CNY per person"
  },

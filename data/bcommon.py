@@ -185,7 +185,7 @@ def leg(id, frm, to, dep, arr, mode, minutes, cost=None, rule=None, conf="estima
 def gate(id, name_zh, name_en, anchor, arrive, depart, hrs, bz, be, guide_zh, guide_en, title_zh=None, title_en=None):
     """Transfer point (pier, ticket hall). Not counted as a stop: no number, no cost line."""
     g = stop(id, "gate", anchor, name_zh, name_en, title_zh or name_zh, title_en or name_en, arrive, depart, hrs, [],
-             guide_zh, guide_en)
+             guide_zh, guide_en, address=ADDRESSES.get(id))
     g["transfer_note_zh"], g["transfer_note_en"] = bz, be
     return g
 

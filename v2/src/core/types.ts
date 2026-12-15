@@ -208,6 +208,7 @@ export interface RouteData {
 }
 
 export interface Poi {
+  location_precision?: 'exact' | 'street' | 'area' | 'approx';
   id: string;
   name_zh: string;
   name_en: string;

@@ -94,6 +94,7 @@ function main() {
       name_en: p.name_en,
       category: p.category,
       address_zh: p.address_zh || '',
+      location_precision: p.location_precision || (p.unverified_fields?.includes('wgs84') ? 'approx' : 'area'),
       wgs84: { lat: p.wgs84.lat, lng: p.wgs84.lng },
       opening_hours: p.opening_hours || null,
       visit_minutes: p.visit_minutes || { min: 45, max: 90 },

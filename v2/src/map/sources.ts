@@ -351,7 +351,7 @@ export function buildRouteGeoJson(
           id: s.id,
           no: s.no || (s.kind === 'origin' ? (isNonZhLang(lang) ? 'S' : '起') : '▸'),
           kind: s.kind,
-          title,
+          title: s.coord.precision === 'approx' ? '≈ ' + title : title,
           active: active ? 1 : 0,
           passed: passed ? 1 : 0,
           sameDay: dayOf(it.a) === curDay ? 1 : 0,
@@ -405,7 +405,8 @@ export function buildPoisGeoJson(
         category: p.category,
         color: cat.color,
         inPlan: inPlan ? 1 : 0,
-        name: isNonZhLang(lang) ? p.name_en : lang === 'bi' ? `${p.name_zh}\n${p.name_en}` : p.name_zh,
+        name: (p.location_precision === 'approx' ? '≈ ' : '') +
+          (isNonZhLang(lang) ? p.name_en : lang === 'bi' ? `${p.name_zh}\n${p.name_en}` : p.name_zh),
       },
       geometry: { type: 'Point', coordinates: [p.wgs84.lng, p.wgs84.lat] },
     });

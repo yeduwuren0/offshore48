@@ -54,8 +54,16 @@
     "name_zh": "Vibes 空间餐吧",
     "name_en": "Vibes Space Cafe & Diner",
     "category": "cafe",
-    "address_zh": "海南省陵水黎族自治县黎安国际教育创新试验区园区内",
-    "wgs84": null,
+    "address_zh": "黎安国际教育创新试验区敬业路，生活一区食堂西侧约50米，篮球场旁白色玻璃房",
+    "wgs84": {
+      "lat": 18.39411,
+      "lng": 110.016052,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.392448,
+        "lng": 110.020263
+      }
+    },
     "opening_hours": "约10:00-22:00",
     "closed_days": null,
     "visit_minutes": {
@@ -75,6 +83,11 @@
     "photo_worthy": "暖光小餐厅、开放式厨房和满墙学生留言；窗外是园区夜色。",
     "sources": [
       {
+        "title": "高德地图 · Vibes空间餐吧",
+        "url": "https://www.amap.com/place/B0L3RSOG6Z",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "海南日报：我在黎安试验区当老板",
         "url": "https://news.hndaily.cn/html/2026-06/25/content_58471_19648712.htm",
         "accessed": "2026-11-30"
@@ -82,25 +95,24 @@
     ],
     "confidence": "estimate",
     "unverified_fields": [
-      "wgs84",
-      "closed_days",
-      "address_zh"
+      "closed_days"
     ],
-    "basis": "园区餐饮/咖啡店无公开营业时间，按高校园区餐饮常规 10:00-22:00 估计（无直接来源）。"
+    "basis": "园区餐饮/咖啡店无公开营业时间，按高校园区餐饮常规 10:00-22:00 估计（无直接来源）。",
+    "location_precision": "exact"
   },
   {
     "id": "lian-haigui-town",
     "name_zh": "黎安海归小镇",
     "name_en": "Li'an Returnee Town",
     "category": "sight",
-    "address_zh": "海南省陵水黎族自治县黎安镇黎安半岛",
+    "address_zh": "黎安镇尔蔚街，合景汀澜海岸一期西南侧海归小镇片区",
     "wgs84": {
-      "lat": 18.4585,
-      "lng": 110.0685,
-      "source_system": "wgs84",
+      "lat": 18.454651,
+      "lng": 110.07162,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.4585,
-        "lng": 110.0685
+        "lat": 18.453097,
+        "lng": 110.075961
       }
     },
     "opening_hours": "全天开放",
@@ -122,6 +134,11 @@
     "photo_worthy": "粉色通道 + 椰林草屋 + 蒂芙尼蓝海水的三层构图；彩色街区的墙面前拍人像。",
     "sources": [
       {
+        "title": "携程地图 · 黎安海归小镇",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/8003000156479978.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "去哪儿：3天2夜陵水黎安毕业玩海",
         "url": "https://travelnews.qunar.com/ugc/lingshui-lian-3-day-sea-trip",
         "accessed": "2026-11-30"
@@ -135,7 +152,8 @@
     "confidence": "likely",
     "unverified_fields": [
       "opening_hours"
-    ]
+    ],
+    "location_precision": "area"
   },
   {
     "id": "lian-lagoon",
@@ -191,12 +209,12 @@
     "category": "sight",
     "address_zh": "海南省陵水黎族自治县黎安镇港门岭",
     "wgs84": {
-      "lat": 18.407,
-      "lng": 110.066,
-      "source_system": "wgs84",
+      "lat": 18.406742,
+      "lng": 110.065569,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.407,
-        "lng": 110.066
+        "lat": 18.405191,
+        "lng": 110.069899
       }
     },
     "opening_hours": "24小时开放",
@@ -218,6 +236,11 @@
     "photo_worthy": "“一岭观两海”的全景；双帆石在海平线上的剪影；日出时金色海面。",
     "sources": [
       {
+        "title": "携程地图 · 港门岭公园",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/131149107.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "住哪去：陵水黎安港赶海攻略",
         "url": "https://www.zhunaqu.com/lingshui/article/17773",
         "accessed": "2026-11-30"
@@ -229,9 +252,8 @@
       }
     ],
     "confidence": "verified",
-    "unverified_fields": [
-      "wgs84"
-    ]
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "lian-seagrass-reserve",
@@ -280,21 +302,22 @@
     "confidence": "verified",
     "unverified_fields": [
       "wgs84"
-    ]
+    ],
+    "location_precision": "approx"
   },
   {
     "id": "lian-kayak-donglong",
     "name_zh": "黎安潟湖桨板与拉地笼",
     "name_en": "Li'an Lagoon Paddleboarding & Trap Pulling",
     "category": "activity",
-    "address_zh": "海南省陵水黎族自治县黎安镇岭仔村/黎安港码头",
+    "address_zh": "黎安镇岭仔村海边",
     "wgs84": {
-      "lat": 18.4183427,
-      "lng": 110.0413373,
+      "lat": 18.4167,
+      "lng": 110.044025,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.4183427,
-        "lng": 110.0413373
+        "lat": 18.4167,
+        "lng": 110.044025
       }
     },
     "opening_hours": "约08:00-18:00",
@@ -316,6 +339,11 @@
     "photo_worthy": "桨板划出的水纹、红树林隧道、地笼里倒出的皮皮虾和兰花蟹。",
     "sources": [
       {
+        "title": "岭仔村海边 · 参考携程岭仔湾赶海点和卫星岸线，非确认的桨板码头",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/149999052.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "住哪去：陵水黎安港赶海攻略",
         "url": "https://www.zhunaqu.com/lingshui/article/17773",
         "accessed": "2026-11-30"
@@ -329,9 +357,11 @@
     "confidence": "estimate",
     "unverified_fields": [
       "closed_days",
-      "cost_cny_pp"
+      "cost_cny_pp",
+      "wgs84"
     ],
-    "basis": "水上项目无公开时段，参考同县双帆石海洋运动中心 09:00-18:00 的白天班次估计。"
+    "basis": "水上项目无公开时段，参考同县双帆石海洋运动中心 09:00-18:00 的白天班次估计。",
+    "location_precision": "approx"
   },
   {
     "id": "lian-night-market",
@@ -377,7 +407,8 @@
       "closed_days",
       "address_zh"
     ],
-    "basis": "夜市摊位时间未公示，参考同县滨河南夜市 18:00-次日02:00 估计。"
+    "basis": "夜市摊位时间未公示，参考同县滨河南夜市 18:00-次日02:00 估计。",
+    "location_precision": "approx"
   },
   {
     "id": "fenjiezhou-island",
@@ -478,14 +509,14 @@
     "name_zh": "清水湾",
     "name_en": "Qingshui Bay (Clearwater Bay)",
     "category": "sight",
-    "address_zh": "海南省陵水黎族自治县英州镇清水湾大道",
+    "address_zh": "英州镇清水湾大道，清水湾旅游区",
     "wgs84": {
-      "lat": 18.39201,
-      "lng": 109.87799,
-      "source_system": "wgs84",
+      "lat": 18.402812,
+      "lng": 109.871988,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.39201,
-        "lng": 109.87799
+        "lat": 18.400932,
+        "lng": 109.875978
       }
     },
     "opening_hours": "全天开放",
@@ -507,13 +538,19 @@
     "photo_worthy": "低角度贴沙面拍脚印与沙纹、椰林倒影、日落时的粉色海面。",
     "sources": [
       {
+        "title": "携程地图 · 清水湾旅游区",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/107590.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "住哪去：清水湾12公里会唱歌的沙滩实测",
         "url": "https://www.zhunaqu.com/lingshui/article/17756",
         "accessed": "2026-11-30"
       }
     ],
     "confidence": "likely",
-    "unverified_fields": []
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "qingshui-lighthouse",
@@ -560,7 +597,8 @@
       }
     ],
     "confidence": "verified",
-    "unverified_fields": []
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "longtouling",
@@ -569,12 +607,12 @@
     "category": "nature",
     "address_zh": "海南省陵水黎族自治县英州镇清水湾东侧",
     "wgs84": {
-      "lat": 18.3884617,
-      "lng": 109.858748,
-      "source_system": "wgs84",
+      "lat": 18.388292,
+      "lng": 109.858892,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.3884617,
-        "lng": 109.858748
+        "lat": 18.386434,
+        "lng": 109.8629
       }
     },
     "opening_hours": "全天开放",
@@ -596,13 +634,19 @@
     "photo_worthy": "山顶俯瞰月牙形海湾；礁石区潮池里的海星和小蟹；无人机视角的“一半沙一半岩”。",
     "sources": [
       {
+        "title": "携程地图 · 龙头岭",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/130369267.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "住哪去：清水湾实测攻略",
         "url": "https://www.zhunaqu.com/lingshui/article/17756",
         "accessed": "2026-11-30"
       }
     ],
     "confidence": "likely",
-    "unverified_fields": []
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "xiangshui-bay",
@@ -649,21 +693,22 @@
       }
     ],
     "confidence": "verified",
-    "unverified_fields": []
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "tufu-bay",
     "name_zh": "土福湾",
     "name_en": "Tufu Bay",
     "category": "sight",
-    "address_zh": "海南省陵水黎族自治县英州镇南面（东和福湾东南侧约150米）",
+    "address_zh": "土福湾东和福湾东南侧沙滩",
     "wgs84": {
-      "lat": 18.39759,
-      "lng": 109.79391,
-      "source_system": "wgs84",
+      "lat": 18.402178,
+      "lng": 109.790381,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.39759,
-        "lng": 109.79391
+        "lat": 18.400436,
+        "lng": 109.794515
       }
     },
     "opening_hours": "全天开放",
@@ -685,6 +730,11 @@
     "photo_worthy": "琉璃色浅水、椰林倒影、观景台俯瞰海湾与远处蜈支洲岛。",
     "sources": [
       {
+        "title": "携程地图 · 土福湾",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/2527225.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "住哪去：土福湾实测攻略",
         "url": "https://www.zhunaqu.com/lingshui/article/17770",
         "accessed": "2026-11-30"
@@ -696,21 +746,22 @@
       }
     ],
     "confidence": "verified",
-    "unverified_fields": []
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "chiling-sunset-village",
     "name_zh": "赤岭风景区（赤岭渔村）",
     "name_en": "Chiling Fishing Village",
     "category": "sight",
-    "address_zh": "海南省陵水黎族自治县英州镇赤岭村赤岭西堤路",
+    "address_zh": "陵水赤岭西堤路，赤岭风景区",
     "wgs84": {
-      "lat": 18.38848,
-      "lng": 109.8197,
-      "source_system": "wgs84",
+      "lat": 18.384345,
+      "lng": 109.822057,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.38848,
-        "lng": 109.8197
+        "lat": 18.382554,
+        "lng": 109.826135
       }
     },
     "opening_hours": "全天开放（官方参考09:00-18:00，17:00停止入场）",
@@ -732,6 +783,11 @@
     "photo_worthy": "“橘子海”日落、镜面滩涂倒影、彩色船屋、归港渔船。",
     "sources": [
       {
+        "title": "携程地图 · 赤岭风景区",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/148523137.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "住哪去：陵水赤岭0元赶海+橘子海日落",
         "url": "https://www.zhunaqu.com/lingshui/article/17760",
         "accessed": "2026-11-30"
@@ -743,7 +799,8 @@
       }
     ],
     "confidence": "verified",
-    "unverified_fields": []
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "shuangfan-shi",
@@ -793,7 +850,8 @@
     "unverified_fields": [
       "opening_hours",
       "closed_days"
-    ]
+    ],
+    "location_precision": "area"
   },
   {
     "id": "diaoluoshan",
@@ -802,12 +860,12 @@
     "category": "nature",
     "address_zh": "海南省陵水黎族自治县北部（距东线高速陵水出口约21公里）",
     "wgs84": {
-      "lat": 18.6691,
-      "lng": 109.903,
-      "source_system": "wgs84",
+      "lat": 18.699676,
+      "lng": 109.875967,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.6691,
-        "lng": 109.903
+        "lat": 18.697758,
+        "lng": 109.879966
       }
     },
     "opening_hours": "08:00-16:00（10/1-4/30，15:30停止售票）；08:00-17:00（5/1-9/30，16:30停止售票）",
@@ -829,6 +887,11 @@
     "photo_worthy": "枫果山多级瀑布、雨林栈道的绞杀榕与根抱石、天湖晨雾、山顶俯瞰陵水海岸线。",
     "sources": [
       {
+        "title": "携程地图 · 海南热带雨林国家公园吊罗山景区",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/21835.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "携程：吊罗山景区开放时间与门票",
         "url": "https://you.ctrip.com/sight/lingshui1509/21835.html",
         "accessed": "2026-11-30"
@@ -840,9 +903,8 @@
       }
     ],
     "confidence": "verified",
-    "unverified_fields": [
-      "wgs84"
-    ]
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "fengguo-waterfall",
@@ -893,21 +955,22 @@
       "wgs84",
       "opening_hours",
       "closed_days"
-    ]
+    ],
+    "location_precision": "approx"
   },
   {
     "id": "shuangfan-ocean-sports",
     "name_zh": "双帆石海洋运动中心",
     "name_en": "Shuangfan Rocks Ocean Sports Centre",
     "category": "activity",
-    "address_zh": "海南省陵水黎族自治县光坡镇富力湾游艇会12区6号楼102铺面（出海点：黎安外海双帆石）",
+    "address_zh": "光坡镇富力湾游艇会商业街6号楼，具体铺位和登船点需确认",
     "wgs84": {
-      "lat": 18.52097,
-      "lng": 110.09299,
+      "lat": 18.532509,
+      "lng": 110.100131,
       "source_system": "gcj02",
       "raw": {
-        "lat": 18.51942,
-        "lng": 110.09735
+        "lat": 18.530958,
+        "lng": 110.104492
       }
     },
     "opening_hours": "约09:00-13:00、14:00-18:00（按船期）",
@@ -929,6 +992,11 @@
     "photo_worthy": "快艇尾迹、水下沙丁鱼风暴、珊瑚礁与海龟、码头休息区的咖啡与桅杆。",
     "sources": [
       {
+        "title": "携程地图 · 富力湾游艇会",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/102649317.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "Tour潮遊天下：陵水双帆石浮潜海钓",
         "url": "https://trendy-tour.com/2026/11/04/%e4%b8%8d%e6%93%a0%e4%b8%89%e4%ba%9e%e6%b2%99%e7%81%98%ef%bc%8c%e5%8e%bb%e9%99%b5%e6%b0%b4%e9%9b%99%e5%b8%86%e7%9f%b3%e6%b5%ae%e6%bd%9b%e6%b5%b7%e9%87%a3/",
         "accessed": "2026-11-30"
@@ -946,10 +1014,10 @@
     ],
     "confidence": "likely",
     "unverified_fields": [
-      "wgs84",
       "closed_days",
       "opening_hours"
-    ]
+    ],
+    "location_precision": "street"
   },
   {
     "id": "awen-surf-club",
@@ -1004,21 +1072,22 @@
     "unverified_fields": [
       "wgs84",
       "cost_cny_pp"
-    ]
+    ],
+    "location_precision": "approx"
   },
   {
     "id": "hainan-ocean-paradise",
     "name_zh": "海南海洋欢乐世界",
     "name_en": "Hainan Ocean Paradise",
     "category": "activity",
-    "address_zh": "海南省陵水黎族自治县黎安镇双湖大道1号",
+    "address_zh": "黎安镇双湖大道1号海南海洋欢乐世界",
     "wgs84": {
-      "lat": 18.44645,
-      "lng": 110.04569,
-      "source_system": "wgs84",
+      "lat": 18.449024,
+      "lng": 110.042821,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.44645,
-        "lng": 110.04569
+        "lat": 18.447421,
+        "lng": 110.047109
       }
     },
     "opening_hours": "工作日10:00-18:00（17:00停止入园）；周末10:00-21:00（20:00停止入园）",
@@ -1040,6 +1109,11 @@
     "photo_worthy": "南海之眼摩天轮、夜间烟花、鲸破天际过山车的俯冲瞬间、海洋馆水母缸。",
     "sources": [
       {
+        "title": "携程地图 · 海南海洋欢乐世界",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/5719028.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "陵水本地宝：海南海洋欢乐世界开放时间与门票",
         "url": "http://m.lingshui.bendibao.com/jingdian/hainanhaiyanghuanleshijiedujiaqu/",
         "accessed": "2026-11-30"
@@ -1051,7 +1125,8 @@
       }
     ],
     "confidence": "verified",
-    "unverified_fields": []
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "tanka-museum",
@@ -1197,21 +1272,22 @@
     "unverified_fields": [
       "opening_hours",
       "closed_days"
-    ]
+    ],
+    "location_precision": "exact"
   },
   {
     "id": "lingshui-museum",
     "name_zh": "陵水黎族自治县博物馆",
     "name_en": "Lingshui Li Autonomous County Museum",
     "category": "culture",
-    "address_zh": "海南省陵水黎族自治县椰林镇（与城乡规划展览馆同片区）",
+    "address_zh": "椰林镇中山东路琼山会馆西北角（苏维埃政府旧址）",
     "wgs84": {
-      "lat": 18.51391,
-      "lng": 110.02666,
-      "source_system": "wgs84",
+      "lat": 18.507169,
+      "lng": 110.037901,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.51391,
-        "lng": 110.02666
+        "lat": 18.505544,
+        "lng": 110.042179
       }
     },
     "opening_hours": null,
@@ -1233,6 +1309,11 @@
     "photo_worthy": "黎锦藏品细节、黎族生活器具、老照片墙。",
     "sources": [
       {
+        "title": "携程地图 · 陵水黎族自治县博物馆",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/5703957.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "海南在线：陵水文化场馆（提及县博物馆）",
         "url": "http://news.hainan.net/wenti/wentiliebiao/2025/12/15/4800250.shtml",
         "accessed": "2026-11-30"
@@ -1242,24 +1323,23 @@
     "unverified_fields": [
       "opening_hours",
       "closed_days",
-      "cost_cny_pp",
-      "address_zh",
-      "wgs84"
-    ]
+      "cost_cny_pp"
+    ],
+    "location_precision": "exact"
   },
   {
     "id": "dan-art-museum",
     "name_zh": "旦美术馆",
     "name_en": "Dan Art Museum",
     "category": "culture",
-    "address_zh": "海南省陵水黎族自治县新村镇望海大道1号",
+    "address_zh": "新村镇望海大道1号，沿岸步道附近，入口以现场为准",
     "wgs84": {
-      "lat": 18.4126,
-      "lng": 109.9685,
+      "lat": 18.41289,
+      "lng": 109.96821,
       "source_system": "wgs84",
       "raw": {
-        "lat": 18.4126,
-        "lng": 109.9685
+        "lat": 18.41289,
+        "lng": 109.96821
       }
     },
     "opening_hours": null,
@@ -1281,6 +1361,11 @@
     "photo_worthy": "美术馆建筑与海面渔排同框、手作台的特写、展厅大窗的逆光。",
     "sources": [
       {
+        "title": "海南在线 · 望海大道1号，卫星图圆形场馆附近，入口待核",
+        "url": "https://news.hainan.net/zixun/2026/07/01/4805513.shtml",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "海南在线：陵水山海趣学亲子之旅（旦美术馆）",
         "url": "http://news.hainan.net/hainan/hot/zx/2026/09/04/4807005.shtml",
         "accessed": "2026-11-30"
@@ -1288,12 +1373,12 @@
     ],
     "confidence": "unverified",
     "unverified_fields": [
-      "wgs84",
       "opening_hours",
       "closed_days",
       "cost_cny_pp",
-      "address_zh"
-    ]
+      "wgs84"
+    ],
+    "location_precision": "approx"
   },
   {
     "id": "xincun-night-market",
@@ -1343,7 +1428,8 @@
     "unverified_fields": [
       "wgs84"
     ],
-    "basis": "摊位营业时间未公示，参考滨河南夜市（住哪去实测 18:00-次日02:00）同档估计。"
+    "basis": "摊位营业时间未公示，参考滨河南夜市（住哪去实测 18:00-次日02:00）同档估计。",
+    "location_precision": "street"
   },
   {
     "id": "binhenan-night-market",
@@ -1438,7 +1524,8 @@
       "wgs84",
       "closed_days"
     ],
-    "basis": "县城夜市无公示时段，按同类夜市 18:00 起、24:00 前后收摊估计。"
+    "basis": "县城夜市无公示时段，按同类夜市 18:00 起、24:00 前后收摊估计。",
+    "location_precision": "approx"
   },
   {
     "id": "yingzhou-night-market",
@@ -1484,7 +1571,8 @@
       "closed_days",
       "address_zh"
     ],
-    "basis": "镇级夜市无公示时段，按同类夜市 18:00-24:00 估计。"
+    "basis": "镇级夜市无公示时段，按同类夜市 18:00-24:00 估计。",
+    "location_precision": "approx"
   },
   {
     "id": "xincun-fish-port",
@@ -1533,7 +1621,8 @@
     "confidence": "likely",
     "unverified_fields": [
       "opening_hours"
-    ]
+    ],
+    "location_precision": "street"
   },
   {
     "id": "hu-shiguang-suanfen",
@@ -1633,7 +1722,8 @@
       "wgs84",
       "closed_days"
     ],
-    "basis": "同街胡仕光酸粉营业 08:30-23:00、人均 16-24 元；同品类按营业时段 ±2 小时、价格 ±20% 估计。"
+    "basis": "同街胡仕光酸粉营业 08:30-23:00、人均 16-24 元；同品类按营业时段 ±2 小时、价格 ±20% 估计。",
+    "location_precision": "street"
   },
   {
     "id": "zhengzong-suanfen-wang",
@@ -1689,7 +1779,8 @@
       "wgs84",
       "closed_days"
     ],
-    "basis": "同街酸粉店 08:30-23:00，按大排档午晚市 09:00-21:00 估计；人均 24 元取自携程用户反馈。"
+    "basis": "同街酸粉店 08:30-23:00，按大排档午晚市 09:00-21:00 估计；人均 24 元取自携程用户反馈。",
+    "location_precision": "approx"
   },
   {
     "id": "lanwan-bibo-yupai",
@@ -1783,7 +1874,8 @@
       "wgs84",
       "closed_days"
     ],
-    "basis": "渔排餐饮无公示时段，参考新村港渔排午市+晚市 10:00-21:00 估计；人均 100-150 元取自去哪儿数据。"
+    "basis": "渔排餐饮无公示时段，参考新村港渔排午市+晚市 10:00-21:00 估计；人均 100-150 元取自去哪儿数据。",
+    "location_precision": "approx"
   },
   {
     "id": "laowen-goose",
@@ -1835,7 +1927,8 @@
       "closed_days",
       "cost_cny_pp"
     ],
-    "basis": "乡镇鹅肉店无公开时段与价格，按午晚市 10:00-20:00 估计；价格无可靠同类数据，留空。"
+    "basis": "乡镇鹅肉店无公开时段与价格，按午晚市 10:00-20:00 估计；价格无可靠同类数据，留空。",
+    "location_precision": "street"
   },
   {
     "id": "bifenggang-dessert",
@@ -1881,7 +1974,8 @@
       "wgs84",
       "closed_days"
     ],
-    "basis": "滨河南夜市清补凉 10 元/份（住哪去实测），糖水铺按 10-20 元、12:00-23:00 估计。"
+    "basis": "滨河南夜市清补凉 10 元/份（住哪去实测），糖水铺按 10-20 元、12:00-23:00 估计。",
+    "location_precision": "street"
   },
   {
     "id": "sea-salted-fish-cafe",
@@ -1926,7 +2020,8 @@
     "unverified_fields": [
       "closed_days"
     ],
-    "basis": "海岛景区咖啡无公开价，按景区咖啡人均 30-60 元估计。"
+    "basis": "海岛景区咖啡无公开价，按景区咖啡人均 30-60 元估计。",
+    "location_precision": "approx"
   },
   {
     "id": "yunshang-niuling-coffee",
@@ -1977,7 +2072,8 @@
       "wgs84",
       "closed_days"
     ],
-    "basis": "消费区间来自海南在线原文“人均数十至数百元”；营业时间按乡村旅游点 09:00-18:00 估计。"
+    "basis": "消费区间来自海南在线原文“人均数十至数百元”；营业时间按乡村旅游点 09:00-18:00 估计。",
+    "location_precision": "approx"
   },
   {
     "id": "dongdongyuan-studio",
@@ -2028,7 +2124,8 @@
       "wgs84",
       "closed_days"
     ],
-    "basis": "手作项目无公开价，按同类陶艺/拼豆单项目 50-150 元估计。"
+    "basis": "手作项目无公开价，按同类陶艺/拼豆单项目 50-150 元估计。",
+    "location_precision": "street"
   },
   {
     "id": "jianjian-cafe",
@@ -2074,7 +2171,8 @@
       "closed_days",
       "address_zh"
     ],
-    "basis": "景区咖啡无公开价与时段，按景区咖啡 30-60 元、09:00-19:00 估计。"
+    "basis": "景区咖啡无公开价与时段，按景区咖啡 30-60 元、09:00-19:00 估计。",
+    "location_precision": "approx"
   },
   {
     "id": "daidai-island",
@@ -2083,12 +2181,12 @@
     "category": "sight",
     "address_zh": "海南省陵水黎族自治县新村镇南湾半岛西南部（猴岛南码头乘渡轮）",
     "wgs84": {
-      "lat": 18.3864,
-      "lng": 109.9844,
-      "source_system": "wgs84",
+      "lat": 18.387274,
+      "lng": 109.984758,
+      "source_system": "gcj02",
       "raw": {
-        "lat": 18.3864,
-        "lng": 109.9844
+        "lat": 18.38552,
+        "lng": 109.988871
       }
     },
     "opening_hours": "08:00-18:20 (末班船 17:00)",
@@ -2110,6 +2208,11 @@
     "photo_worthy": "5.9 公里原始弧形沙滩、白色礼堂剪影与粉红巴士装置。",
     "sources": [
       {
+        "title": "携程地图 · 呆呆岛",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/4993360.html",
+        "accessed": "2026-12-15"
+      },
+      {
         "title": "OpenStreetMap: Daidai Peninsula node 5369348322",
         "url": "https://www.openstreetmap.org/node/5369348322",
         "accessed": "2026-11-28"
@@ -2121,7 +2224,8 @@
       }
     ],
     "confidence": "likely",
-    "unverified_fields": []
+    "unverified_fields": [],
+    "location_precision": "area"
   },
   {
     "id": "lingshui-railway-station",
@@ -2161,7 +2265,8 @@
         "accessed": "2026-12-09"
       }
     ],
-    "confidence": "likely"
+    "confidence": "likely",
+    "location_precision": "exact"
   },
   {
     "id": "xincun-mangrove-wetland-park",
@@ -2201,7 +2306,8 @@
         "accessed": "2026-12-09"
       }
     ],
-    "confidence": "likely"
+    "confidence": "likely",
+    "location_precision": "approx"
   },
   {
     "id": "clearwater-bay-maritime-art-center",
@@ -2241,7 +2347,8 @@
         "accessed": "2026-12-09"
       }
     ],
-    "confidence": "likely"
+    "confidence": "likely",
+    "location_precision": "exact"
   },
   {
     "id": "lian-haifeng-town-shops",
@@ -2281,7 +2388,8 @@
         "accessed": "2026-12-09"
       }
     ],
-    "confidence": "likely"
+    "confidence": "likely",
+    "location_precision": "approx"
   },
   {
     "id": "xincun-ebike-rental-charging",
@@ -2321,7 +2429,8 @@
         "accessed": "2026-12-09"
       }
     ],
-    "confidence": "likely"
+    "confidence": "likely",
+    "location_precision": "approx"
   },
   {
     "id": "lingshui-people-hospital",
@@ -2361,45 +2470,97 @@
         "accessed": "2026-12-09"
       }
     ],
-    "confidence": "likely"
+    "confidence": "likely",
+    "location_precision": "exact"
   },
   {
     "id": "dongrong-food-plaza",
     "name_zh": "东榕环球美食城（清水湾）",
     "name_en": "Dongrong Global Food Plaza (Qingshui Bay)",
     "category": "food",
-    "address_zh": "海南省陵水黎族自治县英州镇清水湾大道东榕美食广场",
-    "wgs84": { "lat": 18.4046, "lng": 109.8824, "source_system": "wgs84" },
+    "address_zh": "英州镇清水湾大道雅都荟东榕环球美食广场",
+    "wgs84": {
+      "lat": 18.419404,
+      "lng": 109.910548,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.4175036,
+        "lng": 109.9145197
+      }
+    },
     "opening_hours": "10:30-22:30",
     "closed_days": null,
-    "visit_minutes": { "min": 60, "max": 105 },
-    "cost_cny_pp": { "min": 65, "max": 140, "note": "糟粕醋火锅/椰子鸡/红沙大排档人均" },
+    "visit_minutes": {
+      "min": 60,
+      "max": 105
+    },
+    "cost_cny_pp": {
+      "min": 65,
+      "max": 140,
+      "note": "糟粕醋火锅/椰子鸡/红沙大排档人均"
+    },
     "best_time": "evening",
     "rain_ok": true,
     "one_liner_zh": "清水湾一站式海南风味地标，汇聚椰小鸡、琼州糟粕醋火锅与海鲜大排档，环境规整且明码标价。",
     "one_liner_en": "Qingshui Bay's one-stop Hainan dining hub featuring coconut chicken, Zaopocu sour-broth hotpot, and transparent seafood pricing.",
     "intl_student_tip": "菜单图文并茂，适合带外国室友一次打卡椰子鸡与糟粕醋，不用担心口头询价。",
-    "sources": [{ "title": "2025-2026 陵水清水湾美食攻略汇总", "url": "https://www.openstreetmap.org/?mlat=18.4046&mlon=109.8824#map=15/18.4046/109.8824", "accessed": "2026-12-14" }],
-    "confidence": "likely"
+    "sources": [
+      {
+        "title": "携程地图 · 椰小鸡（清水湾东榕环球美食广场店）",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/1509/132082671.html",
+        "accessed": "2026-12-15"
+      },
+      {
+        "title": "携程地图 · 泰越轩（清水湾东榕环球美食店）",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/1948/130790856.html",
+        "accessed": "2026-12-15"
+      }
+    ],
+    "confidence": "likely",
+    "location_precision": "area",
+    "unverified_fields": []
   },
   {
     "id": "singing-beach-qingshui",
     "name_zh": "清水湾会唱歌的沙滩",
     "name_en": "Singing Beach · Qingshui Bay",
     "category": "beach",
-    "address_zh": "海南省陵水黎族自治县英州镇雅居乐清水湾滨海段",
-    "wgs84": { "lat": 18.3962, "lng": 109.8995, "source_system": "wgs84" },
+    "address_zh": "英州镇清水湾旅游区，龙头岭东北侧沙滩",
+    "wgs84": {
+      "lat": 18.392126,
+      "lng": 109.860403,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.390264,
+        "lng": 109.864409
+      }
+    },
     "opening_hours": "全天开放",
     "closed_days": null,
-    "visit_minutes": { "min": 50, "max": 120 },
-    "cost_cny_pp": { "min": 0, "max": 0, "note": "公共海滩免费进入" },
+    "visit_minutes": {
+      "min": 50,
+      "max": 120
+    },
+    "cost_cny_pp": {
+      "min": 0,
+      "max": 0,
+      "note": "公共海滩免费进入"
+    },
     "best_time": "afternoon",
     "rain_ok": false,
     "one_liner_zh": "12 公里细白石英沙滩，踩上去会发出清脆“咯吱”声响，是全球仅有的三处“会唱歌的沙滩”之一。",
     "one_liner_en": "A 12 km stretch of ultra-fine quartz sand that squeaks melodically underfoot — one of only three 'singing beaches' on Earth.",
     "intl_student_tip": "赤脚沿着干燥沙线快步走更容易听见沙鸣声；傍晚步行即可衔接自由灯塔看落日。",
-    "sources": [{ "title": "陵水清水湾旅游攻略", "url": "https://www.openstreetmap.org/?mlat=18.3962&mlon=109.8995#map=15/18.3962/109.8995", "accessed": "2026-12-14" }],
-    "confidence": "verified"
+    "sources": [
+      {
+        "title": "携程地图 · 会唱歌的沙滩",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/145160252.html",
+        "accessed": "2026-12-15"
+      }
+    ],
+    "confidence": "verified",
+    "location_precision": "area",
+    "unverified_fields": []
   },
   {
     "id": "guangpo-poached-chicken",
@@ -2407,75 +2568,169 @@
     "name_en": "Guangpo Poached Chicken House",
     "category": "food",
     "address_zh": "海南省陵水黎族自治县光坡镇墟镇主街",
-    "wgs84": { "lat": 18.5458, "lng": 110.1045, "source_system": "wgs84" },
+    "wgs84": {
+      "lat": 18.5458,
+      "lng": 110.1045,
+      "source_system": "wgs84"
+    },
     "opening_hours": "11:00-20:30",
     "closed_days": null,
-    "visit_minutes": { "min": 50, "max": 80 },
-    "cost_cny_pp": { "min": 55, "max": 95, "note": "白切光坡阉鸡+鸡油饭人均" },
+    "visit_minutes": {
+      "min": 50,
+      "max": 80
+    },
+    "cost_cny_pp": {
+      "min": 55,
+      "max": 95,
+      "note": "白切光坡阉鸡+鸡油饭人均"
+    },
     "best_time": "noon",
     "rain_ok": true,
     "one_liner_zh": "陵水光坡镇传统名菜，放养阉鸡白切后皮爽肉滑、金黄油润，配青桔蒜蓉蘸料与鸡油饭堪称一绝。",
     "one_liner_en": "Lingshui's signature poached free-range capon from Guangpo Town — silky golden skin served with calamansi-garlic dip and chicken-oil rice.",
     "intl_student_tip": "去分界洲岛或香水湾途中顺路午饭很省时；两人点半只鸡配青菜和鸡油饭刚刚好。",
-    "sources": [{ "title": "陵水地道美食攻略·光坡阉鸡", "url": "https://www.openstreetmap.org/?mlat=18.5458&mlon=110.1045#map=14/18.5458/110.1045", "accessed": "2026-12-14" }],
-    "confidence": "estimate"
+    "sources": [
+      {
+        "title": "陵水地道美食攻略·光坡阉鸡",
+        "url": "https://www.openstreetmap.org/?mlat=18.5458&mlon=110.1045#map=14/18.5458/110.1045",
+        "accessed": "2026-12-14"
+      }
+    ],
+    "confidence": "estimate",
+    "location_precision": "approx"
   },
   {
     "id": "rf-bay-water-sports",
     "name_zh": "富力湾海上运动与游艇港",
     "name_en": "R&F Bay Marina & Water Sports",
     "category": "water",
-    "address_zh": "海南省陵水黎族自治县英州镇富力湾滨海浴场",
-    "wgs84": { "lat": 18.4268, "lng": 110.0225, "source_system": "wgs84" },
+    "address_zh": "光坡镇富力湾游艇会商业街6号楼附近",
+    "wgs84": {
+      "lat": 18.532509,
+      "lng": 110.100131,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.530958,
+        "lng": 110.104492
+      }
+    },
     "opening_hours": "09:00-18:30",
     "closed_days": null,
-    "visit_minutes": { "min": 60, "max": 120 },
-    "cost_cny_pp": { "min": 0, "max": 180, "note": "沙滩漫步免费；桨板/摩托艇体验按项收费" },
+    "visit_minutes": {
+      "min": 60,
+      "max": 120
+    },
+    "cost_cny_pp": {
+      "min": 0,
+      "max": 180,
+      "note": "沙滩漫步免费；桨板/摩托艇体验按项收费"
+    },
     "best_time": "afternoon",
     "rain_ok": false,
-    "one_liner_zh": "紧邻海洋欢乐世界的现代游艇湾区，海面平稳适合初学者体验桨板、帆船与滨海落日漫步。",
-    "one_liner_en": "Calm modern marina bay beside Ocean Paradise, ideal for beginner paddleboarding, sailing, and sunset boardwalk strolls.",
-    "intl_student_tip": "比热门景区沙滩更安静，风浪小时很适合第一次尝试 SUP 桨板。",
-    "sources": [{ "title": "陵水富力湾度假与水上玩法攻略", "url": "https://www.openstreetmap.org/?mlat=18.4268&mlon=110.0225#map=15/18.4268/110.0225", "accessed": "2026-12-14" }],
-    "confidence": "likely"
+    "one_liner_zh": "富力湾游艇会位于光坡镇海岸，地图标出游艇会商业街一侧。",
+    "one_liner_en": "The pin marks the commercial street by Fuli Bay Yacht Club in Guangpo.",
+    "intl_student_tip": "集合地点按预约单确认，前往游艇会商业街后再联系运营方。",
+    "sources": [
+      {
+        "title": "携程地图 · 富力湾游艇会",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/102649317.html",
+        "accessed": "2026-12-15"
+      }
+    ],
+    "confidence": "likely",
+    "location_precision": "area",
+    "unverified_fields": []
   },
   {
     "id": "yetian-ancient-village",
     "name_zh": "椰田古寨（黎苗风情）",
     "name_en": "Yetian Ancient Li & Miao Village",
     "category": "culture",
-    "address_zh": "海南省陵水黎族自治县英州镇东线高速英州出口旁",
-    "wgs84": { "lat": 18.4452, "lng": 109.8736, "source_system": "wgs84" },
-    "opening_hours": "08:30-17:30",
+    "address_zh": "英州镇龙门村英州大道，出发前确认是否开放",
+    "wgs84": {
+      "lat": 18.438552,
+      "lng": 109.84805,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.4367,
+        "lng": 109.852079
+      }
+    },
+    "opening_hours": null,
     "closed_days": null,
-    "visit_minutes": { "min": 90, "max": 150 },
-    "cost_cny_pp": { "min": 50, "max": 95, "note": "参考门票（学生证现场询优）" },
+    "visit_minutes": {
+      "min": 90,
+      "max": 150
+    },
+    "cost_cny_pp": {
+      "min": 50,
+      "max": 95,
+      "note": "参考门票（学生证现场询优）"
+    },
     "best_time": "morning",
     "rain_ok": true,
     "one_liner_zh": "椰林掩映的黎族苗族民俗古寨，可体验黎锦织造、竹竿舞与苗银手作，是了解海南本土民族文化的窗口。",
     "one_liner_en": "A palm-shaded Li and Miao heritage village showcasing brocade weaving, bamboo-pole dancing, and traditional silver craft.",
-    "intl_student_tip": "对国际室友非常有文化记忆点；园内消费自愿，专注看非遗黎锦与民俗演出即可。",
-    "sources": [{ "title": "陵水椰田古寨游览指南", "url": "https://www.openstreetmap.org/?mlat=18.4452&mlon=109.8736#map=15/18.4452/109.8736", "accessed": "2026-12-14" }],
-    "confidence": "likely"
+    "intl_student_tip": "景区已被取消原有的3A级资质，开放情况和票价请先核实。",
+    "sources": [
+      {
+        "title": "携程地图 · 椰田古寨",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/1416627.html",
+        "accessed": "2026-12-15"
+      },
+      {
+        "title": "海南在线 · 椰田古寨景区资质变动",
+        "url": "https://news.hainan.net/zixun/2024/10/30/4781881.shtml",
+        "accessed": "2026-12-15"
+      }
+    ],
+    "confidence": "unverified",
+    "location_precision": "area",
+    "unverified_fields": [
+      "opening_hours"
+    ]
   },
   {
     "id": "lingshui-soviet-site",
     "name_zh": "陵水县苏维埃政府旧址",
     "name_en": "Former Lingshui Soviet Site (Old Arcade)",
     "category": "culture",
-    "address_zh": "海南省陵水黎族自治县椰林镇中山东路",
-    "wgs84": { "lat": 18.5056, "lng": 110.0328, "source_system": "wgs84" },
+    "address_zh": "椰林镇中山东路琼山会馆",
+    "wgs84": {
+      "lat": 18.507205,
+      "lng": 110.037858,
+      "source_system": "gcj02",
+      "raw": {
+        "lat": 18.50558,
+        "lng": 110.042136
+      }
+    },
     "opening_hours": "09:00-17:00（周一常闭）",
     "closed_days": "周一",
-    "visit_minutes": { "min": 35, "max": 60 },
-    "cost_cny_pp": { "min": 0, "max": 0, "note": "免费开放，凭有效证件登记" },
+    "visit_minutes": {
+      "min": 35,
+      "max": 60
+    },
+    "cost_cny_pp": {
+      "min": 0,
+      "max": 0,
+      "note": "免费开放，凭有效证件登记"
+    },
     "best_time": "afternoon",
     "rain_ok": true,
     "one_liner_zh": "琼崖最早的县级苏维埃政权旧址，清末民初琼式院落保存完好，步行 5 分钟即达陵水酸粉老街。",
     "one_liner_en": "Preserved early-20th-century Hainanese courtyard complex documenting Qiongya history, 5 minutes on foot from Suanfen noodle alleys.",
     "intl_student_tip": "雨天室内备选佳处，外籍同学携带护照登记即可免费参观。",
-    "sources": [{ "title": "全国重点文物保护单位·陵水县苏维埃政府旧址", "url": "https://www.openstreetmap.org/?mlat=18.5056&mlon=110.0328#map=16/18.5056/110.0328", "accessed": "2026-12-14" }],
-    "confidence": "verified"
+    "sources": [
+      {
+        "title": "携程地图 · 陵水县苏维埃政府旧址",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/1714891.html",
+        "accessed": "2026-12-15"
+      }
+    ],
+    "confidence": "verified",
+    "location_precision": "exact",
+    "unverified_fields": []
   },
   {
     "id": "lingshui-laoba-teahouse",
@@ -2483,36 +2738,79 @@
     "name_en": "Yelin Old Town Laoba Tea House",
     "category": "cafe",
     "address_zh": "海南省陵水黎族自治县椰林镇中心市场老街",
-    "wgs84": { "lat": 18.5038, "lng": 110.0365, "source_system": "wgs84" },
+    "wgs84": {
+      "lat": 18.5038,
+      "lng": 110.0365,
+      "source_system": "wgs84"
+    },
     "opening_hours": "06:30-19:00",
     "closed_days": null,
-    "visit_minutes": { "min": 45, "max": 90 },
-    "cost_cny_pp": { "min": 15, "max": 35, "note": "鹧鸪茶/红茶炼乳+菠萝包/斑斓糕" },
+    "visit_minutes": {
+      "min": 45,
+      "max": 90
+    },
+    "cost_cny_pp": {
+      "min": 15,
+      "max": 35,
+      "note": "鹧鸪茶/红茶炼乳+菠萝包/斑斓糕"
+    },
     "best_time": "afternoon",
     "rain_ok": true,
     "one_liner_zh": "海南最具烟火气的慢生活切片：一壶红茶配炼乳、刚出炉的斑斓包与烤西多士，看街坊摇扇聊天。",
     "one_liner_en": "Authentic Hainanese afternoon tea culture — sweet condensed-milk tea, warm pandan buns, and toast amidst lively local chatter.",
     "intl_student_tip": "下午 14:30-16:30 最热闹，推车点心按碟计价，人均二十元就能吃得很满足。",
-    "sources": [{ "title": "陵水县城人文与老爸茶体验攻略", "url": "https://www.openstreetmap.org/?mlat=18.5038&mlon=110.0365#map=16/18.5038/110.0365", "accessed": "2026-12-14" }],
-    "confidence": "estimate"
+    "sources": [
+      {
+        "title": "陵水县城人文与老爸茶体验攻略",
+        "url": "https://www.openstreetmap.org/?mlat=18.5038&mlon=110.0365#map=16/18.5038/110.0365",
+        "accessed": "2026-12-14"
+      }
+    ],
+    "confidence": "estimate",
+    "location_precision": "approx"
   },
   {
     "id": "chiling-tidepool-reef",
     "name_zh": "赤岭礁石赶海滩",
     "name_en": "Chiling Tidepool Reefs & Sunset Shore",
     "category": "beach",
-    "address_zh": "海南省陵水黎族自治县英州镇赤岭村西南礁石滩",
-    "wgs84": { "lat": 18.3878, "lng": 109.8142, "source_system": "wgs84" },
+    "address_zh": "赤岭西堤路村庄一侧，按现场标识确认开放范围",
+    "wgs84": {
+      "lat": 18.3885,
+      "lng": 109.818,
+      "source_system": "wgs84",
+      "raw": {
+        "lat": 18.3885,
+        "lng": 109.818
+      }
+    },
     "opening_hours": "全天开放（建议退潮时段前往）",
     "closed_days": null,
-    "visit_minutes": { "min": 60, "max": 120 },
-    "cost_cny_pp": { "min": 0, "max": 20, "note": "海滩免费；村口可租赶海工具桶夹" },
+    "visit_minutes": {
+      "min": 60,
+      "max": 120
+    },
+    "cost_cny_pp": {
+      "min": 0,
+      "max": 20,
+      "note": "海滩免费；村口可租赶海工具桶夹"
+    },
     "best_time": "sunset",
     "rain_ok": false,
     "one_liner_zh": "原生态渔村礁石滩，低潮时礁缝藏满小螃蟹、海螺与寄居蟹，傍晚看归港渔船映着晚霞格外治愈。",
     "one_liner_en": "Unspoiled volcanic tidepools teeming with crabs and shells at low tide, framed by returning fishing boats at sunset.",
     "intl_student_tip": "出发前在本页「潮汐」查低潮水位（<1.05m 最佳），务必穿防滑涉水鞋防礁石划伤。",
-    "sources": [{ "title": "2026 陵水赤岭赶海与落日渔村攻略", "url": "https://www.openstreetmap.org/?mlat=18.3878&mlon=109.8142#map=15/18.3878/109.8142", "accessed": "2026-12-14" }],
-    "confidence": "likely"
+    "sources": [
+      {
+        "title": "赤岭西堤路岸侧参考点 · 对照赤岭浪人湾与卫星岸线",
+        "url": "https://gs.ctrip.com/html5/you/sight/lingshui1509/125339143.html",
+        "accessed": "2026-12-15"
+      }
+    ],
+    "confidence": "likely",
+    "location_precision": "approx",
+    "unverified_fields": [
+      "wgs84"
+    ]
   }
 ]

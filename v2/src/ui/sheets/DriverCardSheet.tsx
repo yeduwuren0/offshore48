@@ -177,6 +177,9 @@ export function DriverCardSheetContent({
           <small>{tx(L, ['给司机看 · 目的地中文地址', 'SHOW DRIVER · CHINESE DESTINATION'])}</small>
           <div class="dcard-zh">{addr}</div>
           <div class="dcard-en">{dStop.name_en}</div>
+          {dStop.coord.precision !== 'exact' && <div class="location-hint">
+            {tx(L, ['图钉仅供参考，出发前请确认入口、集合点或接驳码头。', 'Reference pin only. Confirm the entrance or meeting point before leaving.'])}
+          </div>}
         </div>
       )}
 

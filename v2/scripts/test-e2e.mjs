@@ -674,7 +674,7 @@ async function runSuite(browser) {
 
     // 5. Route Editor + Before/After Diff Card + Dynamic Ferry Removal + Undo
     const initialStat = await page.locator('.stat b').first().textContent();
-    assert.equal(initialStat, '¥803–1,705');
+    assert.equal(initialStat, '¥803–1,707');
     assert.equal(await page.locator('[data-ferry-item="fjz"]').count(), 1, 'Fenjiezhou ferry badge should show when S06 is in plan');
     await page.click('.edit-cta');
     await page.waitForSelector('#routeEditor[open]');
@@ -818,7 +818,7 @@ async function runSuite(browser) {
     });
     await page.waitForSelector('[data-fork-choice="tonight_shore"]');
     await page.click('[data-fork-choice="tonight_shore"]');
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥753–1,451');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥753–1,453');
     assert.equal(await page.locator('[data-ferry-item="fjz"]').count(), 1, 'Fenjiezhou ferry must stay active on Tonight Ashore');
     assert.equal(await page.locator('[data-ferry-item="daidai"]').count(), 0, 'Daidai ferry must NOT show when not in route');
     await page.click('[data-stat-verify]');
@@ -834,9 +834,9 @@ async function runSuite(browser) {
     assert.ok(tonightShareUrl?.includes('#b=alt'), `Tonight Ashore share URL must contain #b=alt, got ${tonightShareUrl}`);
     await page.click('.sheet-close');
 
-    // Switch to Shore Food (No Boats All Trip): budget ¥449–1,051, 0 ferries, checklist synced
+    // Switch to Shore Food (No Boats All Trip): budget ¥450–1,052, 0 ferries, checklist synced
     await page.click('[data-fork-choice="alt"]');
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥449–1,051');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥450–1,052');
     assert.equal(await page.locator('[data-ferry-clear]').count(), 1, 'Shore Food must show zero offshore ferries');
     assert.equal(await page.locator('[data-ferry-item="daidai"]').count(), 0, 'Shore Food must NOT show Daidai ferry');
     const windyVerifyStat = await page.locator('[data-stat-verify] b').textContent();
@@ -846,19 +846,19 @@ async function runSuite(browser) {
     assert.equal(await page.locator('[data-chk="C09"]').count(), 0, 'Monkey Island C09 must drop on Shore Food');
     await page.click('.sheet-close');
 
-    // Restore original Classic plan (¥803–1,705) via 3-way fork card
+    // Restore original Classic plan (¥803–1,707) via 3-way fork card
     await page.click('[data-fork-choice="main"]');
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,707');
 
     // 7c. Custom-route protection (delete S06 -> +60m triggers conflict dialog instead of restoring S06;
-    //     3-way sea-branch preview matches actual ¥550-1,150; Saturday dep shows Sunday weekday; pax=1 ordering copy)
+    //     3-way sea-branch preview matches actual ¥550-1,152; Saturday dep shows Sunday weekday; pax=1 ordering copy)
     await page.click('.edit-cta');
     await page.waitForSelector('#routeEditor[open]');
     await page.click('[data-day-index="1"]');
     await page.click('[data-change="S06:del"]');
     await page.click('#reDone');
     const customNoFjzBudget = await page.locator('[data-stat-budget] b').textContent();
-    assert.equal(customNoFjzBudget, '¥600–1,404', `Expected ¥600–1,404 after removing S06, got ${customNoFjzBudget}`);
+    assert.equal(customNoFjzBudget, '¥600–1,406', `Expected ¥600–1,406 after removing S06, got ${customNoFjzBudget}`);
 
     // Jump to Day 1 and click +60m (15:00): must show conflict guard, NOT silently restore Fenjiezhou!
     await page.evaluate(() => document.querySelectorAll('.story-bar button')[0]?.click());
@@ -868,27 +868,27 @@ async function runSuite(browser) {
     await page.waitForSelector('[data-schedule-conflict]', { state: 'detached' });
     assert.equal(
       await page.locator('[data-stat-budget] b').textContent(),
-      '¥600–1,404',
-      'Cancelling conflicting +60m change must keep Fenjiezhou deleted (¥600–1,404)'
+      '¥600–1,406',
+      'Cancelling conflicting +60m change must keep Fenjiezhou deleted (¥600–1,406)'
     );
 
-    // Jump to Day 2 (Tanka rafts): 3-way sea-branch preview budget for Tonight Ashore MUST match applied ¥550–1,150!
+    // Jump to Day 2 (Tanka rafts): 3-way sea-branch preview budget for Tonight Ashore MUST match applied ¥550–1,152!
     await page.locator('.story-bar button', { hasText: '渔排' }).click();
     await page.waitForSelector('[data-fork-choice="tonight_shore"]');
     const previewTonight = await page.locator('[data-fork-choice="tonight_shore"] em').textContent();
-    assert.equal(previewTonight, '¥550–1,150', `Custom Tonight Ashore preview must be ¥550–1,150, got ${previewTonight}`);
+    assert.equal(previewTonight, '¥550–1,152', `Custom Tonight Ashore preview must be ¥550–1,152, got ${previewTonight}`);
     await page.click('[data-fork-choice="tonight_shore"]');
     assert.equal(
       await page.locator('[data-stat-budget] b').textContent(),
       previewTonight,
       'Applied Tonight Ashore budget must exactly match preview'
     );
-    // Clicking Keep Custom Plan (main) must restore custom ¥600–1,404, NOT resurrect Fenjiezhou!
+    // Clicking Keep Custom Plan (main) must restore custom ¥600–1,406, NOT resurrect Fenjiezhou!
     await page.click('[data-fork-choice="main"]');
     assert.equal(
       await page.locator('[data-stat-budget] b').textContent(),
-      '¥600–1,404',
-      'Keep Custom Plan must preserve Fenjiezhou deletion (¥600–1,404)'
+      '¥600–1,406',
+      'Keep Custom Plan must preserve Fenjiezhou deletion (¥600–1,406)'
     );
 
     // Restore classic, test dynamic weekday (Saturday dep -> Day 2 shows 周日) & pax=1 ordering copy
@@ -916,7 +916,7 @@ async function runSuite(browser) {
     await page.locator('.opt-chips').first().locator('button', { hasText: '2p' }).click();
     await page.locator('.matcher-grid button').first().click();
     await page.click('.sheet-close');
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,707');
 
     // 7d. Combined QA Regressions (5 newly reported issues):
     // (1) P0 #1: 14:30 dep + leg 1 bus in RouteEditor -> conflict modal MUST appear INSIDE #routeEditor (clickable, not covered) & block further edits!
@@ -959,36 +959,36 @@ async function runSuite(browser) {
     await page.waitForSelector('#routeEditor [data-schedule-conflict]');
     await page.click('#routeEditor [data-conflict-cancel]');
     await page.waitForSelector('[data-schedule-conflict]', { state: 'detached' });
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥600–1,404', 'Cancelling conflicting global bus switch must preserve 11-stop custom route');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥600–1,406', 'Cancelling conflicting global bus switch must preserve 11-stop custom route');
     await page.click('#reUndo');
     await page.click('#reDone');
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,707');
 
-    // (3) P0 #3: Manually add Xincun Night Market (S08b) on Day 2 (¥833–1,785) -> clicking "Keep Current Plan" MUST NOT delete S08b!
+    // (3) P0 #3: Manually add Xincun Night Market (S08b) on Day 2 (¥833–1,787) -> clicking "Keep Current Plan" MUST NOT delete S08b!
     await page.click('.edit-cta');
     await page.waitForSelector('#routeEditor[open]');
     await page.click('[data-day-index="1"]');
     await page.click('[data-insert="S08b"]');
     await page.click('#reDone');
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥833–1,785');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥833–1,787');
     await page.locator('.story-bar button', { hasText: '渔排' }).click();
     await page.waitForSelector('[data-fork-choice="main"]');
     assert.equal(
       await page.locator('[data-fork-choice="main"] em').textContent(),
-      '¥833–1,785',
+      '¥833–1,787',
       'Keep Current Plan preview must preserve manually added Xincun Night Market (S08b)'
     );
     await page.click('[data-fork-choice="main"]');
     assert.equal(
       await page.locator('[data-stat-budget] b').textContent(),
-      '¥833–1,785',
+      '¥833–1,787',
       'Clicking Keep Current Plan must NOT delete manually added Xincun Night Market (S08b)'
     );
     await page.click('[data-fork-choice="tonight_shore"]');
     assert.equal(
       await page.locator('[data-stat-budget] b').textContent(),
-      '¥758–1,459',
-      'Tonight Ashore with manually added S08b must be ¥758–1,459'
+      '¥758–1,461',
+      'Tonight Ashore with manually added S08b must be ¥758–1,461'
     );
     // Capture custom Tonight Ashore share URL (with b=alt & sa=S08a) to test fresh-tab raft restore!
     await page.click('[data-open-pass]');
@@ -1002,7 +1002,7 @@ async function runSuite(browser) {
     await page.click('[data-fork-choice="main"]');
     assert.equal(
       await page.locator('[data-stat-budget] b').textContent(),
-      '¥833–1,785',
+      '¥833–1,787',
       'Toggling Tonight Ashore -> Keep Current Plan must preserve manually added S08b'
     );
 
@@ -1032,7 +1032,7 @@ async function runSuite(browser) {
     await page.fill('input[type="time"]', '14:00');
     await page.locator('.matcher-grid button').first().click();
     await page.click('.sheet-close');
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,707');
 
     // (4) P0 #2: Lighthouse preset -> delete first stop (S14) -> modify per-leg transport modes across days -> QR MUST NOT truncate & restored budget === original!
     await page.click('[data-open-settings]');
@@ -1067,7 +1067,7 @@ async function runSuite(browser) {
     await page.click('[data-open-settings]');
     await page.locator('.matcher-grid button').first().click();
     await page.click('.sheet-close');
-    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,705');
+    assert.equal(await page.locator('[data-stat-budget] b').textContent(), '¥803–1,707');
 
     // 8. 17 HD Photos + Lightbox offline decode (via streamlined TopBar Tools dropdown)
     await page.click('[data-top-tools]');
@@ -1266,7 +1266,7 @@ print(json.dumps(out))
 
     // 10c. Full QR -> Open Restored Link in Fresh Tab -> Compare Original Route & Budget (Tonight Ashore + Complex Lighthouse)
     for (const [label, shareLink, expectedBudget] of [
-      ['Tonight Ashore', tonightShareUrl, '¥753–1,451'],
+      ['Tonight Ashore', tonightShareUrl, '¥753–1,453'],
       ['Complex Lighthouse Custom', complexShareUrl, complexOrigBudget],
     ]) {
       const decodedHash = new URL(shareLink).hash;
@@ -1285,8 +1285,8 @@ print(json.dumps(out))
     // 10c-2. In a fresh tab only auto-added shore stops may be replaced with rafts.
     const manualRoute = 'S14.S01.S02.S03_S05.S06.S07.S08a.S08b.S09_S10.S11.S12';
     for (const { hash, before, after, restoresRafts } of [
-      { hash: new URL(customShoreShareUrl).hash, before: '¥758–1,459', after: '¥833–1,785', restoresRafts: true },
-      { hash: `#preset=custom&route=${manualRoute}&b=alt&v=2`, before: '¥753–1,451', after: '¥753–1,451', restoresRafts: false },
+      { hash: new URL(customShoreShareUrl).hash, before: '¥758–1,461', after: '¥833–1,787', restoresRafts: true },
+      { hash: `#preset=custom&route=${manualRoute}&b=alt&v=2`, before: '¥753–1,453', after: '¥753–1,453', restoresRafts: false },
     ]) {
       const shorePage = await context.newPage();
       await shorePage.goto(origin + '/' + hash);

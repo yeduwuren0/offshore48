@@ -65,14 +65,14 @@ def sunday():
     st.append(gate("G4", "猴岛售票处（候车）", "Monkey Island ticket hall (pickup)", "monkey_gate", *adv(10), hours("08:00–17:20", "08:00–17:20", [[480, 1040]], "verified", "官网。", "Official site.", "pois.json nanwan-monkey-island"),
                    "下缆车就叫车，留 10 分钟。", "Call the car as you step off the cable car; allow 10 minutes.", "下车就叫车", "Call a car as you step off", "猴岛候车", "Monkey Isl. pickup"))
     lg.append(taxi("L18", "G4", "S12", "monkey_gate", "vibes", "绕过两个潟湖，路程比直线远得多。", "The road goes around two lagoons, so it is much longer than the straight line."))
-    st.append(stop("S12", "stop", "vibes", None, None, "Vibes 餐吧", "Vibes student diner", *adv(T(2, "13:50") - clock[0]),
+    st.append(stop("S12", "stop", "vibes", None, None, "Vibes 餐吧", "Vibes student diner", *adv(T(2, "13:45") - clock[0]),
                    hours("约 10:00–22:00（估计）", "≈ 10:00–22:00 (est.)", [[600, 1320]], "estimate", "资料里没有营业时间，按高校园区餐饮常规 10:00–22:00 估计。", "No published hours; assumed 10:00–22:00, typical for campus restaurants.", "pois.json vibes-space-cafe estimate"),
                    [cost("food", "午饭", "Lunch", 30, 80, "estimate", "西式简餐加咖啡，按菜单 30–80 元。", "A Western set meal plus coffee, ¥30–80 by menu.")],
                    "园区第一家西餐厅，在读学生开的，8 张桌。营业时间是估的，周末和考试周可能有变，去之前问问在校的朋友。",
                    "The zone's first Western restaurant, run by a current student, eight tables. Weekend and exam-week hours may vary. Ask someone on campus before going.",
                    "Eight tables, run by a student. Order the most Western thing on the menu, compare sunburns, and decide which stop you'd bring your parents to.",
-                   themes=["food"], poi_id="vibes-space-cafe", sources=poi_sources("vibes-space-cafe"), address=("黎安国际教育创新试验区园区内", "Inside the Li'an pilot-zone campus")))
-    lg.append(walk("L19", "S12", "S13", "vibes", "campus", 5, 10, 10))
+                   themes=["food"], poi_id="vibes-space-cafe", sources=poi_sources("vibes-space-cafe"), address=("黎安国际教育创新试验区敬业路，生活一区食堂西侧约50米，篮球场旁白色玻璃房", "Jingye Road, 50 m west of the Area 1 canteen, by the courts")))
+    lg.append(walk("L19", "S12", "S13", "vibes", "campus", 10, 15, 15))
     st.append(stop("S13", "end", "campus", "黎安国际教育创新试验区", "Li'an International Education Innovation Pilot Zone", "回到试验区", "Back on campus", *adv(0),
                    hours("园区公共区域", "Public campus areas", [[0, 1440]], "likely", "终点，不受营业时间约束。", "End point; not tied to opening hours."), [],
                    "收尾。花费按两人拼车、合住计算；一个人走，打车和住宿两项要翻倍。", "Done. Costs assume two people sharing cars and rooms; travelling solo, double the transport and lodging lines.",

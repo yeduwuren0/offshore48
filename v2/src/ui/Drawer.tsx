@@ -80,6 +80,21 @@ import {
 
 const PHOTOS = photosRaw as unknown as PhotoSet;
 
+function LocationHint({ precision, address, english }: {
+  precision?: string; address?: string; english: boolean;
+}) {
+  const labels = precision === 'exact' ? ['地点', 'Mapped place']
+    : precision === 'street' ? ['街段参考', 'Street area']
+    : precision === 'approx' ? ['位置待核', 'Approximate location']
+    : ['区域参考', 'Area only'];
+  return (
+    <div class="location-hint" data-precision={precision || 'area'}>
+      <strong>{labels[english ? 1 : 0]}</strong>
+      {address && <span>{address}</span>}
+    </div>
+  );
+}
+
 export function Drawer({
   onFocusStop,
   onToggleCruise,
@@ -447,6 +462,7 @@ export function Drawer({
                         {p.cost_cny_pp.max === 0 ? txBi(L, ['免费', 'Free']) : range(p.cost_cny_pp.min, p.cost_cny_pp.max)}
                       </span>
                     </div>
+                    <LocationHint precision={p.location_precision} address={p.address_zh} english={isNonZhLang(L)} />
                     <p class="poi-desc">{isNonZhLang(L) ? p.one_liner_en : p.one_liner_zh}</p>
                     {biSub(L, p.one_liner_en) && <p class="poi-desc bi-en">{p.one_liner_en}</p>}
                     {p.intl_student_tip && !isNonZhLang(L) && <p class="poi-tip">{p.intl_student_tip}</p>}
@@ -499,6 +515,7 @@ export function Drawer({
 
             <h2>{isNonZhLang(L) ? s.name_en : s.name_zh}</h2>
             {L === 'bi' && <div class="en-sub">{s.name_en}</div>}
+            <LocationHint precision={s.coord.precision} address={isNonZhLang(L) ? s.address_en || s.address_zh : s.address_zh} english={isNonZhLang(L)} />
 
             <div class="stop-essentials">
               <div class="se-cards">

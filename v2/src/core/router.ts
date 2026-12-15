@@ -26,6 +26,7 @@ export class RoadRouter {
   private readonly edgeNames = new Map<number, string>();
   private readonly grid = new Map<number, number[]>();
   private readonly namedGrid = new Map<number, [number, number, string][]>();
+  private readonly component: Int32Array;
   private readonly dist: Float64Array;
   private readonly prev: Int32Array;
   private readonly seen: Uint32Array;
@@ -210,6 +211,7 @@ export class RoadRouter {
       }
     }
     this.landBridgeCount = bridges;
+    this.component = Int32Array.from(parent, (_, i) => find(i));
 
     // Build spatial index for named road lookups
     const indexNamed = (arr: { n?: string; c: [number, number][] }[]) => {
@@ -241,7 +243,7 @@ export class RoadRouter {
     return this.nodes.length;
   }
 
-  nearestNode(lng: number, lat: number, maxKm = 4.0): { id: number; km: number } {
+  nearestNode(lng: number, lat: number, maxKm = 4.0, component?: number): { id: number; km: number } {
     const gx = Math.floor(lng / GRID_CELL);
     const gy = Math.floor(lat / GRID_CELL);
     let bestDry = -1;
@@ -259,6 +261,7 @@ export class RoadRouter {
           if (!list) continue;
           for (let m = 0; m < list.length; m++) {
             const i = list[m];
+            if (component !== undefined && this.component[i] !== component) continue;
             const nLng = this.nodesLng[i], nLat = this.nodesLat[i];
             if (Math.abs(nLng - lng) > 0.045 || Math.abs(nLat - lat) > 0.045) continue;
             const km = haversineKm(lng, lat, nLng, nLat);
@@ -275,6 +278,7 @@ export class RoadRouter {
       }
     }
     // Prefer a same-shore dry snap when reasonably close; fall back to unconstrained nearest for waterfront/offshore points.
+    if (component !== undefined) return { id: bestDry, km: bestDryKm };
     if (bestDry >= 0 && (bestAny < 0 || bestDryKm <= bestAnyKm + 0.8)) {
       return { id: bestDry, km: bestDryKm };
     }
@@ -319,8 +323,17 @@ export class RoadRouter {
     if (mode === 'ferry' || mode === 'cable' || (mode === 'walk' && straightKm < 0.2 && !straightCrossesWater)) {
       return { coords: [aLngLat, bLngLat], km: straightKm, routed: true, streets: [] };
     }
-    const s = this.nearestNode(aLngLat[0], aLngLat[1]).id;
-    const t = this.nearestNode(bLngLat[0], bLngLat[1]).id;
+    const start = this.nearestNode(...aLngLat);
+    const end = this.nearestNode(...bLngLat);
+    let s = start.id, t = end.id;
+    if (s >= 0 && t >= 0 && this.component[s] !== this.component[t]) {
+      // An isolated road can be slightly closer than a connected one. Only
+      // switch to a same-shore connector within the 180 m road-gap allowance.
+      const from = this.nearestNode(...aLngLat, Math.min(4, start.km + 0.18), this.component[t]);
+      const to = this.nearestNode(...bLngLat, Math.min(4, end.km + 0.18), this.component[s]);
+      if (from.id >= 0 && (to.id < 0 || from.km - start.km < to.km - end.km)) s = from.id;
+      else if (to.id >= 0) t = to.id;
+    }
     if (s < 0 || t < 0 || s === t) {
       return { coords: [aLngLat, bLngLat], km: straightKm, routed: false, streets: [] };
     }

@@ -8,7 +8,7 @@ import type { PackedGeo, Poi, RouteData, TripSettings } from '../types';
 import { WaterIndex, unpackGeo } from '../geo';
 import { RoadRouter } from '../router';
 import { computeBudget } from '../budget';
-import { FOOD_DAY_STOPS, LIGHTHOUSE_DAY_STOPS, OFFSHORE_ONLY, RoutePlanner, getDayLists, legBearingAt, splitLegAt } from '../planner';
+import { FOOD_DAY_STOPS, LIGHTHOUSE_DAY_STOPS, OFFSHORE_ONLY, poiKey, RoutePlanner, getDayLists, legBearingAt, splitLegAt } from '../planner';
 import { beijingNowParts, buildTripCalendar, nextEdge, openAt } from '../time';
 import { FIXED_POI_CODES, SHARE_SCHEMA_VERSION, buildCanonicalShareUrl, encodePointId, parseUrlState, serializeUrlHash } from '../serialization';
 import { TIDE_DEC_2026, buildShareSummary, getFerryStatuses, getTripFerries, getStampInfo, rulerEstimate } from '../studio';
@@ -90,7 +90,7 @@ function assertPlanInvariants(p: ReturnType<RoutePlanner['planRoute']>, settings
 }
 
 describe('Offshore 48h v2 Core Domain', () => {
-  it('matches Python data/route.json classic budget exact to the yuan (¥803–1,705)', () => {
+  it('matches Python data/route.json classic budget exact to the yuan (¥803–1,707)', () => {
     const ch = planner.buildBaseChain('main', DEFAULT_SETTINGS);
     const jsBud = computeBudget(ch);
     const pySum = route.cost_summary;
@@ -112,6 +112,27 @@ describe('Offshore 48h v2 Core Domain', () => {
     expect(waterIndex.isWater(109.997, 18.414)).toBe(true);
   });
 
+  it('keeps itinerary and Explore pins aligned and preserves position accuracy', () => {
+    expect(pois).toHaveLength(48);
+    for (const p of pois) {
+      expect(p.location_precision).toBeDefined();
+      const stop = planner.getStop(poiKey(p.id))!;
+      expect(stop.coord.precision).toBe(p.location_precision);
+    }
+    const waterPins = pois.filter(p => waterIndex.isWater(p.wgs84.lng, p.wgs84.lat));
+    expect(waterPins.map(p => p.id).sort()).toEqual([
+      'danjia-yuyue', 'lian-seagrass-reserve', 'qingshui-lighthouse', 'sea-salted-fish-cafe',
+    ]);
+    for (const [stop, poi] of [['S14', 'lian-haigui-town'], ['S02', 'lian-kayak-donglong']]) {
+      expect(planner.getStop(stop)!.coord.wgs84).toMatchObject(planner.getStop('P_' + poi)!.coord.wgs84);
+    }
+    expect(planner.getStop('S12')!.coord.gcj02).toEqual({ lng: 110.020263, lat: 18.392448 });
+    expect(planner.getStop('S02')!.coord.precision).toBe('approx');
+    expect(planner.getStop('P_lingshui-museum')!.coord.wgs84.lng).toBeGreaterThan(
+      planner.getStop('S01')!.coord.wgs84.lng + 0.01
+    );
+  });
+
   it('reaches western POIs (Tufu Bay, Chiling, Fengguo Waterfall) over real OSM roads', () => {
     const campus = planner.getStop('S00')!;
     const s00: [number, number] = [campus.coord.wgs84.lng, campus.coord.wgs84.lat];
@@ -126,6 +147,12 @@ describe('Offshore 48h v2 Core Domain', () => {
       const res = router.routeBetween(s00, ll, 'taxi');
       expect(res.routed).toBe(true);
       expect(res.coords.length).toBeGreaterThan(4);
+      const back = router.routeBetween(ll, s00, 'taxi');
+      expect(back.routed).toBe(true);
+      if (poiId === 'P_chiling-sunset-village') {
+        expect(waterIndex.segmentCrossesWater(ll, back.coords[1])).toBe(false);
+        expect(waterIndex.segmentCrossesWater(ll, res.coords[res.coords.length - 2])).toBe(false);
+      }
     }
   });
 
@@ -246,7 +273,7 @@ describe('Offshore 48h v2 Core Domain', () => {
       studentPreview: false,
       url: 'https://example.test/#demo',
     });
-    expect(sum).toContain('¥803–1705');
+    expect(sum).toContain('¥803–1707');
   });
 
   it('drives continuous diurnal lighting across dawn, noon, sunset, 18:08 rafts, night & starlight', () => {
@@ -371,7 +398,7 @@ describe('Offshore 48h v2 Core Domain', () => {
   });
 
   it('dynamically syncs ferry cutoffs, verification checklist, and 3-way fish-raft budgets across routes', () => {
-    // 1. Classic route (¥803–1,705): 31/60 fields, 29 open, 15 checklist items, no false Daidai ferry
+    // 1. Classic route (¥803–1,707): 31/60 fields, 29 open, 15 checklist items, no false Daidai ferry
     const classic = planner.presetPlan('classic', DEFAULT_SETTINGS, 'main');
     expect(classic.ok).toBe(true);
     if (!classic.ok) return;
@@ -386,13 +413,13 @@ describe('Offshore 48h v2 Core Domain', () => {
     expect(classicFerries.find((f) => f.id === 'rafts')?.inRoute).toBe(true);
     expect(classicFerries.find((f) => f.id === 'daidai')?.inRoute).toBe(false);
 
-    // 2. Tonight-on-shore branch (¥753–1,451): keeps Fenjiezhou (S06) & Monkey Island (S11), drops Tanka Rafts (S08)
+    // 2. Tonight-on-shore branch (¥753–1,453): keeps Fenjiezhou (S06) & Monkey Island (S11), drops Tanka Rafts (S08)
     const tonightShore = planner.presetPlan('classic', DEFAULT_SETTINGS, 'alt');
     expect(tonightShore.ok).toBe(true);
     if (!tonightShore.ok) return;
     const tonightBud = computeBudget(tonightShore.out);
     expect(tonightBud.lean.total).toBe(753);
-    expect(tonightBud.comfort.total).toBe(1451);
+    expect(tonightBud.comfort.total).toBe(1453);
     const tonightIds = new Set(tonightShore.days.flat());
     expect(tonightIds.has('S06')).toBe(true);
     expect(tonightIds.has('S08')).toBe(false);
@@ -402,15 +429,15 @@ describe('Offshore 48h v2 Core Domain', () => {
     expect(tonightVer.checklist.some((c) => c.id === 'C02')).toBe(false);
     expect(tonightVer.checklist.some((c) => c.id === 'C01')).toBe(true);
 
-    // 3. Shore Food (windy, ¥449–1,051) & Lighthouse (¥470–900): ZERO active offshore ferries & synced checklist
+    // 3. Shore Food (windy, ¥450–1,052) & Lighthouse (¥469–898): ZERO active offshore ferries & synced checklist
     const windy = planner.presetPlan('windy', DEFAULT_SETTINGS);
     const lighthouse = planner.presetPlan('lighthouse', DEFAULT_SETTINGS);
     expect(windy.ok && lighthouse.ok).toBe(true);
     if (!windy.ok || !lighthouse.ok) return;
-    expect(computeBudget(windy.out).lean.total).toBe(449);
-    expect(computeBudget(windy.out).comfort.total).toBe(1051);
-    expect(computeBudget(lighthouse.out).lean.total).toBe(470);
-    expect(computeBudget(lighthouse.out).comfort.total).toBe(900);
+    expect(computeBudget(windy.out).lean.total).toBe(450);
+    expect(computeBudget(windy.out).comfort.total).toBe(1052);
+    expect(computeBudget(lighthouse.out).lean.total).toBe(469);
+    expect(computeBudget(lighthouse.out).comfort.total).toBe(898);
     for (const p of [windy, lighthouse]) {
       const ferries = getFerryStatuses(16 * 60, new Set(p.days.flat()));
       expect(ferries.filter((f) => f.inRoute)).toHaveLength(0);
@@ -644,14 +671,14 @@ describe('Offshore 48h v2 Core Domain', () => {
   });
 
   it('preserves manually added Xincun Night Market (S08b) when clicking Keep Current Plan & toggling sea branch', () => {
-    // Repro P0 #3: Classic route + manually add S08b on Day 2 -> ¥833–1,785
+    // Repro P0 #3: Classic route + manually add S08b on Day 2 -> ¥833–1,787
     const classicDays = getDayLists(planner.buildBaseChain('main', DEFAULT_SETTINGS));
     const inserted = planner.insertStop(classicDays, 'S08b', DEFAULT_SETTINGS, { day: 1, lang: 'zh' });
     expect(inserted.ok).toBe(true);
     if (!inserted.ok) return;
     const withNightMarketBudget = computeBudget(inserted.out);
     expect(withNightMarketBudget.lean.total).toBe(833);
-    expect(withNightMarketBudget.comfort.total).toBe(1785);
+    expect(withNightMarketBudget.comfort.total).toBe(1787);
 
     // Clicking "Keep Current Plan" (main) with empty autoAddedIds MUST preserve manual S08b!
     const keepMain = resolveSeaBranchPlan('main', inserted.days, 'custom', DEFAULT_SETTINGS, 'zh', new Set());
@@ -659,7 +686,7 @@ describe('Offshore 48h v2 Core Domain', () => {
     expect(keepMain!.days[1]).toContain('S08');
     expect(keepMain!.days[1]).toContain('S08b');
     expect(computeBudget(keepMain!.out).lean.total).toBe(833);
-    expect(computeBudget(keepMain!.out).comfort.total).toBe(1785);
+    expect(computeBudget(keepMain!.out).comfort.total).toBe(1787);
 
     // Switching to "Ashore Tonight" auto-adds ONLY S08a (not S08b, which was already user-added)
     const toShore = resolveSeaBranchPlan('tonight_shore', inserted.days, 'custom', DEFAULT_SETTINGS, 'zh', new Set());
@@ -677,7 +704,7 @@ describe('Offshore 48h v2 Core Domain', () => {
     expect(backToMain!.days[1]).toContain('S08b');
     expect(backToMain!.days[1]).not.toContain('S08a');
     expect(computeBudget(backToMain!.out).lean.total).toBe(833);
-    expect(computeBudget(backToMain!.out).comfort.total).toBe(1785);
+    expect(computeBudget(backToMain!.out).comfort.total).toBe(1787);
 
     // Share URL round-trip for custom Tonight Ashore MUST serialize b=alt & sa=S08a so fresh tabs can switch back to rafts!
     const shoreHash = serializeUrlHash({
@@ -716,7 +743,7 @@ describe('Offshore 48h v2 Core Domain', () => {
     expect(restoredMain!.days[1]).toContain('S08');
     expect(restoredMain!.days[1]).toContain('S08b');
     expect(computeBudget(restoredMain!.out).lean.total).toBe(833);
-    expect(computeBudget(restoredMain!.out).comfort.total).toBe(1785);
+    expect(computeBudget(restoredMain!.out).comfort.total).toBe(1787);
   });
 
   it('widens the camera en route and returns to a close view for arrival', () => {
@@ -775,7 +802,7 @@ describe('Offshore 48h v2 Core Domain', () => {
     const kept = resolveSeaBranchPlan('main', parsed.customDays!, 'custom', DEFAULT_SETTINGS, 'zh', new Set(parsed.seaAutoAdded));
     expect(kept?.days).toEqual(parsed.customDays);
     const budget = computeBudget(kept!.out);
-    expect([budget.lean.total, budget.comfort.total]).toEqual([753, 1451]);
+    expect([budget.lean.total, budget.comfort.total]).toEqual([753, 1453]);
   });
 
   it('infers shore stops only for legacy links without an explicit list or a raft stop', () => {
