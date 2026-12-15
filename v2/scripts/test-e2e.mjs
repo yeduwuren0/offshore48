@@ -241,12 +241,13 @@ async function verifyLaunchViewport(browser, baseUrl, width, height, label) {
           blank: d.bottom - box('.mp-scrub').bottom,
           above: d.top - box('.mob-map-fabs').bottom,
           mapBottom: box('#map').bottom,
+          cardTop: d.top,
           navTop: box('[data-mob-tabbar]').top,
         };
       });
       assert.ok(size.height <= 145 && size.below >= 0 && size.below <= 8 &&
         size.blank >= 0 && size.blank <= 12 && size.above >= 0 &&
-        Math.abs(size.mapBottom - size.navTop) < 1, JSON.stringify(size));
+        size.mapBottom <= size.navTop && Math.abs(size.mapBottom - size.cardTop - 22) < 1, JSON.stringify(size));
       return size.height;
     };
     const playingH = await checkCompact();
@@ -439,14 +440,16 @@ async function verifyExploreRoute(browser, origin) {
         });
         const blockers = Array.from(document.querySelectorAll('.mob-time-pill, .mob-map-fabs button, .maplibregl-ctrl-scale'))
           .map(el => el.getBoundingClientRect());
+        blockers.push(drawer);
         const clipped = points.filter(({x, y}) => x < map.left + 10 || x > map.right - 10 ||
-          y < map.top + 10 || y > drawer.top - 10 ||
+          y < map.top + 10 || y > map.bottom - 10 ||
           blockers.some(r => x > r.left - 8 && x < r.right + 8 && y > r.top - 8 && y < r.bottom + 8));
         return { ids: points.map(p => p.id), clipped };
       });
       assert.ok(check.ids.includes('S06') && check.ids.includes('S08b'));
       assert.deepEqual(check.clipped, [], 'Route obscured on ' + width + 'x' + height + ': ' + JSON.stringify(check.clipped));
     }
+    await verifyMapBounds(p);
     await p.reload();
     await p.waitForFunction(() => window.__OFFSHORE_V2?.engine?.pendingChain?.chain.some(it => it.x.id === 'S08b'));
     assert.deepEqual(errors, []);
@@ -454,6 +457,34 @@ async function verifyExploreRoute(browser, origin) {
   } finally {
     await ctx.close();
   }
+}
+
+async function verifyMapBounds(page) {
+  for (const [width, height] of [[390, 675], [320, 568], [667, 375], [812, 375], [1280, 800], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(() => {
+      const map = window.__OFFSHORE_V2.engine.map;
+      const el = map.getContainer();
+      return map.getCanvas().clientWidth === el.clientWidth && map.getCanvas().clientHeight === el.clientHeight && !map.isMoving();
+    });
+    const escaped = await page.evaluate(() => {
+      const map = window.__OFFSHORE_V2.engine.map;
+      const failures = [];
+      for (const zoom of [0, 10.5, 14]) {
+        for (const center of [[108, 16], [108, 20], [112, 16], [112, 20]]) {
+          map.jumpTo({ center, zoom });
+          const b = map.getBounds();
+          if (b.getWest() < 109.65999 || b.getEast() > 110.38001 ||
+              b.getSouth() < 18.25999 || b.getNorth() > 18.75001) {
+            failures.push({ zoom, center, bounds: b.toArray() });
+          }
+        }
+      }
+      return failures;
+    });
+    assert.deepEqual(escaped, [], 'Map viewport escaped on ' + width + 'x' + height + ': ' + JSON.stringify(escaped));
+  }
+  console.log('PASS full viewport constrained at four corners, three zooms, six screen sizes');
 }
 
 async function verifyMobilePanels(browser, origin) {

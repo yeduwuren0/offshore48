@@ -118,7 +118,6 @@ export class OffshoreMapEngine {
   private shimmerPhase = 0;
   private rippleRaf = 0;
   private resizeObs: ResizeObserver | null = null;
-  private mobileBottomPad = 0;
   private overview = false;
   private pendingFocus?: { center: [number, number]; zoom: number };
   private currentLang: Lang = 'bi';
@@ -177,17 +176,12 @@ export class OffshoreMapEngine {
         style,
         center: [110.02, 18.47],
         zoom: isPortrait ? 10.9 : 10.7,
-        minZoom: 7,
+        // Bound the full canvas, including after rotation and manual zoom.
+        // MapLibre raises the zoom floor automatically for larger viewports.
+        maxBounds: [[109.66, 18.26], [110.38, 18.75]],
+        minZoom: 9,
         maxZoom: 17.5,
-        // Constrain the focus, not the entire canvas hidden behind the drawer.
-        // maxBounds would silently zoom back in on wide or shallow screens.
-        transformConstrain: (center, zoom) => ({
-          center: new maplibregl.LngLat(
-            Math.max(109.66, Math.min(110.38, center.lng)),
-            Math.max(18.26, Math.min(18.75, center.lat))
-          ),
-          zoom: Math.max(7, Math.min(17.5, zoom)),
-        }),
+        touchPitch: false,
         pitchWithRotate: false,
         dragRotate: false,
         attributionControl: false,
@@ -202,6 +196,7 @@ export class OffshoreMapEngine {
       });
 
       map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-left');
+      map.touchZoomRotate.disableRotation();
       map.scrollZoom.setWheelZoomRate(1 / 280);
 
       if (typeof ResizeObserver !== 'undefined') {
@@ -760,35 +755,30 @@ export class OffshoreMapEngine {
     const mobile = window.innerWidth <= 820;
     const fab = mobile ? el.parentElement?.querySelector<HTMLElement>('.mob-map-fabs') : null;
     const width = el.clientWidth, height = el.clientHeight;
-    const sideClock = mobile && width >= 560 && window.innerHeight <= 520;
-    const top = Math.min(sideClock ? 20 : mobile ? 58 : 72, Math.floor(height / 4));
-    const bottom = Math.min(mobile ? this.mobileBottomPad + (height > 400 ? 50 : 24) : 86, height - top - 48);
-    const clock = sideClock ? el.parentElement?.querySelector<HTMLElement>('.mob-time-pill') : null;
-    const left = mobile ? (clock?.offsetWidth ?? 0) + 22 : 48;
-    const right = mobile ? (fab?.offsetWidth ?? 0) + 30 : 48;
-    // Compute the scale once in world coordinates. Existing camera padding
-    // from a previously selected place must not count a second time.
+    const docked = mobile && el.clientWidth < window.innerWidth - 10;
+    const top = docked ? 18 : Math.min(mobile ? 58 : 72, Math.floor(height / 4));
+    const bottom = Math.min(docked ? 20 : mobile ? 72 : 86, height - top - 48);
+    const left = mobile ? 22 : 48;
+    const right = docked ? 22 : mobile ? (fab?.offsetWidth ?? 0) + 30 : 48;
+    // Apply the visual offset once in world space. Persistent camera padding
+    // would let the physical viewport cross maxBounds on subsequent drags.
     const nw = maplibregl.MercatorCoordinate.fromLngLat([minLng, maxLat]);
     const se = maplibregl.MercatorCoordinate.fromLngLat([maxLng, minLat]);
     const scale = Math.min(Math.max(1, width - left - right) / (se.x - nw.x),
       Math.max(1, height - top - bottom) / (se.y - nw.y));
+    const zoom = Math.min(12.2, Math.max(this.map.getMinZoom(), Math.log2(scale / 512)));
+    const world = 512 * 2 ** zoom;
+    const center = new maplibregl.MercatorCoordinate(
+      (nw.x + se.x + (right - left) / world) / 2,
+      (nw.y + se.y + (bottom - top) / world) / 2
+    ).toLngLat();
     this.overview = true;
     this.pendingFocus = undefined;
     this.map.easeTo({
-      center: new maplibregl.MercatorCoordinate((nw.x + se.x) / 2, (nw.y + se.y) / 2).toLngLat(),
-      zoom: Math.min(12.2, Math.log2(scale / 512)),
-      padding: { top, bottom: Math.max(0, bottom), left, right },
+      center, zoom,
       pitch: 0, bearing: 0,
       duration: animate && !this.reduceCameraMotion.matches ? 650 : 0,
     });
-  }
-
-  setMobileBottomPadding(bottomPx: number): void {
-    const pad = Math.max(0, Math.round(bottomPx));
-    if (this.mobileBottomPad === pad) return;
-    this.mobileBottomPad = pad;
-    if (this.overview) return this.fitItinerary(this.pendingChain?.chain ?? [], false);
-    this.easeCamera(this.pendingFocus);
   }
 
   flyToCoord(coord: [number, number], zoom = 13.4): void {
@@ -797,21 +787,10 @@ export class OffshoreMapEngine {
     this.easeCamera(this.pendingFocus);
   }
 
-  // MapLibre cancels the previous easing when another one starts. Preserve
-  // an in-flight stop selection when its mobile detail sheet changes padding.
-  private easeCamera(target?: { center: [number, number]; zoom: number }): void {
+  private easeCamera(target: { center: [number, number]; zoom: number }): void {
     if (!this.map || !this.ready) return;
-    const mobile = window.innerWidth <= 820;
-    this.map.easeTo({
-      ...target,
-      padding: { top: mobile ? 48 : 0, bottom: mobile ? this.mobileBottomPad : 0, left: 0, right: 0 },
-      duration: this.reduceCameraMotion.matches ? 0 : target ? 550 : 260,
-    });
     this.pendingFocus = undefined;
-    if (target && this.map.isMoving()) {
-      this.pendingFocus = target;
-      this.map.once('moveend', () => { this.pendingFocus = undefined; });
-    }
+    this.map.easeTo({ ...target, duration: this.reduceCameraMotion.matches ? 0 : 550 });
   }
 
   /** Imperative 60fps cruise update: mode-aware SVG vehicle Marker + smooth camera follow (zero dwell jitter). */

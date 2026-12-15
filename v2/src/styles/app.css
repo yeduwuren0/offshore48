@@ -1932,10 +1932,13 @@ span.bi-en, small.bi-en { display: inline; font-size: 10.5px; }
   .mapwrap .rd-x { min-width: 26px; min-height: 28px; }
   .route-diff-floating .rd-actions button { padding: 7px 5px; }
   .mp-diff-strip button { flex-shrink: 0; }
-  .mapwrap .maplibregl-ctrl-bottom-right { bottom: calc(var(--peek-height, 136px) + 10px); transition: bottom .28s cubic-bezier(.22, 1, .36, 1); }
-  .mapwrap .maplibregl-ctrl-bottom-left { bottom: calc(var(--peek-height, 136px) + 10px); transition: bottom .28s cubic-bezier(.22, 1, .36, 1); }
-  #app.mob-sheet-half .mapwrap .maplibregl-ctrl-bottom-right,
-  #app.mob-sheet-half .mapwrap .maplibregl-ctrl-bottom-left { bottom: calc(50dvh + 18px); }
+  /* Keep the map canvas inside the visible area, overlapping only the
+     rounded top of the sheet. Bounds now track real pixels on screen. */
+  #app:not([data-present]) .mapwrap { background: var(--bg); }
+  #app.mob-sheet-peek:not([data-present]) #map { bottom: max(0px, calc(var(--peek-height, 136px) - 16px)); }
+  #app.mob-sheet-half #map { bottom: calc(50dvh - 16px); }
+  .mapwrap .maplibregl-ctrl-bottom-right,
+  .mapwrap .maplibregl-ctrl-bottom-left { bottom: 26px; }
   #app.mob-sheet-full .mapwrap .maplibregl-ctrl-bottom-right,
   #app.mob-sheet-full .mapwrap .maplibregl-ctrl-bottom-left { opacity: 0; pointer-events: none; }
   .attrib { display: none; }
@@ -1968,14 +1971,22 @@ span.bi-en, small.bi-en { display: inline; font-size: 10.5px; }
 }
 @media (min-width: 560px) and (max-width: 820px) and (max-height: 520px) {
   .mob-time-pill { left: 10px; transform: none; }
-  .drawer.sheet-peek .mob-peek-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr);
-    gap: 6px 12px;
-    align-items: center;
+  /* A bottom sheet would leave too little height to fit the route at
+     the bounded zoom floor. Dock its controls beside the map instead. */
+  #app.mob-sheet-peek:not([data-present]) .stage { --dock: clamp(294px, 46vw, 350px); }
+  #app.mob-sheet-peek:not([data-present]) #map { right: var(--dock); bottom: 0; }
+  #app.mob-sheet-peek .drawer { left: auto; top: 52px; width: calc(var(--dock) - 16px); overflow-y: auto; }
+  #app.mob-sheet-peek .mob-map-fabs { top: 8px; bottom: auto; transition: none; }
+  #app.mob-sheet-peek:not([data-present]) .mob-time-pill {
+    top: 11px; left: calc(100% - var(--dock) + 8px); max-width: calc(var(--dock) - 140px);
+    padding: 6px 8px; gap: 5px; font-size: 10px; overflow: hidden;
   }
-  .mp-scrub, .mp-diff-strip { grid-column: 1 / -1; }
-  .mp-diff-strip { order: -1; margin: 0; }
+  #app.mob-sheet-peek .mob-time-pill span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  #app.mob-sheet-peek .mapwrap .maplibregl-ctrl-bottom-left { bottom: auto; top: 8px; }
+  #app.mob-sheet-peek .mob-sheet-handle { padding: 6px 0; }
+  #app.mob-sheet-peek .mob-peek-card { flex: 1; justify-content: space-evenly; padding: 0 9px 6px; gap: 4px; }
+  #app.mob-sheet-peek .mp-diff-strip { margin: 0; }
+  #app.mob-sheet-peek .mapwrap :is(.film-caption, .harbour-verse) { left: 8px; right: calc(var(--dock) + 8px); width: auto; transform: none; bottom: 8px; max-height: calc(100% - 16px); }
 }
 
 /* ============================================================================

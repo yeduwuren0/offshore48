@@ -393,26 +393,14 @@ export function App({ boot, onReady }: {
     if (typeof window === 'undefined') return;
     const stage = mapElRef.current?.closest<HTMLElement>('.stage');
     const drawer = stage?.querySelector<HTMLElement>('[data-drawer]');
-    const syncPadding = () => {
-      if (window.innerWidth > 820 || !drawer || mSheet === 'full') {
-        engineRef.current?.setMobileBottomPadding(0);
-        return;
-      }
-      // The compact card can grow with a budget change or wrapped text.
-      const peek = mSheet === 'peek';
-      const height = drawer.offsetHeight;
-      if (peek) stage?.style.setProperty('--peek-height', height + 'px');
-      const mapBottom = mapElRef.current?.getBoundingClientRect().bottom ?? 0;
-      engineRef.current?.setMobileBottomPadding(mapBottom - drawer.getBoundingClientRect().top);
+    if (!stage || !drawer || mSheet !== 'peek') return;
+    const syncHeight = () => {
+      if (window.innerWidth <= 820) stage.style.setProperty('--peek-height', drawer.offsetHeight + 'px');
     };
-    syncPadding();
-    const observer = new ResizeObserver(syncPadding);
-    if (drawer) observer.observe(drawer);
-    window.addEventListener('resize', syncPadding);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', syncPadding);
-    };
+    syncHeight();
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(drawer);
+    return () => observer.disconnect();
   }, [mSheet, presentationMode.value]);
 
   const arr = arrivalPopup.value;
