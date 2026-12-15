@@ -296,7 +296,7 @@ export function Drawer({
         </div>
       </div>
 
-      <div class="drawer-tabs" role="tablist">
+      <div class="drawer-tabs" role="tablist" hidden={mNav === 'me'}>
         <button type="button" role="tab" class={activeTab === 'log' ? 'on' : ''} onClick={() => { tab.value = 'log'; mobileNav.value = 'trip'; }}>
           <span>{txShort(L, COPY.tabLog)}{biSub(L, 'Log') && <em class="dt-en">Log</em>}</span>
         </button>
@@ -317,7 +317,7 @@ export function Drawer({
         </button>
       </div>
 
-      <div class="drawer-body">
+      <div class="drawer-body" key={mNav === 'me' ? 'me' : activeTab}>
         {mNav === 'me' ? (
           <div class="mob-me-hub" data-mob-me>
             <div class="mmh-summary">

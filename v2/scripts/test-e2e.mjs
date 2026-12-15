@@ -308,6 +308,128 @@ async function verifyLaunchViewport(browser, baseUrl, width, height, label) {
   );
 }
 
+async function readBoardingPass(page) {
+  // The front canvas mounts before the effect that paints the whole ticket.
+  await page.waitForFunction(() => {
+    const cv = document.querySelector('.ticket-thumb canvas');
+    return cv && cv.getContext('2d').getImageData(cv.width / 2, cv.height / 2, 1, 1).data[3] > 0;
+  });
+  return page.locator('.ticket-thumb canvas').first().evaluate(cv => cv.toDataURL('image/png'));
+}
+
+async function verifyMobilePanels(browser, origin) {
+  const ctx = await browser.newContext({
+    viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true,
+    timezoneId: 'Asia/Shanghai', reducedMotion: 'reduce', serviceWorkers: 'block',
+  });
+  try {
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(12000);
+    const nav = i => p.locator('.mob-tabbar button').nth(i).tap();
+    const reachable = async selector => p.waitForFunction(sel => {
+      const el = document.querySelector(sel);
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }, selector);
+    await p.goto(origin + '/?offline=1#t=FRI-16:50');
+    await p.waitForFunction(() => window.__OFFSHORE_READY === true);
+    await nav(3);
+    await p.locator('.mmh-grid button').nth(1).tap();
+    await p.waitForSelector('.ticket-thumb canvas');
+    for (const width of [360, 320, 390]) {
+      await p.setViewportSize({ width, height: 640 });
+      const overflow = await p.locator('.sheet').evaluate(el => el.scrollWidth - el.clientWidth);
+      assert.ok(overflow <= 1, 'Ticket preview wider than sheet at ' + width + 'px: ' + overflow);
+    }
+    await p.locator('.sheet-close').tap();
+    await p.waitForSelector('.sheet', { state: 'detached' });
+    await p.locator('.mmh-grid button').last().scrollIntoViewIfNeeded();
+    assert.ok(await p.locator('.drawer-body').evaluate(el => el.scrollTop > 0));
+    await nav(2);
+    await reachable('[data-poi-search]');
+    await p.locator('[data-poi-search]').fill('qsw');
+    await p.locator('.mp-play').tap();
+    await p.waitForSelector('.mp-play.on');
+    assert.equal(await p.locator('[data-poi-search]').inputValue(), 'qsw');
+    await p.locator('.mp-play').tap();
+    for (const [width, height] of [[667, 375], [740, 360], [812, 375]]) {
+      await p.setViewportSize({ width, height });
+      await nav(0);
+      await reachable('.mob-map-fabs button');
+      await reachable('.mp-play');
+      await nav(2);
+      await reachable('[data-poi-search]');
+      await nav(3);
+      await reachable('.mmh-summary');
+    }
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.waitForSelector('[data-mob-me]', { state: 'detached' });
+    await reachable('[data-tab-explore]');
+    console.log('PASS touch navigation, retained search, phone rotation and ticket previews');
+  } finally {
+    await ctx.close();
+  }
+}
+
+async function verifyOverlayTouches(browser, origin) {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 675 }, hasTouch: true, isMobile: true,
+    timezoneId: 'Asia/Shanghai', reducedMotion: 'no-preference', serviceWorkers: 'block',
+  });
+  try {
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(12000);
+    const open = async hash => {
+      await p.goto(origin + '/?offline=1' + hash);
+      await p.waitForFunction(() => window.__OFFSHORE_READY === true);
+    };
+    // Check the settled position before any automatic scrolling by Playwright.
+    const tapCenter = async selector => {
+      const target = p.locator(selector).first();
+      await target.waitFor();
+      const { x, y, hit } = await target.evaluate(async el => {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        for (let node = el; node; node = node.parentElement) {
+          await Promise.allSettled(node.getAnimations()
+            .filter(a => a.effect?.getComputedTiming().endTime < 2000).map(a => a.finished));
+        }
+        const r = el.getBoundingClientRect();
+        const x = r.x + r.width / 2, y = r.y + r.height / 2;
+        return { x, y, hit: el.contains(document.elementFromPoint(x, y)) };
+      });
+      assert.ok(hit, selector + ' unreachable at ' + x + ', ' + y);
+      await p.touchscreen.tap(x, y);
+    };
+    await open('#t=SAT-16:45');
+    for (const [i, selector] of ['.fc-meta button', '.hv-close'].entries()) {
+      await p.locator('.mob-tabbar button').nth(i + 2).tap();
+      await p.waitForSelector('.drawer.sheet-half');
+      await p.locator('[data-mobile-more]').tap();
+      await p.locator('.mmp-grid button').nth(i).tap();
+      await p.waitForSelector('.drawer.sheet-peek');
+      await tapCenter(selector);
+      await p.locator(selector).waitFor({ state: 'detached' });
+    }
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.locator('[data-ferry-expand]').tap();
+    await p.locator('.fd-panel').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await tapCenter('.fd-foot button');
+    await p.locator('.sheet').waitFor();
+    await p.setViewportSize({ width: 360, height: 640 });
+    const route = '#preset=custom&route=S14.S01.S02.S03_S05.S07.S08.S09_S10.S11.S12&v=2&tab=stop';
+    await open('&case=copy' + route);
+    await tapCenter('.shared-restore-banner button:not(.srb-x)');
+    await p.locator('dialog[open]#routeEditor').waitFor();
+    await open('&case=close' + route);
+    await tapCenter('.srb-x');
+    await p.locator('.shared-restore-banner').waitFor({ state: 'detached' });
+    console.log('PASS film exit, night close, tide calendar and restored route actions');
+  } finally {
+    await ctx.close();
+  }
+}
+
 async function runSuite(browser) {
   const distDir = path.join(V2, 'dist');
   assert.ok(fs.existsSync(path.join(distDir, 'index.html')), 'v2/dist/index.html missing — run `npm run build` first');
@@ -707,7 +829,7 @@ async function runSuite(browser) {
     // Capture Boarding Pass QR for Tonight Ashore (#b=alt) and verify real OpenCV decode!
     await page.click('[data-open-pass]');
     await page.waitForSelector('#pcCanvas');
-    const tonightPassDataUrl = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => cv.toDataURL('image/png'));
+    const tonightPassDataUrl = await readBoardingPass(page);
     const tonightShareUrl = await page.locator('[data-share-url]').textContent();
     assert.ok(tonightShareUrl?.includes('#b=alt'), `Tonight Ashore share URL must contain #b=alt, got ${tonightShareUrl}`);
     await page.click('.sheet-close');
@@ -937,7 +1059,7 @@ async function runSuite(browser) {
     await page.click('[data-open-pass]');
     await page.waitForSelector('#pcCanvas');
     const complexShareUrl = await page.locator('[data-share-url]').textContent();
-    const complexPassDataUrl = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => cv.toDataURL('image/png'));
+    const complexPassDataUrl = await readBoardingPass(page);
     assert.ok(complexShareUrl && complexShareUrl.length < 400, `Compressed complex Lighthouse URL must stay well below QR limit, got ${complexShareUrl?.length} bytes`);
     assert.equal(await page.locator('[data-qr-overflow-warn]').count(), 0, 'Compressed complex Lighthouse URL should fit in QR without overflow');
     await page.click('.sheet-close');
@@ -981,7 +1103,7 @@ async function runSuite(browser) {
         originals.every((im) => im.naturalWidth >= 1000 && im.naturalHeight >= 600);
     });
     assert.ok(artLoaded, 'All 4 curated Art Editions must decode cleanly offline');
-    const classicPassDataUrl = await page.locator('.ticket-thumb canvas').first().evaluate((cv) => cv.toDataURL('image/png'));
+    const classicPassDataUrl = await readBoardingPass(page);
     const shareUrlText = await page.locator('[data-share-url]').textContent();
     assert.ok(shareUrlText && shareUrlText.startsWith('https://') && !shareUrlText.includes('127.0.0.1'), `Share URL must be canonical public URL, got ${shareUrlText}`);
 
@@ -1240,6 +1362,8 @@ print(json.dumps(out))
     // 12. Mobile & Desktop Launch Card First-Paint Verification + Medium-Width TopBar (1180 / 1024 / 960px) Zero-Overflow Check
     await verifyLaunchViewport(browser, origin, 390, 844, 'mobile-390');
     await verifyLaunchViewport(browser, origin, 360, 740, 'mobile-360');
+    await verifyMobilePanels(browser, origin);
+    await verifyOverlayTouches(browser, origin);
     await verifyLaunchViewport(browser, origin, 1280, 800, 'desktop-1280');
 
     for (const vw of [1280, 1180, 1024, 960]) {

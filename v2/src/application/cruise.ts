@@ -80,7 +80,8 @@ export class CruiseController {
     this.lastItemKey = '';
     sheet.value = null;
     launched.value = true;
-    tab.value = 'stop';
+    // Playback must not replace an open search with the stop card.
+    if (tab.value !== 'explore') tab.value = 'stop';
     cruiseFollow.value = true;
     cruiseOn.value = true;
     registerCruiseSeek((t, dwellMs) => this.seekTo(t, dwellMs));

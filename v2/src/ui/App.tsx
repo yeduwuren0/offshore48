@@ -158,6 +158,7 @@ export function App({ boot, onReady }: {
           cruiseRef.current?.stop();
           filmMode.value = false;
           goToStop(id);
+          if (mobileSheetState.value !== 'peek') mobileNav.value = 'trip';
           const pt = PLANNER.points.get(id);
           if (pt) engine.flyToCoord([pt.coord.wgs84.lng, pt.coord.wgs84.lat], 13.6);
         },
@@ -377,6 +378,17 @@ export function App({ boot, onReady }: {
 
   const mSheet = mobileSheetState.value;
   useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 821px)');
+    const resetMobilePanel = () => {
+      if (!desktop.matches) return;
+      mobileMoreOpen.value = false;
+      mobileNav.value = 'map';
+      mobileSheetState.value = 'peek';
+    };
+    desktop.addEventListener('change', resetMobilePanel);
+    return () => desktop.removeEventListener('change', resetMobilePanel);
+  }, []);
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const stage = mapElRef.current?.closest<HTMLElement>('.stage');
     const drawer = stage?.querySelector<HTMLElement>('[data-drawer]');
@@ -437,7 +449,16 @@ export function App({ boot, onReady }: {
     theaterRafRef.current = requestAnimationFrame(tick);
   };
 
+  const showMapForPlayback = () => {
+    if (window.innerWidth > 820) return;
+    mobileNav.value = 'map';
+    mobileSheetState.value = 'peek';
+    restoredSharedRoute.value = false;
+    routeDiffBannerOpen.value = false;
+  };
+
   const handleNightfallTheater = () => {
+    showMapForPlayback();
     cruiseRef.current?.stop();
     filmMode.value = false;
     ferryExpanded.value = false;
@@ -509,6 +530,8 @@ export function App({ boot, onReady }: {
       cruiseRef.current?.stop();
       return;
     }
+    showMapForPlayback();
+    nightfallVerse.value = false;
     filmMode.value = true;
     cruiseFollow.value = true;
     launched.value = true;
