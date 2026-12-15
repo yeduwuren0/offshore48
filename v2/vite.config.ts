@@ -120,7 +120,12 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req, { cache: 'no-cache' }).catch(() => caches.match('./index.html', { ignoreSearch: true }))
+      (async () => {
+        const response = await fetch(req, { cache: 'no-cache' }).catch(() => null);
+        if (response && response.status < 500) return response;
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match('./index.html')) || response || new Response('Offline', { status: 503 });
+      })()
     );
     return;
   }

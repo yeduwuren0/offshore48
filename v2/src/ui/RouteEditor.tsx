@@ -82,7 +82,7 @@ export function RouteEditor({ onViewNewRoute }: { onViewNewRoute?: () => void })
 
   const currentDayIds = days[day];
   const allActive = new Set(days.flat());
-  const catalog = searchCatalogStops(PLANNER.getAllCatalogStops(), query, L);
+  const catalog = searchCatalogStops(PLANNER.getAllCatalogStops(allActive), query, L);
   const legByTo = new Map<string, { from: string; to: string; mode: string; planned_min: number }>();
   for (const it of activeChain.value) {
     if (it.type === 'leg') {

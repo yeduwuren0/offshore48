@@ -38,7 +38,15 @@ export const FOOD_DAY_STOPS: [string[], string[], string[]] = [
   ['S10', 'P_xincun-mangrove-wetland-park', 'P_dan-art-museum', 'S12'],
 ];
 
-export const poiKey = (id: string): string => (id === 'xincun-night-market' ? 'S08b' : `P_${id}`);
+// Match by identity, not coordinates. A cafe and a raft can share a reference pin.
+const itineraryPois = new Map([
+  ['lian-haigui-town', 'S14'], ['lingshui-ich-hall', 'S01'], ['lian-kayak-donglong', 'S02'],
+  ['xincun-night-market', 'S08b'], ['bifenggang-dessert', 'S09'], ['xincun-fish-port', 'S10'],
+]);
+export const poiKey = (id: string): string => itineraryPois.get(id) ?? `P_${id}`;
+export function canonicalStopId(id: string): string {
+  return id.startsWith('P_') ? poiKey(id.slice(2)) : id;
+}
 
 export function parsePoiHours(str: string | null | undefined): HoursSpec {
   if (!str) {
@@ -302,10 +310,13 @@ export class RoutePlanner {
     return x && 'kind' in x ? x : undefined;
   }
 
-  getAllCatalogStops(): Stop[] {
+  getAllCatalogStops(active?: ReadonlySet<string>): Stop[] {
     const out: Stop[] = [];
+    // Keep older P_ records available for replay and editing of existing links.
+    const legacy = new Set(Array.from(active ?? []).filter(id => canonicalStopId(id) !== id).map(canonicalStopId));
     for (const x of this.points.values()) {
-      if ('kind' in x && x.kind === 'stop') out.push(x);
+      if (!('kind' in x) || x.kind !== 'stop') continue;
+      if (active?.has(x.id) || (canonicalStopId(x.id) === x.id && !legacy.has(x.id))) out.push(x);
     }
     return out;
   }
@@ -713,7 +724,7 @@ export class RoutePlanner {
       }
       src.splice(src.indexOf(id), 1);
     }
-    if (days.flat().includes(id)) {
+    if (days.flat().some(existing => canonicalStopId(existing) === canonicalStopId(id))) {
       return { ok: false, error: isNonZhLang(lang) ? 'Already included' : '该景点已在行程中' };
     }
     let best: PlanSuccess | null = null;

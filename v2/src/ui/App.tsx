@@ -22,6 +22,7 @@ import {
   POIS_DATA,
   UNPACKED_GEO,
   activeChain,
+  activePlaceIds,
   arrivalPopup,
   basemap,
   calendar,
@@ -30,7 +31,6 @@ import {
   cruiseHudTime,
   cruiseOn,
   currentTime,
-  editableDays,
   editorOpen,
   fadingLegs,
   ferryExpanded,
@@ -169,6 +169,8 @@ export function App({ boot, onReady }: {
             addRulerPoint([poi.wgs84.lng, poi.wgs84.lat], isNonZhLang(lang.value) ? poi.name_en : poi.name_zh);
             return;
           }
+          cruiseRef.current?.stop();
+          filmMode.value = false;
           if (poiCategory.value !== 'all' && poiCategory.value !== poi.category) poiCategory.value = 'all';
           if (poiQuery.value) poiQuery.value = '';
           selectedPoiId.value = poiId;
@@ -246,8 +248,7 @@ export function App({ boot, onReady }: {
       engine.setLanguage(lang.value);
     });
     const disposePois = effect(() => {
-      const activeIds = new Set(editableDays.value.flat());
-      engine.updatePois(buildPoisGeoJson(POIS_DATA, activeIds, poiCategory.value, poiQuery.value, lang.value));
+      engine.updatePois(buildPoisGeoJson(POIS_DATA, activePlaceIds.value, poiCategory.value, poiQuery.value, lang.value));
       engine.setPoisVisible(showPois.value && !presentationMode.value);
     });
     const disposeNotes = effect(() => {
@@ -399,13 +400,14 @@ export function App({ boot, onReady }: {
       }
       // The compact card can grow with a budget change or wrapped text.
       const peek = mSheet === 'peek';
-      const height = peek ? drawer.offsetHeight : Math.round(window.innerHeight / 2);
+      const height = drawer.offsetHeight;
       if (peek) stage?.style.setProperty('--peek-height', height + 'px');
-      engineRef.current?.setMobileBottomPadding(height + 6);
+      const mapBottom = mapElRef.current?.getBoundingClientRect().bottom ?? 0;
+      engineRef.current?.setMobileBottomPadding(mapBottom - drawer.getBoundingClientRect().top);
     };
     syncPadding();
     const observer = new ResizeObserver(syncPadding);
-    if (drawer && mSheet === 'peek') observer.observe(drawer);
+    if (drawer) observer.observe(drawer);
     window.addEventListener('resize', syncPadding);
     return () => {
       observer.disconnect();
@@ -455,6 +457,14 @@ export function App({ boot, onReady }: {
     mobileSheetState.value = 'peek';
     restoredSharedRoute.value = false;
     routeDiffBannerOpen.value = false;
+  };
+
+  const viewRoute = () => {
+    showMapForPlayback();
+    routeDiffBannerOpen.value = false;
+    restoredSharedRoute.value = false;
+    cruiseRef.current?.stop();
+    engineRef.current?.fitItinerary(activeChain.value, true);
   };
 
   const handleNightfallTheater = () => {
@@ -619,7 +629,7 @@ export function App({ boot, onReady }: {
               <button
                 type="button"
                 aria-label={tx(L, COPY.fitBtn)}
-                onClick={() => engineRef.current?.fitItinerary(activeChain.value, true)}
+                onClick={viewRoute}
               >
                 <IconFit size={17} />
               </button>
@@ -688,7 +698,7 @@ export function App({ boot, onReady }: {
 
           {!isPresent && (
             <MapToolsBar
-              onFit={() => engineRef.current?.fitItinerary(activeChain.value, true)}
+              onFit={viewRoute}
               onLocate={handleLocate}
               onToggleRuler={handleToggleRuler}
               onToggleFilm={handleToggleFilm}
@@ -776,10 +786,7 @@ export function App({ boot, onReady }: {
                 <button
                   type="button"
                   class="btn-primary"
-                  onClick={() => {
-                    routeDiffBannerOpen.value = false;
-                    engineRef.current?.fitItinerary(activeChain.value, true);
-                  }}
+                  onClick={viewRoute}
                 >
                   {tx(L, ['查看新路线', 'View Route'])}
                 </button>
@@ -1020,6 +1027,8 @@ export function App({ boot, onReady }: {
         {!isPresent && (
           <Drawer
             onFocusStop={(coord) => {
+              cruiseRef.current?.stop();
+              if (mobileSheetState.value === 'full') mobileSheetState.value = 'half';
               engineRef.current?.triggerClickRipple(coord);
               engineRef.current?.flyToCoord(coord, 14.0);
             }}
@@ -1085,14 +1094,14 @@ export function App({ boot, onReady }: {
         </nav>
       )}
 
-      {!isPresent && <RouteEditor onViewNewRoute={() => engineRef.current?.fitItinerary(activeChain.value, true)} />}
+      {!isPresent && <RouteEditor onViewNewRoute={viewRoute} />}
       {!editorOpen.value && <ScheduleConflictModal />}
       <Sheets
         onJumpStop={(id) => {
           const s = PLANNER.getStop(id);
           if (s) engineRef.current?.flyToCoord([s.coord.wgs84.lng, s.coord.wgs84.lat], 13.8);
         }}
-        onFitRoute={() => engineRef.current?.fitItinerary(activeChain.value, true)}
+        onFitRoute={viewRoute}
         onReplayTrip={() => {
           setTimeClamped(cal.start, false);
           cruiseRef.current?.start();

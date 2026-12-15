@@ -38,6 +38,11 @@ const MIME = {
 function startStaticServer(dir) {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
+      if (req.url === '/?simulate=503') {
+        res.writeHead(503);
+        res.end('Temporarily unavailable');
+        return;
+      }
       const urlPath = (req.url || '/').split('?')[0];
       const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
       const full = path.join(dir, rel);
@@ -317,6 +322,89 @@ async function readBoardingPass(page) {
   return page.locator('.ticket-thumb canvas').first().evaluate(cv => cv.toDataURL('image/png'));
 }
 
+async function verifyExploreRoute(browser, origin) {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 675 }, hasTouch: true, isMobile: true,
+    timezoneId: 'Asia/Shanghai', serviceWorkers: 'block',
+  });
+  try {
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(12000);
+    const errors = [];
+    p.on('pageerror', e => errors.push(e.message));
+    await p.goto(origin + '/?offline=1#s=S12');
+    await p.waitForFunction(() => {
+      const map = window.__OFFSHORE_V2?.engine?.map;
+      if (!map || map.isMoving()) return false;
+      const c = map.getCenter();
+      return map.getZoom() > 13 && Math.abs(c.lng - 110.016052) < 0.0001 && Math.abs(c.lat - 18.39411) < 0.0001;
+    });
+    await p.locator('.mob-tabbar button').nth(2).tap();
+    const search = p.locator('[data-poi-search]');
+    await search.fill('Vibes');
+    const result = p.locator('[data-route-result="S12"]');
+    await result.waitFor();
+    await p.waitForFunction(() => {
+      const el = document.querySelector('[data-route-result="S12"] button');
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+    assert.match(new URL(await result.locator('a').evaluate(el => el.href)).searchParams.get('keyword'), /Vibes/);
+    await search.fill('黎安海归小镇');
+    const included = p.locator('[data-poi-card="lian-haigui-town"]');
+    await included.locator('.badge-in').waitFor();
+    assert.equal(await included.locator('[data-poi-add]').count(), 0);
+    await search.fill('新村夜市');
+    assert.equal(await p.locator('.poi-list article').first().getAttribute('data-poi-card'), 'xincun-night-market');
+    await p.locator('[data-poi-add="xincun-night-market:1"]').tap();
+    await p.waitForSelector('[data-route-diff-banner]');
+    assert.equal(await p.locator('.toast, [data-mob-budget-delta]').count(), 0);
+    assert.match(await p.locator('.rd-mini-row').innerText(), /833/);
+    const shared = p.url();
+    assert.match(shared, /S08b/);
+    // The bilingual action row used to land underneath the timeline at this height.
+    await p.setViewportSize({ width: 320, height: 568 });
+    await p.locator('.rd-actions button').first().tap();
+    await p.waitForSelector('[data-mobile-sheet="peek"]');
+    for (const [width, height] of [[320, 568], [390, 675], [360, 740], [667, 375], [812, 375], [390, 844]]) {
+      await p.setViewportSize({ width, height });
+      if (width !== 320) await p.locator('.mob-map-fabs button').first().tap();
+      await p.waitForFunction(() => {
+        const engine = window.__OFFSHORE_V2.engine;
+        // The map can settle a frame before the scale and floating controls
+        // finish sliding down from the half sheet to the compact card.
+        const movingControls = Array.from(document.querySelectorAll(
+          '[data-drawer], .mob-map-fabs, .maplibregl-ctrl-bottom-left'
+        )).some(el => el.getAnimations().some(a => a.playState === 'running'));
+        return engine.overview && !engine.map.isMoving() && !movingControls;
+      });
+      const check = await p.evaluate(() => {
+        const eng = window.__OFFSHORE_V2.engine;
+        const map = document.querySelector('#map').getBoundingClientRect();
+        const drawer = document.querySelector('[data-drawer]').getBoundingClientRect();
+        const points = eng.pendingChain.chain.filter(item => item.type !== 'leg').map(({ x }) => {
+          const pt = eng.map.project(x.coord.wgs84);
+          return { id: x.id, x: map.left + pt.x, y: map.top + pt.y };
+        });
+        const blockers = Array.from(document.querySelectorAll('.mob-time-pill, .mob-map-fabs button, .maplibregl-ctrl-scale'))
+          .map(el => el.getBoundingClientRect());
+        const clipped = points.filter(({x, y}) => x < map.left + 10 || x > map.right - 10 ||
+          y < map.top + 10 || y > drawer.top - 10 ||
+          blockers.some(r => x > r.left - 8 && x < r.right + 8 && y > r.top - 8 && y < r.bottom + 8));
+        return { ids: points.map(p => p.id), clipped };
+      });
+      assert.ok(check.ids.includes('S06') && check.ids.includes('S08b'));
+      assert.deepEqual(check.clipped, [], 'Route obscured on ' + width + 'x' + height + ': ' + JSON.stringify(check.clipped));
+    }
+    await p.reload();
+    await p.waitForFunction(() => window.__OFFSHORE_V2?.engine?.pendingChain?.chain.some(it => it.x.id === 'S08b'));
+    assert.deepEqual(errors, []);
+    console.log('PASS Explore, stop links, duplicate prevention, budget, route replay and all pins on six phone viewports');
+  } finally {
+    await ctx.close();
+  }
+}
+
 async function verifyMobilePanels(browser, origin) {
   const ctx = await browser.newContext({
     viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true,
@@ -481,6 +569,10 @@ async function runSuite(browser) {
       }
       return false;
     }, null, { timeout: 15000 });
+
+    const fallback = await page.goto(origin + '/?simulate=503');
+    assert.ok(fallback.fromServiceWorker() && fallback.ok(), 'Use cached app shell on temporary server failure');
+    await page.waitForFunction(() => window.__OFFSHORE_READY === true);
 
     // Switch to FULL OFFLINE mode (simulating zero mobile signal in Lingshui)
     await context.setOffline(true);
@@ -1363,6 +1455,7 @@ print(json.dumps(out))
     await verifyLaunchViewport(browser, origin, 390, 844, 'mobile-390');
     await verifyLaunchViewport(browser, origin, 360, 740, 'mobile-360');
     await verifyMobilePanels(browser, origin);
+    await verifyExploreRoute(browser, origin);
     await verifyOverlayTouches(browser, origin);
     await verifyLaunchViewport(browser, origin, 1280, 800, 'desktop-1280');
 

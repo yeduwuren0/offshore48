@@ -91,7 +91,8 @@ export function encodePointId(id: string, _planner?: RoutePlanner): string {
 }
 
 export function decodePointId(token: string, _planner?: RoutePlanner): string {
-  return FIXED_CODE_TO_ID.get(token) ?? token;
+  const id = FIXED_CODE_TO_ID.get(token) ?? token;
+  return id === 'P_xincun-night-market' ? 'S08b' : id;
 }
 
 const ALNUM_TOKEN_RE = /^[A-Za-z0-9]+$/;
@@ -195,7 +196,7 @@ export function parseUrlState(search: string, hash: string, planner: RoutePlanne
   const tab = h.get('tab');
   if (tab === 'log' || tab === 'stop') out.tab = tab;
 
-  const s = h.get('s');
+  const s = decodePointId(h.get('s') ?? '', planner);
   if (s && planner.points.has(s)) out.stopId = s;
 
   const t = h.get('t');

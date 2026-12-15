@@ -20,7 +20,7 @@ import type {
 } from '../core/types';
 import { WaterIndex, unpackGeo } from '../core/geo';
 import { RoadRouter } from '../core/router';
-import { RoutePlanner, getDayLists, itemAt } from '../core/planner';
+import { RoutePlanner, canonicalStopId, getDayLists, itemAt, poiKey } from '../core/planner';
 import { computeBudget } from '../core/budget';
 import { computeRouteDiff, type RouteDiff } from '../core/diff';
 import { computeChainVerification } from '../core/verify';
@@ -203,6 +203,7 @@ export const activePlan = computed(() => {
 
 export const activeChain = computed<ChainItem[]>(() => activePlan.value.out);
 export const editableDays = computed<[string[], string[], string[]]>(() => getDayLists(activeChain.value));
+export const activePlaceIds = computed(() => new Set(editableDays.value.flat().map(canonicalStopId)));
 export const budget = computed(() => computeBudget(activeChain.value, skipped.value));
 export const routeVerification = computed(() => computeChainVerification(activeChain.value, ROUTE_DATA));
 
@@ -593,12 +594,13 @@ export function applyCustomDays(
     editorMessage.value = notice ? { text: notice, bad: false } : null;
     lastRouteDiff.value = diff;
     routeDiffBannerOpen.value = opts?.showBanner ?? !editorOpen.value;
+    if (routeDiffBannerOpen.value) toastMsg.value = null;
     if (diff.removedLegs.length > 0) {
       fadingLegs.value = { legs: diff.removedLegs, seq: Date.now() };
     }
   });
   syncUrlHash();
-  if (notice) showToast(notice);
+  if (notice && !routeDiffBannerOpen.value) showToast(notice);
   return true;
 }
 
@@ -874,23 +876,10 @@ export function switchSeaBranch(next: SeaBranchMode): void {
     launched.value = true;
     lastRouteDiff.value = diff;
     routeDiffBannerOpen.value = true;
+    toastMsg.value = null;
     if (diff.removedLegs.length > 0) fadingLegs.value = { legs: diff.removedLegs, seq: Date.now() };
   });
   syncUrlHash();
-  const b = budget.value;
-  showToast(
-    next === 'tonight_shore'
-      ? isNonZhLang(L)
-        ? `Tonight ashore: Pier sunset + night market · ¥${b.lean.total}–${b.comfort.total}`
-        : `今晚改在岸上吃：保留其他行程 · ¥${b.lean.total}–${b.comfort.total}`
-      : next === 'alt'
-        ? isNonZhLang(L)
-          ? `No boats all trip (Shore Food) · ¥${b.lean.total}–${b.comfort.total}`
-          : `已切换全程不坐船（岸上吃货线）· ¥${b.lean.total}–${b.comfort.total}`
-        : isNonZhLang(L)
-          ? `${targetPlan.nextPreset === 'custom' ? 'Custom route kept' : 'Original plan restored'} · ¥${b.lean.total}–${b.comfort.total}`
-          : `${targetPlan.nextPreset === 'custom' ? '已保留当前自定义路线' : '已恢复原计划（登渔排吃晚饭）'} · ¥${b.lean.total}–${b.comfort.total}`
-  );
 }
 
 let stampFlashTimer: number | null = null;
@@ -937,7 +926,8 @@ export function clearStampsAction(): void {
 
 export function addPoiToItinerary(poiId: string, dayIdx: 0 | 1 | 2): boolean {
   const poi = POIS_DATA.find((p) => p.id === poiId);
-  const res = PLANNER.insertStop(editableDays.value, poiId, settings.value, { day: dayIdx, lang: lang.value });
+  const stopId = poiKey(poiId);
+  const res = PLANNER.insertStop(editableDays.value, stopId, settings.value, { day: dayIdx, lang: lang.value });
   if (!res.ok) {
     showToast(res.error);
     return false;
@@ -947,7 +937,7 @@ export function addPoiToItinerary(poiId: string, dayIdx: 0 | 1 | 2): boolean {
     res.days,
     undefined,
     isNonZhLang(lang.value) ? `Added ${title} to Day ${dayIdx + 1}` : `已将「${title}」加入 D${dayIdx + 1}`,
-    { manualStopId: poiId }
+    { manualStopId: stopId, titleZh: `已加入 D${dayIdx + 1} · ${title}`, titleEn: `Added to Day ${dayIdx + 1} · ${title}` }
   );
 }
 

@@ -1,18 +1,20 @@
 import { CruiseControls } from './Timeline';
 import { PhotoPreview } from './PhotoPreview';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import photosRaw from '../generated/photos.json';
 import { COPY, biSub, range, tx, txBi, txShort } from '../i18n/dict';
 import { isNonZhLang, localizeHours, transportLabel } from '../i18n/multilingual';
 import { dayOf, hhmm, stopStatus } from '../core/time';
 import { POI_CATEGORIES, getStampInfo } from '../core/studio';
-import { QUICK_SEARCH_TAGS, searchPois } from '../core/search';
+import { QUICK_SEARCH_TAGS, searchCatalogStops, searchPois } from '../core/search';
+import { canonicalStopId, poiKey } from '../core/planner';
 import { activeSpeechKey, speakText } from '../platform/speech';
 import { formatBudgetDelta } from '../core/diff';
 import {
   PLANNER,
   POIS_DATA,
   activeChain,
+  activePlaceIds,
   addPoiToItinerary,
   applyCustomDays,
   budget,
@@ -38,6 +40,7 @@ import {
   poiQuery,
   preset,
   routeVerification,
+  routeDiffBannerOpen,
   selectPresetAction,
   selectedPoiId,
   setLegTransport,
@@ -80,9 +83,17 @@ import {
 
 const PHOTOS = photosRaw as unknown as PhotoSet;
 
-function LocationHint({ precision, address, english }: {
-  precision?: string; address?: string; english: boolean;
+function LocationHint({ name, precision, address, english }: {
+  name: string; precision?: string; address?: string; english: boolean;
 }) {
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText([name, address].filter(Boolean).join(' · '));
+      showToast(english ? 'Address copied' : '地址已复制');
+    } catch {
+      showToast(english ? 'Select the address to copy it manually' : '请长按地址手动复制');
+    }
+  };
   const labels = precision === 'exact' ? ['地点', 'Mapped place']
     : precision === 'street' ? ['街段参考', 'Street area']
     : precision === 'approx' ? ['位置待核', 'Approximate location']
@@ -91,6 +102,11 @@ function LocationHint({ precision, address, english }: {
     <div class="location-hint" data-precision={precision || 'area'}>
       <strong>{labels[english ? 1 : 0]}</strong>
       {address && <span>{address}</span>}
+      <div class="place-actions">
+        {address && <button type="button" onClick={copyAddress}>{english ? 'Copy address' : '复制地址'}</button>}
+        <a href={`https://uri.amap.com/search?keyword=${encodeURIComponent(name)}&city=陵水黎族自治县&callnative=0`}
+          target="_blank" rel="noopener noreferrer">{english ? 'Search Amap ↗' : '高德查找 ↗'}</a>
+      </div>
     </div>
   );
 }
@@ -118,7 +134,7 @@ export function Drawer({
   const heroPhoto = stopPhotoIds.length ? PHOTOS.items[stopPhotoIds[0]] : null;
   const isStamped = stampedStops.value.has(s.id);
   const stampInfo = getStampInfo(s);
-  const activeStopIds = new Set(editableDays.value.flat());
+  const activeStopIds = activePlaceIds.value;
   const selPoi = selectedPoiId.value;
   const sheetState = mobileSheetState.value;
   const mNav = mobileNav.value;
@@ -137,7 +153,27 @@ export function Drawer({
   }, [activeTab, selPoi]);
 
   const catFilter = poiCategory.value;
-  const filteredPois = searchPois(POIS_DATA, catFilter, poiQuery.value);
+  const query = poiQuery.value.trim();
+  const results = useMemo(() => {
+    if (activeTab !== 'explore') return [];
+    const filteredPois = searchPois(POIS_DATA, catFilter, query);
+    const matchedIds = new Set(filteredPois.map(p => poiKey(p.id)));
+    const matchedStops = catFilter === 'all' && query
+      ? searchCatalogStops(ch.flatMap(item => item.type === 'stop' && item.x.kind === 'stop' &&
+          !matchedIds.has(canonicalStopId(item.x.id)) ? [item.x] : []), query)
+      : [];
+    const results = [...filteredPois, ...matchedStops];
+    if (matchedStops.length) {
+      // Keep the synonym ranking inside each group, with literal names first.
+      const q = query.toLowerCase();
+      const rank = (place: typeof results[number]) => {
+        const names = [place.name_zh.toLowerCase(), place.name_en.toLowerCase()];
+        return names.includes(q) ? 2 : names.some(name => name.includes(q)) ? 1 : 0;
+      };
+      results.sort((a, b) => rank(b) - rank(a));
+    }
+    return results;
+  }, [activeTab, catFilter, query, ch]);
 
   const openRoommateCard = (sec: CardSection, stopId = s.id) => {
     cardStopId.value = stopId;
@@ -236,6 +272,7 @@ export function Drawer({
       class={`drawer sheet-${sheetState} ${dragH != null ? 'is-dragging' : ''}`}
       style={dragH != null ? { height: `${Math.round(dragH)}px` } : undefined}
       data-drawer
+      data-exploring={activeTab === 'explore' && mNav !== 'me' ? '' : undefined}
       data-mobile-sheet={sheetState}
     >
       <div
@@ -269,7 +306,7 @@ export function Drawer({
             <b>{stopCostMax > 0 ? range(stopCostMin, stopCostMax) : tx(L, ['免费', 'Free'])}</b>
           </div>
         </div>
-        {lastRouteDiff.value && (
+        {lastRouteDiff.value && !routeDiffBannerOpen.value && (
           <div class="mp-diff-strip mono" data-mob-budget-delta>
             <span>
               {range(lastRouteDiff.value.beforeBudget[0], lastRouteDiff.value.beforeBudget[1])} →{' '}
@@ -397,6 +434,7 @@ export function Drawer({
               <input
                 type="search"
                 data-poi-search
+                aria-label={tx(L, ['搜索地点或行程站点', 'Search places and itinerary stops'])}
                 placeholder={tx(L, ['搜地名/拼音/玩法（如 qsw / 赶海 / 糟粕醋 / 免费）', 'Search place, pinyin, or tag (sunset, tidepool, free)…'])}
                 value={poiQuery.value}
                 onInput={(e) => (poiQuery.value = (e.currentTarget as HTMLInputElement).value)}
@@ -437,9 +475,28 @@ export function Drawer({
               ))}
             </div>
             <div class="poi-list">
-              {filteredPois.map((p) => {
+              {results.map(p => {
+                if ('kind' in p) {
+                  const stop = p;
+                  return (
+                    <article key={stop.id} class="poi-item" data-route-result={stop.id}>
+                      <div class="poi-item-head">
+                        <button type="button" class="poi-title-btn" onClick={() => {
+                          mobileNav.value = 'trip';
+                          goToStop(stop.id);
+                          onFocusStop([stop.coord.wgs84.lng, stop.coord.wgs84.lat]);
+                        }}>
+                          <strong>{isNonZhLang(L) ? stop.name_en : stop.name_zh}</strong>
+                          {biSub(L, stop.name_en) && <span class="bi-en">{stop.name_en}</span>}
+                        </button>
+                        <span class="badge-in"><IconCheck size={12} /> {tx(L, ['已在行程中', 'In plan'])}</span>
+                      </div>
+                      <LocationHint name={stop.name_zh} precision={stop.coord.precision} address={stop.address_zh} english={isNonZhLang(L)} />
+                    </article>
+                  );
+                }
                 const meta = POI_CATEGORIES[p.category] || { zh: p.category, en: p.category, color: '#475569', icon: '' };
-                const inPlan = activeStopIds.has(p.id);
+                const inPlan = activeStopIds.has(poiKey(p.id));
                 const selected = selectedPoiId.value === p.id;
                 return (
                   <article key={p.id} class={`poi-item ${selected ? 'sel' : ''}`} data-poi-card={p.id}>
@@ -462,7 +519,7 @@ export function Drawer({
                         {p.cost_cny_pp.max === 0 ? txBi(L, ['免费', 'Free']) : range(p.cost_cny_pp.min, p.cost_cny_pp.max)}
                       </span>
                     </div>
-                    <LocationHint precision={p.location_precision} address={p.address_zh} english={isNonZhLang(L)} />
+                    <LocationHint name={p.name_zh} precision={p.location_precision} address={p.address_zh} english={isNonZhLang(L)} />
                     <p class="poi-desc">{isNonZhLang(L) ? p.one_liner_en : p.one_liner_zh}</p>
                     {biSub(L, p.one_liner_en) && <p class="poi-desc bi-en">{p.one_liner_en}</p>}
                     {p.intl_student_tip && !isNonZhLang(L) && <p class="poi-tip">{p.intl_student_tip}</p>}
@@ -479,7 +536,10 @@ export function Drawer({
                               key={d}
                               type="button"
                               data-poi-add={`${p.id}:${d}`}
-                              onClick={() => addPoiToItinerary(p.id, d)}
+                              aria-label={tx(L, [`将${p.name_zh}加入第${d + 1}天`, `Add ${p.name_en} to day ${d + 1}`])}
+                              onClick={() => {
+                                if (addPoiToItinerary(p.id, d) && sheetState === 'full') applySheetState('half');
+                              }}
                             >
                               +D{d + 1}
                             </button>
@@ -490,7 +550,7 @@ export function Drawer({
                   </article>
                 );
               })}
-              {filteredPois.length === 0 && (
+              {results.length === 0 && (
                 <p class="poi-empty">{tx(L, ['没有匹配的地点，换个关键词试试。', 'No matching places found.'])}</p>
               )}
             </div>
@@ -515,7 +575,7 @@ export function Drawer({
 
             <h2>{isNonZhLang(L) ? s.name_en : s.name_zh}</h2>
             {L === 'bi' && <div class="en-sub">{s.name_en}</div>}
-            <LocationHint precision={s.coord.precision} address={isNonZhLang(L) ? s.address_en || s.address_zh : s.address_zh} english={isNonZhLang(L)} />
+            <LocationHint name={s.name_zh} precision={s.coord.precision} address={isNonZhLang(L) ? s.address_en || s.address_zh : s.address_zh} english={isNonZhLang(L)} />
 
             <div class="stop-essentials">
               <div class="se-cards">

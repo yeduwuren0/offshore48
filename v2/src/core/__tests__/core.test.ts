@@ -204,6 +204,51 @@ describe('Offshore 48h v2 Core Domain', () => {
     }
   });
 
+  it('checks each Explore place on all three days and round-trips every eligible route', () => {
+    const base = getDayLists(planner.buildBaseChain('main', DEFAULT_SETTINGS));
+    const catalog = planner.getAllCatalogStops().map(s => s.id);
+    const counts = { added: 0, duplicate: 0, boat: 0, schedule: 0 };
+    for (const p of pois) {
+      const id = poiKey(p.id);
+      expect(catalog).toContain(id);
+      for (const day of [0, 1, 2] as const) {
+        const result = planner.insertStop(base, id, DEFAULT_SETTINGS, { day, lang: 'zh' });
+        if (!result.ok) {
+          expect(result.error, p.id).not.toMatch(/不存在|unknown stop/i);
+          if (base.flat().includes(id)) {
+            expect(result.error).toContain('已在行程');
+            counts.duplicate++;
+          } else if (OFFSHORE_ONLY.has(id)) {
+            expect(result.error).toContain('约船');
+            counts.boat++;
+          } else {
+            expect(result.error).toMatch(/^D[123] · /);
+            counts.schedule++;
+          }
+          continue;
+        }
+        counts.added++;
+        expect(result.days[day]).toContain(id);
+        const hash = serializeUrlHash({
+          ...DEFAULT_SETTINGS, days: result.days, lang: 'bi', basemap: 'chart', preset: 'custom',
+          defaultDepDate: DEFAULT_SETTINGS.depDate, defaultDepTime: DEFAULT_SETTINGS.depTime,
+          planner, tier: 'lean', tab: 'log', sheet: null,
+        });
+        expect(parseUrlState('', hash, planner).customDays).toEqual(result.days);
+      }
+    }
+    expect(counts).toEqual({ added: 82, duplicate: 15, boat: 12, schedule: 35 });
+  }, 20000);
+
+  it('retains historical place IDs without offering a duplicate itinerary entry', () => {
+    const old = parseUrlState('', '#preset=custom&route=pk_p17_S12&v=2', planner);
+    expect(old.customDays).toEqual([['P_lian-haigui-town'], ['S08b'], ['S12']]);
+    const ids = planner.getAllCatalogStops(new Set(old.customDays!.flat())).map(s => s.id);
+    expect(ids).toContain('P_lian-haigui-town');
+    expect(ids).not.toContain('S14');
+    expect(planner.insertStop(old.customDays!, 'S14', DEFAULT_SETTINGS).ok).toBe(false);
+  });
+
   it('passes 150-iteration deterministic randomized planner fuzzing', () => {
     let seed = 20261218;
     const rnd = () => {

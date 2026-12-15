@@ -1,4 +1,4 @@
-import maplibregl, { type GeoJSONSource, type LngLatBoundsLike, type Map as MlMap, type Marker } from 'maplibre-gl';
+import maplibregl, { type GeoJSONSource, type Map as MlMap, type Marker } from 'maplibre-gl';
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import basemapsRaw from '../generated/basemaps.json';
 import type { BasemapMode, ChainItem, Lang, Leg, UnpackedGeo } from '../core/types';
@@ -117,8 +117,8 @@ export class OffshoreMapEngine {
   private shimmerPhase = 0;
   private rippleRaf = 0;
   private resizeObs: ResizeObserver | null = null;
-  private containerEl: HTMLElement | null = null;
   private mobileBottomPad = 0;
+  private overview = false;
   private pendingFocus?: { center: [number, number]; zoom: number };
   private currentLang: Lang = 'bi';
   private onLanternPhrase?: (info: LanternPhraseInfo) => void;
@@ -152,7 +152,6 @@ export class OffshoreMapEngine {
     opts?: { allowOnlineHd?: boolean }
   ) {
     this.geo = geo;
-    this.containerEl = container;
     this.currentMode = initialMode;
     this.currentLang = initialLang;
     this.onLanternPhrase = callbacks.onLanternPhrase;
@@ -175,12 +174,17 @@ export class OffshoreMapEngine {
         style,
         center: [110.02, 18.47],
         zoom: isPortrait ? 10.9 : 10.7,
-        minZoom: isPortrait ? 10.4 : 9.6,
+        minZoom: 7,
         maxZoom: 17.5,
-        maxBounds: [
-          [109.66, 18.26],
-          [110.38, 18.75],
-        ],
+        // Constrain the focus, not the entire canvas hidden behind the drawer.
+        // maxBounds would silently zoom back in on wide or shallow screens.
+        transformConstrain: (center, zoom) => ({
+          center: new maplibregl.LngLat(
+            Math.max(109.66, Math.min(110.38, center.lng)),
+            Math.max(18.26, Math.min(18.75, center.lat))
+          ),
+          zoom: Math.max(7, Math.min(17.5, zoom)),
+        }),
         pitchWithRotate: false,
         dragRotate: false,
         attributionControl: false,
@@ -201,10 +205,7 @@ export class OffshoreMapEngine {
         this.resizeObs = new ResizeObserver(() => {
           if (!this.map) return;
           this.map.resize();
-          const w = container.clientWidth;
-          const h = container.clientHeight;
-          const portrait = h > w && w <= 820;
-          this.map.setMinZoom(portrait ? 10.4 : 9.6);
+          if (this.overview) this.fitItinerary(this.pendingChain?.chain ?? [], false);
         });
         this.resizeObs.observe(container);
       }
@@ -223,7 +224,8 @@ export class OffshoreMapEngine {
         if (this.pendingDiurnal) {
           this.setDiurnal(this.pendingDiurnal.state, this.pendingDiurnal.angleDeg);
         }
-        this.fitItinerary(this.pendingChain?.chain ?? [], false);
+        if (this.pendingFocus) this.easeCamera(this.pendingFocus);
+        else this.fitItinerary(this.pendingChain?.chain ?? [], false);
       });
 
       map.on('click', 'stops-circle', (e) => {
@@ -312,6 +314,9 @@ export class OffshoreMapEngine {
         }
       });
 
+      map.on('movestart', event => {
+        if (event.originalEvent) this.overview = false;
+      });
       map.on('dragstart', () => {
         callbacks.onHover?.(null);
         callbacks.onUserInteract();
@@ -726,7 +731,7 @@ export class OffshoreMapEngine {
     if (!this.map || !this.ready) return;
     let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity;
     for (const it of chain) {
-      if (it.type === 'stop' || it.type === 'gate') {
+      if (it.type !== 'leg') {
         const { lng, lat } = it.x.coord.wgs84;
         if (lng < minLng) minLng = lng;
         if (lng > maxLng) maxLng = lng;
@@ -734,17 +739,31 @@ export class OffshoreMapEngine {
         if (lat > maxLat) maxLat = lat;
       }
     }
-    const bounds: LngLatBoundsLike = Number.isFinite(minLng)
-      ? [[minLng, minLat], [maxLng, maxLat]]
-      : [[109.84, 18.36], [110.22, 18.61]];
-    const isMobile = (this.containerEl?.clientWidth ?? 1200) <= 820;
-    this.map.fitBounds(bounds, {
-      padding: isMobile
-        ? { top: 58, bottom: Math.max(134, this.mobileBottomPad + 20), left: 22, right: 22 }
-        : { top: 72, bottom: 86, left: 48, right: 48 },
-      duration: animate ? 650 : 0,
-      essential: animate,
-      maxZoom: 12.2,
+    if (!Number.isFinite(minLng)) [minLng, minLat, maxLng, maxLat] = [109.84, 18.36, 110.22, 18.61];
+    const el = this.map.getContainer();
+    const mobile = window.innerWidth <= 820;
+    const fab = mobile ? el.parentElement?.querySelector<HTMLElement>('.mob-map-fabs') : null;
+    const width = el.clientWidth, height = el.clientHeight;
+    const sideClock = mobile && width >= 560 && window.innerHeight <= 520;
+    const top = Math.min(sideClock ? 20 : mobile ? 58 : 72, Math.floor(height / 4));
+    const bottom = Math.min(mobile ? this.mobileBottomPad + (height > 400 ? 50 : 24) : 86, height - top - 48);
+    const clock = sideClock ? el.parentElement?.querySelector<HTMLElement>('.mob-time-pill') : null;
+    const left = mobile ? (clock?.offsetWidth ?? 0) + 22 : 48;
+    const right = mobile ? (fab?.offsetWidth ?? 0) + 30 : 48;
+    // Compute the scale once in world coordinates. Existing camera padding
+    // from a previously selected place must not count a second time.
+    const nw = maplibregl.MercatorCoordinate.fromLngLat([minLng, maxLat]);
+    const se = maplibregl.MercatorCoordinate.fromLngLat([maxLng, minLat]);
+    const scale = Math.min(Math.max(1, width - left - right) / (se.x - nw.x),
+      Math.max(1, height - top - bottom) / (se.y - nw.y));
+    this.overview = true;
+    this.pendingFocus = undefined;
+    this.map.easeTo({
+      center: new maplibregl.MercatorCoordinate((nw.x + se.x) / 2, (nw.y + se.y) / 2).toLngLat(),
+      zoom: Math.min(12.2, Math.log2(scale / 512)),
+      padding: { top, bottom: Math.max(0, bottom), left, right },
+      pitch: 0, bearing: 0,
+      duration: animate && !this.reduceCameraMotion.matches ? 650 : 0,
     });
   }
 
@@ -752,23 +771,27 @@ export class OffshoreMapEngine {
     const pad = Math.max(0, Math.round(bottomPx));
     if (this.mobileBottomPad === pad) return;
     this.mobileBottomPad = pad;
+    if (this.overview) return this.fitItinerary(this.pendingChain?.chain ?? [], false);
     this.easeCamera(this.pendingFocus);
   }
 
   flyToCoord(coord: [number, number], zoom = 13.4): void {
-    this.easeCamera({ center: coord, zoom });
+    this.overview = false;
+    this.pendingFocus = { center: coord, zoom };
+    this.easeCamera(this.pendingFocus);
   }
 
   // MapLibre cancels the previous easing when another one starts. Preserve
   // an in-flight stop selection when its mobile detail sheet changes padding.
   private easeCamera(target?: { center: [number, number]; zoom: number }): void {
     if (!this.map || !this.ready) return;
-    const mobile = (this.containerEl?.clientWidth ?? 1200) <= 820;
+    const mobile = window.innerWidth <= 820;
     this.map.easeTo({
       ...target,
       padding: { top: mobile ? 48 : 0, bottom: mobile ? this.mobileBottomPad : 0, left: 0, right: 0 },
       duration: this.reduceCameraMotion.matches ? 0 : target ? 550 : 260,
     });
+    this.pendingFocus = undefined;
     if (target && this.map.isMoving()) {
       this.pendingFocus = target;
       this.map.once('moveend', () => { this.pendingFocus = undefined; });
@@ -837,6 +860,7 @@ export class OffshoreMapEngine {
       this.lastCruiseTarget = null;
       return;
     }
+    this.overview = false;
     const prevTgt = this.lastCruiseTarget;
     const targetMoved =
       !prevTgt ||
