@@ -322,6 +322,57 @@ async function readBoardingPass(page) {
   return page.locator('.ticket-thumb canvas').first().evaluate(cv => cv.toDataURL('image/png'));
 }
 
+async function verifySlowBasemaps(browser, origin) {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 675 }, isMobile: true, hasTouch: true,
+    reducedMotion: 'reduce', serviceWorkers: 'block',
+  });
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const requests = [];
+  try {
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(12000);
+    await p.route('**/media/basemaps/**', async route => {
+      requests.push(path.basename(route.request().url()));
+      await held;
+      await route.continue();
+    });
+    await p.goto(origin + '/?offline=1#s=S12', { waitUntil: 'domcontentloaded' });
+    // Require a real hit-testable pin, even if no WebP basemap ever arrives.
+    await p.waitForFunction(() => {
+      const eng = window.__OFFSHORE_V2?.engine;
+      const m = eng?.map;
+      return eng?.ready && !m.isMoving() && Math.abs(m.getCenter().lng - 110.016052) < 0.0001 &&
+        m.queryRenderedFeatures(m.project(m.getCenter()), { layers: ['stops-circle'] }).some(f => f.properties.id === 'S12');
+    });
+    const ms = await p.evaluate(() => Math.round(performance.now()));
+    assert.deepEqual(requests, ['topo-lingshui.webp']);
+    await p.locator('.mob-tabbar button').nth(2).tap();
+    await p.fill('[data-poi-search]', 'Vibes');
+    await p.waitForSelector('[data-route-result="S12"]');
+    await p.locator('.mob-map-fabs button').first().tap();
+    await p.waitForFunction(() => window.__OFFSHORE_V2.engine.overview);
+    const switchTo = mode => p.evaluate(m => window.__OFFSHORE_V2.engine.setBasemap(m), mode);
+    const satellite = p.waitForRequest('**/sat-lingshui.webp');
+    await switchTo('sat');
+    await satellite;
+    assert.equal(await p.evaluate(() => window.__OFFSHORE_V2.engine.map.getLayoutProperty('chart-land', 'visibility')), 'visible');
+    await switchTo('chart');
+    release();
+    await p.waitForFunction(() => window.__OFFSHORE_V2.engine.map.getSource('src-sat')?.image?.width > 0);
+    assert.equal(await p.evaluate(() => window.__OFFSHORE_V2.engine.map.getLayoutProperty('bm-sat', 'visibility')), 'none');
+    assert.equal(requests.length, 2, 'Cancelled satellite mode should not fetch detail images');
+    await switchTo('sat');
+    await p.waitForFunction(() => window.__OFFSHORE_V2.engine.map.getLayoutProperty('bm-sat', 'visibility') === 'visible');
+    assert.deepEqual(await p.evaluate(() => window.__OFFSHORE_V2.engine.errors), []);
+    console.log('PASS map usable before any HD response (' + ms + ' ms), POI search, route fit and late basemap switch');
+  } finally {
+    release();
+    await ctx.close();
+  }
+}
+
 async function verifyExploreRoute(browser, origin) {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 675 }, hasTouch: true, isMobile: true,
@@ -527,6 +578,7 @@ async function runSuite(browser) {
   const origin = `http://127.0.0.1:${port}`;
 
   try {
+    await verifySlowBasemaps(browser, origin);
     // 1. Activate Service Worker precache online, then switch to FULL OFFLINE mode for the entire suite!
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Asia/Shanghai' });
     const page = await context.newPage();

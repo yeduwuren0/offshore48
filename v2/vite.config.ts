@@ -14,6 +14,20 @@ function pwaPrecachePlugin(): Plugin {
   return {
     name: 'offshore48-pwa-precache',
     apply: 'build',
+    // Discover the two map modules with the page, instead of waiting for
+    // the entry chunk to download, parse, and execute the dynamic import.
+    transformIndexHtml(html, ctx) {
+      const chunks = Object.values(ctx.bundle ?? {});
+      return {
+        html,
+        tags: chunks.flatMap(chunk => {
+          if (chunk.type !== 'chunk' || !['App', 'maplibre'].includes(chunk.name)) return [];
+          return [{
+            tag: 'link', attrs: { rel: 'modulepreload', crossorigin: '', href: './' + chunk.fileName },
+          }];
+        }),
+      };
+    },
     closeBundle() {
       const outDir = path.resolve(__dirname, 'dist');
       if (!fs.existsSync(outDir)) return;
@@ -64,7 +78,8 @@ async function populate(cache, urls) {
       const u = pending.shift();
       try {
         if (await cache.match(u)) continue;
-        const res = await fetch(u, { cache: 'no-cache', priority: 'low' });
+        // Vite asset names already contain their content hash.
+        const res = await fetch(u, { cache: u.startsWith('./assets/') ? 'force-cache' : 'no-cache', priority: 'low' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         await cache.put(u, res);
       } catch { missing.push(u); }
@@ -105,7 +120,6 @@ self.addEventListener('activate', (event) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map(k => caches.delete(k)));
     await self.clients.claim();
-    await warmMedia();
   })());
 });
 self.addEventListener('message', (event) => {

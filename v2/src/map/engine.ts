@@ -23,6 +23,7 @@ import {
   SAT_LAYER_IDS,
   TOPO_LAYER_IDS,
   VECTOR_OVERLAY_IDS,
+  addBasemapImages,
   buildUnifiedStyle,
   type BasemapBundle,
 } from './layers';
@@ -136,6 +137,8 @@ export class OffshoreMapEngine {
   private pendingPois: FeatureCollection<Point> | null = null;
   private pendingRuler: { lines: FeatureCollection<LineString>; points: FeatureCollection<Point> } | null = null;
   private currentMode: BasemapMode = 'chart';
+  private displayedMode: BasemapMode = 'chart';
+  private readonly loadedOverviews = new Set<BasemapMode>();
   private onlineHd: boolean;
   private readonly allowOnlineHd: boolean;
   private poisVisible = true;
@@ -161,9 +164,9 @@ export class OffshoreMapEngine {
 
     const isPortrait = container.clientHeight > container.clientWidth && container.clientWidth <= 820;
 
-    // Ensure embedded CJK font is loaded before MapLibre rasterizes local symbol glyphs
+    // The vector chart remains usable while the requested imagery downloads.
     const staticGeo = buildStaticGeoJson(geo, initialLang);
-    const style = buildUnifiedStyle(staticGeo, BASEMAPS, initialMode, {
+    const style = buildUnifiedStyle(staticGeo, 'chart', {
       allowOnlineHd: this.allowOnlineHd,
       onlineHdEnabled: this.onlineHd,
     });
@@ -210,9 +213,17 @@ export class OffshoreMapEngine {
         this.resizeObs.observe(container);
       }
 
+      map.on('sourcedata', event => {
+        if (event.sourceDataType !== 'metadata') return;
+        const mode = event.sourceId === 'src-sat' ? 'sat' : event.sourceId === 'src-topo' ? 'topo' : null;
+        if (!mode || this.loadedOverviews.has(mode)) return;
+        this.loadedOverviews.add(mode);
+        // A slow completion must never undo a newer basemap selection.
+        if (this.currentMode === mode) this.setBasemap(mode);
+      });
+
       map.on('load', () => {
         this.ready = true;
-        this.setBasemap(this.currentMode);
         (this.map?.getSource('roommate-notes') as GeoJSONSource | undefined)?.setData(buildRoommateNotesGeoJson(initialLang));
         this.setPoisVisible(this.poisVisible);
         this.setNotesVisible(this.notesVisible);
@@ -226,6 +237,7 @@ export class OffshoreMapEngine {
         }
         if (this.pendingFocus) this.easeCamera(this.pendingFocus);
         else this.fitItinerary(this.pendingChain?.chain ?? [], false);
+        this.setBasemap(this.currentMode);
       });
 
       map.on('click', 'stops-circle', (e) => {
@@ -341,6 +353,10 @@ export class OffshoreMapEngine {
   setBasemap(mode: BasemapMode): void {
     this.currentMode = mode;
     if (!this.map || !this.ready) return;
+    const overviewReady = this.loadedOverviews.has(mode);
+    addBasemapImages(this.map, BASEMAPS, mode, overviewReady);
+    if (mode !== 'chart' && !overviewReady) return;
+    this.displayedMode = mode;
     const isSat = mode === 'sat';
     const isTopo = mode === 'topo';
     const isChart = mode === 'chart';
@@ -633,7 +649,7 @@ export class OffshoreMapEngine {
       this.beamRaf = 0;
     }
 
-    if (this.currentMode === 'chart') {
+    if (this.displayedMode === 'chart') {
       this.map.setPaintProperty('bg-sea', 'background-color', state.chartSea);
       if (this.map.getLayer('chart-water')) {
         this.map.setPaintProperty('chart-water', 'fill-color', state.chartWater);
@@ -641,12 +657,12 @@ export class OffshoreMapEngine {
       if (this.map.getLayer('chart-land')) {
         this.map.setPaintProperty('chart-land', 'fill-color', state.chartLand);
       }
-    } else if (this.currentMode === 'topo') {
+    } else if (this.displayedMode === 'topo') {
       if (this.map.getLayer('topo-ocean-fill')) {
         this.map.setPaintProperty('topo-ocean-fill', 'fill-color', state.nightIntensity > 0.45 ? '#153652' : '#9dcbe0');
       }
     }
-    if (this.currentMode !== 'sat') {
+    if (this.displayedMode !== 'sat') {
       const nightLabel = state.nightIntensity > 0.45;
       this.map.setPaintProperty('stops-label', 'text-color', nightLabel ? '#fff9ee' : '#182b36');
       this.map.setPaintProperty(

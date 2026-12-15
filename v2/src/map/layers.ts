@@ -1,4 +1,4 @@
-import type { StyleSpecification } from 'maplibre-gl';
+import type { ImageSource, Map as MlMap, StyleSpecification } from 'maplibre-gl';
 import type { BasemapMode } from '../core/types';
 import type { StaticGeoJsonBundle } from './sources';
 
@@ -49,6 +49,41 @@ export const VECTOR_OVERLAY_IDS = [
 ] as const;
 export const CHART_VECTOR_IDS = [...CHART_ONLY_IDS, ...VECTOR_OVERLAY_IDS] as const;
 
+// Mount the overview first. Detailed imagery is only needed for the selected
+// basemap, and the chart shares its shaded relief with the topo overview.
+export function addBasemapImages(map: MlMap, basemaps: BasemapBundle, mode: BasemapMode, overviewReady: boolean): void {
+  const keys = mode === 'sat' ? ['sat', 'satCore', 'satHub', 'satTown', 'satQingshui', 'satFjz']
+    : mode === 'topo' ? ['topo', 'topoCore'] : ['topo'];
+  const online = mode === 'sat' ? 'bm-online-sat' : 'bm-online-topo';
+  const before = map.getLayer(online) ? online : 'topo-ocean-fill';
+  for (const key of overviewReady ? keys : keys.slice(0, 1)) {
+    const entry = basemaps[key];
+    const source = 'src-' + key;
+    if (!entry) continue;
+    const existing = map.getSource<ImageSource>(source);
+    if (existing) {
+      // A failed request leaves an empty, loaded source. Retry on reselect or reconnect.
+      if (existing.loaded() && !existing.image) existing.updateImage({ url: entry.url });
+      continue;
+    }
+    map.addSource(source, { type: 'image', url: entry.url, coordinates: boundsToQuad(entry.bounds) });
+    const topo = key.startsWith('topo');
+    map.addLayer({
+      id: 'bm-' + key, source, type: 'raster',
+      minzoom: key === 'sat' || key === 'topo' ? 0 : key.endsWith('Core') ? 10.3 : key === 'satFjz' ? 12 : 11.6,
+      layout: { visibility: 'none' },
+      paint: { 'raster-fade-duration': 0, 'raster-contrast': topo ? 0.12 : 0 },
+    }, before);
+    if (key === 'topo') {
+      map.addLayer({
+        id: 'chart-relief', source, type: 'raster',
+        layout: { visibility: 'none' },
+        paint: { 'raster-opacity': 0.26, 'raster-fade-duration': 0 },
+      }, 'chart-landcover');
+    }
+  }
+}
+
 export interface UnifiedStyleOptions {
   allowOnlineHd?: boolean;
   onlineHdEnabled?: boolean;
@@ -56,11 +91,10 @@ export interface UnifiedStyleOptions {
 
 /**
  * Single unified MapLibre GL Style (no `glyphs` -> native local WOFF2 CJK rendering via MapLibre 5.11+!).
- * Switching basemaps only flips layer visibility (<1 ms), never rebuilding the WebGL style.
+ * Start with vectors. Even hidden MapLibre image sources delay the first load event.
  */
 export function buildUnifiedStyle(
   staticGeo: StaticGeoJsonBundle,
-  basemaps: BasemapBundle,
   initialMode: BasemapMode,
   opts: UnifiedStyleOptions = {}
 ): StyleSpecification {
@@ -97,14 +131,6 @@ export function buildUnifiedStyle(
     'click-ripple': { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   };
 
-  for (const [k, v] of Object.entries(basemaps)) {
-    sources[`src-${k}`] = {
-      type: 'image',
-      url: v.url,
-      coordinates: boundsToQuad(v.bounds),
-    };
-  }
-
   if (allowOnlineHd) {
     sources['src-online-sat'] = {
       type: 'raster',
@@ -133,16 +159,6 @@ export function buildUnifiedStyle(
       paint: { 'background-color': isSat ? '#082631' : '#cfe3ee' },
     },
     // ---- Raster Basemaps (Native Web Mercator) ----
-    ...(['sat', 'satCore', 'satHub', 'satTown', 'satQingshui', 'satFjz'] as const)
-      .filter((k) => basemaps[k])
-      .map((k) => ({
-        id: `bm-${k}`,
-        type: 'raster' as const,
-        source: `src-${k}`,
-        minzoom: k === 'sat' ? 0 : k === 'satCore' ? 10.3 : k === 'satFjz' ? 12.0 : 11.6,
-        layout: { visibility: vis(isSat) },
-        paint: { 'raster-fade-duration': 0 },
-      })),
     ...(allowOnlineHd
       ? [
           {
@@ -155,16 +171,6 @@ export function buildUnifiedStyle(
           },
         ]
       : []),
-    ...(['topo', 'topoCore'] as const)
-      .filter((k) => basemaps[k])
-      .map((k) => ({
-        id: `bm-${k}`,
-        type: 'raster' as const,
-        source: `src-${k}`,
-        minzoom: k === 'topo' ? 0 : 10.3,
-        layout: { visibility: vis(isTopo) },
-        paint: { 'raster-fade-duration': 0, 'raster-contrast': 0.12 },
-      })),
     ...(allowOnlineHd
       ? [
           {
@@ -240,17 +246,6 @@ export function buildUnifiedStyle(
       layout: { visibility: vis(isChart) },
       paint: { 'fill-color': '#f3efe6' },
     },
-    ...(basemaps.topo
-      ? [
-          {
-            id: 'chart-relief',
-            type: 'raster' as const,
-            source: 'src-topo',
-            layout: { visibility: vis(isChart) },
-            paint: { 'raster-opacity': 0.26, 'raster-fade-duration': 0 },
-          },
-        ]
-      : []),
     {
       id: 'chart-landcover',
       type: 'fill',

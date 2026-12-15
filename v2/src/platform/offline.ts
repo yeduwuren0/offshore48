@@ -7,6 +7,9 @@ export function registerOfflineServiceWorker(onReady: () => void): void {
   });
 
   const resume = () => navigator.serviceWorker.controller?.postMessage({ type: 'WARM_MEDIA' });
+  // Warm optional media in a separate message so slow downloads cannot
+  // hold the worker in "activating" and block a reload of the app shell.
+  navigator.serviceWorker.addEventListener('controllerchange', resume);
   window.addEventListener('online', resume);
   const doRegister = () => {
     navigator.serviceWorker
