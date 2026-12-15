@@ -122,5 +122,6 @@
   }
   .ch-row { justify-content: center; gap: clamp(4px, 2vw, 14px); }
   .ch-title { display: none; }
-  .stage:has(+ .cruise-hud) .drawer { height: calc(42vh - 35px); }
+  /* The phone has its own playback controls in the bottom sheet. */
+  #app:not(.present-mode) .cruise-hud { display: none; }
 }

@@ -224,7 +224,39 @@ async function verifyLaunchViewport(browser, baseUrl, width, height, label) {
   if (demo) await page.waitForSelector('.coast-porthole', { state: 'attached' });
   if (clickCta === '#sail') await page.waitForSelector('.coast-seal');
   await page.waitForSelector('#launch', { state: 'detached' });
-  if (clickCta === '#sail') await page.waitForSelector('#cruiseHud');
+  if (clickCta === '#sail') {
+    await page.waitForSelector('.mp-play.on');
+    const checkCompact = async () => {
+      const size = await page.evaluate(() => {
+        const box = sel => document.querySelector(sel).getBoundingClientRect();
+        const d = box('[data-drawer]');
+        return {
+          height: d.height,
+          below: box('[data-mob-tabbar]').top - d.bottom,
+          blank: d.bottom - box('.mp-scrub').bottom,
+          above: d.top - box('.mob-map-fabs').bottom,
+          mapBottom: box('#map').bottom,
+          navTop: box('[data-mob-tabbar]').top,
+        };
+      });
+      assert.ok(size.height <= 145 && size.below >= 0 && size.below <= 8 &&
+        size.blank >= 0 && size.blank <= 12 && size.above >= 0 &&
+        Math.abs(size.mapBottom - size.navTop) < 1, JSON.stringify(size));
+      return size.height;
+    };
+    const playingH = await checkCompact();
+    assert.equal(await page.locator('.mp-scrub button:visible').count(), 4);
+    await page.click('.mp-play');
+    await page.waitForSelector('.mp-play:not(.on)');
+    assert.equal(await checkCompact(), playingH);
+    await page.click('.mp-play');
+    await page.waitForSelector('.mp-play.on');
+    await page.click('.mob-sheet-handle');
+    await page.waitForSelector('[data-mobile-sheet="half"] .drawer-tabs');
+    await page.locator('[data-mob-tabbar] button').first().click();
+    await page.waitForSelector('[data-mobile-sheet="peek"]');
+    assert.equal(await checkCompact(), playingH);
+  }
   if (label === 'mobile-390') {
     const mobMetrics = await page.evaluate(() => {
       const tb = document.querySelector('.topbar')?.getBoundingClientRect();
@@ -491,6 +523,32 @@ async function runSuite(browser) {
     await page.locator('.log-leg-btn').first().click();
     await page.locator('.log-leg-btn').first().click();
     assert.equal(await page.locator('.log-stop .tm').nth(1).textContent(), '14:20');
+
+    // Use the map clock and the visit day, not just the time of day.
+    const reminderTime = async (value) => {
+      await page.locator('.tl-range').evaluate((el, v) => {
+        el.value = String(v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, value);
+    };
+    const originalTime = await page.locator('.tl-range').inputValue();
+    await reminderTime(2880 + 9 * 60 + 20);
+    await page.click('[data-ferry-expand]');
+    await page.waitForSelector('[data-ferry-row="monkey"][data-phase="visiting"]');
+    const dock = page.locator('.fd-panel');
+    assert.match(await dock.innerText(), /08:45–11:30/);
+    assert.match(await dock.innerText(), /停止入园\s*16:50/);
+    assert.doesNotMatch(await dock.innerText(), /已过参考|7h30|7小时30|呆呆岛|17:00|18:00/);
+    await page.click('.fd-history summary');
+    assert.match(await page.locator('.fd-history').innerText(), /12\/19 周六/);
+    assert.match(await page.locator('[data-ferry-row="rafts"]').innerText(), /19:10/);
+    assert.match(await page.locator('[data-ferry-row="fjz"]').innerText(), /13:15/);
+    await reminderTime(1440 + 17 * 60);
+    await page.waitForSelector('[data-ferry-row="rafts"][data-phase="due"]');
+    assert.equal(await page.locator('.fd-history').count(), 0);
+    await reminderTime(Number(originalTime));
+    await page.click('.fd-head button');
+    console.log('PASS day-aware admission, ferry and return-boat reminders');
 
     // 5. Route Editor + Before/After Diff Card + Dynamic Ferry Removal + Undo
     const initialStat = await page.locator('.stat b').first().textContent();

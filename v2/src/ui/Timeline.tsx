@@ -1,4 +1,4 @@
-import { money, tx, txBi } from '../i18n/dict';
+import { money, tx, txBi, txShort } from '../i18n/dict';
 import { isNonZhLang } from '../i18n/multilingual';
 import { dayOf, fmtT, hm } from '../core/time';
 import { DIURNAL_PRESETS, getDiurnalState } from '../core/diurnal';
@@ -27,6 +27,30 @@ import {
   IconSun,
   IconSunset,
 } from './Icons';
+
+export function CruiseControls({ onNextCruise }: { onNextCruise: () => void }) {
+  const L = lang.value;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => (cruiseFollow.value = !cruiseFollow.value)}
+        class={cruiseFollow.value ? 'on' : ''}
+      >
+        {cruiseFollow.value ? txShort(L, ['跟随', 'Follow']) : txShort(L, ['自由', 'Free'])}
+      </button>
+      <button
+        type="button"
+        onClick={() => (cruiseSpeed.value = cruiseSpeed.value === 1 ? 2 : cruiseSpeed.value === 2 ? 0.5 : 1)}
+      >
+        {cruiseSpeed.value}×
+      </button>
+      <button type="button" onClick={onNextCruise} aria-label={tx(L, ['下一站', 'Next'])}>
+        <IconChevronRight size={14} />
+      </button>
+    </>
+  );
+}
 
 export function Timeline({
   onToggleCruise,
@@ -113,22 +137,7 @@ export function Timeline({
             <span>{fmtT(t, cal.dayLabels)}</span>
             <span>{km.toFixed(1)} km</span>
             <span>≈¥{money(spend)}</span>
-            <button
-              type="button"
-              onClick={() => (cruiseFollow.value = !cruiseFollow.value)}
-              class={cruiseFollow.value ? 'on' : ''}
-            >
-              {cruiseFollow.value ? tx(L, ['跟随', 'Follow']) : tx(L, ['自由', 'Free'])}
-            </button>
-            <button
-              type="button"
-              onClick={() => (cruiseSpeed.value = cruiseSpeed.value === 1 ? 2 : cruiseSpeed.value === 2 ? 0.5 : 1)}
-            >
-              {cruiseSpeed.value}×
-            </button>
-            <button type="button" onClick={onNextCruise} aria-label="Next">
-              <IconChevronRight size={14} />
-            </button>
+            <CruiseControls onNextCruise={onNextCruise} />
           </div>
           <div class="ch-title">{nowLabel}</div>
         </div>

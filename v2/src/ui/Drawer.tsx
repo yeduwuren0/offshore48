@@ -1,3 +1,4 @@
+import { CruiseControls } from './Timeline';
 import { PhotoPreview } from './PhotoPreview';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import photosRaw from '../generated/photos.json';
@@ -82,9 +83,11 @@ const PHOTOS = photosRaw as unknown as PhotoSet;
 export function Drawer({
   onFocusStop,
   onToggleCruise,
+  onNextCruise,
 }: {
   onFocusStop: (coord: [number, number]) => void;
   onToggleCruise?: () => void;
+  onNextCruise: () => void;
 }) {
   const L = lang.value;
   const activeTab = tab.value;
@@ -277,7 +280,7 @@ export function Drawer({
           </button>
         </div>
         <div class="mp-scrub">
-          <button type="button" class={`mp-play ${playing ? 'on' : ''}`} onClick={() => onToggleCruise?.()} aria-label="Play">
+          <button type="button" class={`mp-play ${playing ? 'on' : ''}`} onClick={() => onToggleCruise?.()} aria-label={playing ? tx(L, ['暂停', 'Pause']) : tx(L, ['播放', 'Play'])}>
             {playing ? <IconPause size={13} /> : <IconPlay size={13} />}
           </button>
           <input
@@ -289,6 +292,7 @@ export function Drawer({
             value={Math.round(activeT)}
             onInput={(e) => setTimeClamped(Number((e.currentTarget as HTMLInputElement).value), false)}
           />
+          {playing && <CruiseControls onNextCruise={onNextCruise} />}
         </div>
       </div>
 

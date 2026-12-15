@@ -378,15 +378,28 @@ export function App({ boot, onReady }: {
   const mSheet = mobileSheetState.value;
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const stage = mapElRef.current?.closest<HTMLElement>('.stage');
+    const drawer = stage?.querySelector<HTMLElement>('[data-drawer]');
     const syncPadding = () => {
-      const isMob = window.innerWidth <= 820;
-      const pad = !isMob ? 0 : mSheet === 'half' ? Math.round(window.innerHeight * 0.44) : mSheet === 'peek' ? 142 : 0;
-      engineRef.current?.setMobileBottomPadding(pad);
+      if (window.innerWidth > 820 || !drawer || mSheet === 'full') {
+        engineRef.current?.setMobileBottomPadding(0);
+        return;
+      }
+      // The compact card can grow with a budget change or wrapped text.
+      const peek = mSheet === 'peek';
+      const height = peek ? drawer.offsetHeight : Math.round(window.innerHeight / 2);
+      if (peek) stage?.style.setProperty('--peek-height', height + 'px');
+      engineRef.current?.setMobileBottomPadding(height + 6);
     };
     syncPadding();
+    const observer = new ResizeObserver(syncPadding);
+    if (drawer && mSheet === 'peek') observer.observe(drawer);
     window.addEventListener('resize', syncPadding);
-    return () => window.removeEventListener('resize', syncPadding);
-  }, [mSheet]);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', syncPadding);
+    };
+  }, [mSheet, presentationMode.value]);
 
   const arr = arrivalPopup.value;
   useEffect(() => {
@@ -988,6 +1001,7 @@ export function App({ boot, onReady }: {
               engineRef.current?.flyToCoord(coord, 14.0);
             }}
             onToggleCruise={() => cruiseRef.current?.toggle()}
+            onNextCruise={() => cruiseRef.current?.jumpNext()}
           />
         )}
       </main>

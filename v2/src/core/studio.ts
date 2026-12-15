@@ -1,6 +1,6 @@
 import type { BudgetResult, ChainItem, Lang, Stop, TripSettings } from './types';
 import { isNonZhLang } from '../i18n/multilingual';
-import { hhmm } from './time';
+import { dayOf, hhmm } from './time';
 
 export interface TideDay {
   type: string;
@@ -81,10 +81,10 @@ export interface FerryCutoff {
 }
 
 const FERRY_BASE = [
-  { id: 'monkey' as const, stopIds: ['S11', 'G3', 'G4'] as const, shortZh: '猴岛', shortEn: 'Monkey', nameZh: '南湾猴岛 · 停止入园', nameEn: 'Nanwan Monkey Island · Last Entry', cutMin: 16 * 60 + 50, cutStr: '16:50' },
-  { id: 'daidai' as const, stopIds: ['P_daidai-island'] as const, shortZh: '呆呆', shortEn: 'Daidai', nameZh: '呆呆岛 · 末班离岛船', nameEn: 'Daidai Island · Last Ferry', cutMin: 17 * 60, cutStr: '17:00' },
-  { id: 'rafts' as const, stopIds: ['S08'] as const, shortZh: '渔排', shortEn: 'Rafts', nameZh: '疍家渔排 · 回程船确认', nameEn: 'Tanka Rafts · Confirm Return Boat', cutMin: 17 * 60, cutStr: '17:00' },
-  { id: 'fjz' as const, stopIds: ['S06', 'G1', 'G2'] as const, shortZh: '分界洲', shortEn: 'FJZ', nameZh: '分界洲 · 保守离岛参考', nameEn: 'Fenjiezhou · Plan to Leave By', cutMin: 18 * 60, cutStr: '18:00' },
+  { id: 'monkey' as const, stopIds: ['S11', 'G3', 'G4'] as const, shortZh: '猴岛', shortEn: 'Monkey', nameZh: '南湾猴岛', nameEn: 'Monkey Island', cutMin: 16 * 60 + 50, cutStr: '16:50' },
+  { id: 'daidai' as const, stopIds: ['P_daidai-island'] as const, shortZh: '呆呆', shortEn: 'Daidai', nameZh: '呆呆岛', nameEn: 'Daidai Island', cutMin: 17 * 60, cutStr: '17:00' },
+  { id: 'rafts' as const, stopIds: ['S08'] as const, shortZh: '渔排', shortEn: 'Rafts', nameZh: '疍家渔排', nameEn: 'Tanka rafts', cutMin: 17 * 60, cutStr: '17:00' },
+  { id: 'fjz' as const, stopIds: ['S06', 'G1', 'G2'] as const, shortZh: '分界洲', shortEn: 'FJZ', nameZh: '分界洲岛', nameEn: 'Fenjiezhou', cutMin: 18 * 60, cutStr: '18:00' },
 ];
 
 export function getFerryStatuses(
@@ -94,7 +94,6 @@ export function getFerryStatuses(
 ): FerryCutoff[] {
   const rounded = Math.round(tMinutes);
   const tod = ((rounded % 1440) + 1440) % 1440;
-  const curDay = Math.max(0, Math.min(2, Math.floor(rounded / 1440)));
   return FERRY_BASE.map((r) => {
     const inRoute = !activeStopIds || r.stopIds.some((id) => activeStopIds.has(id));
     let scheduledDay: number | undefined;
@@ -104,10 +103,8 @@ export function getFerryStatuses(
         if (d != null && (scheduledDay == null || d < scheduledDay)) scheduledDay = d;
       }
     }
-    const leftMin =
-      scheduledDay != null ? (scheduledDay - curDay) * 1440 + r.cutMin - tod : r.cutMin - tod;
-    const passed =
-      scheduledDay != null ? curDay > scheduledDay || (curDay === scheduledDay && tod >= r.cutMin) : tod >= r.cutMin;
+    const leftMin = scheduledDay != null ? scheduledDay * 1440 + r.cutMin - rounded : r.cutMin - tod;
+    const passed = inRoute && leftMin < 0;
     return {
       ...r,
       leftMin,
@@ -118,16 +115,57 @@ export function getFerryStatuses(
   });
 }
 
-export function fmtCountdown(leftMin: number, lang: Lang): string {
-  if (leftMin <= 0) return isNonZhLang(lang) ? 'Past cutoff' : '已过参考时点';
-  if (leftMin >= 1440) {
-    const days = Math.floor(leftMin / 1440);
-    return isNonZhLang(lang) ? `In ${days}d+` : `${days}天后参照`;
+export type TripFerry = FerryCutoff & {
+  scheduledDay: number;
+  start: number;
+  end: number;
+  actionIn: number;
+  phase: 'previous' | 'future' | 'upcoming' | 'visiting' | 'due' | 'elapsed' | 'finished' | 'review';
+};
+
+/** Calendar times are relative to trip day 1, just like the map's clock.
+ * A plan is not evidence of boarding, admission, or a confirmed reservation. */
+export function getTripFerries(t: number, chain: readonly ChainItem[]): TripFerry[] {
+  const stops = new Map<string, Extract<ChainItem, { type: 'stop' }>>();
+  const days = new Map<string, number>();
+  for (const item of chain) {
+    if (item.type !== 'stop' || item.x.kind !== 'stop') continue;
+    stops.set(item.x.id, item);
+    days.set(item.x.id, dayOf(item.a));
   }
+  const now = Math.round(t);
+  const today = dayOf(now);
+  const rows: TripFerry[] = [];
+  for (const f of getFerryStatuses(now, new Set(stops.keys()), days)) {
+    const stop = stops.get(f.stopIds[0]);
+    if (!stop || f.scheduledDay == null) continue;
+    const start = stop.x.visitStart ?? stop.a;
+    const end = stop.b;
+    const cutoff = f.scheduledDay * 1440 + f.cutMin;
+    // Entry, planned departure and reconfirming a return boat are distinct events.
+    const actionAt = f.id === 'monkey' ? start : f.id === 'rafts' ? cutoff : end;
+    const conflict = f.id === 'monkey' ? start >= cutoff : f.id !== 'rafts' && end > cutoff;
+    let phase: TripFerry['phase'];
+    if (f.scheduledDay < today) phase = 'previous';
+    else if (now > end || (now === end && f.id === 'monkey')) phase = 'finished';
+    else if (conflict) phase = 'review';
+    else if (f.scheduledDay > today) phase = 'future';
+    else if (f.id === 'monkey' && now >= start) phase = 'visiting';
+    else if (now === actionAt) phase = 'due';
+    else if (now > actionAt) phase = 'elapsed';
+    else phase = 'upcoming';
+    rows.push({ ...f, scheduledDay: f.scheduledDay, start, end, phase, actionIn: actionAt - now });
+  }
+  return rows.sort((a, b) => a.scheduledDay - b.scheduledDay || a.start - b.start);
+}
+
+export function fmtCountdown(leftMin: number, lang: Lang): string {
+  const en = isNonZhLang(lang);
+  if (leftMin < 0) return en ? 'Past reference time' : '已过参考时点';
+  if (leftMin === 0) return en ? 'Now' : '现在';
   const h = Math.floor(leftMin / 60);
   const m = leftMin % 60;
-  if (isNonZhLang(lang)) return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
-  return h > 0 ? `距参考 ${h}h${m}m` : `距参考 ${m}分`;
+  return [h ? h + (en ? 'h' : '小时') : '', m ? m + (en ? 'm' : '分钟') : ''].filter(Boolean).join(en ? ' ' : '');
 }
 
 export const STUDENT_SAVINGS = {

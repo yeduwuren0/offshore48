@@ -11,7 +11,7 @@ import { computeBudget } from '../budget';
 import { FOOD_DAY_STOPS, LIGHTHOUSE_DAY_STOPS, OFFSHORE_ONLY, RoutePlanner, getDayLists, legBearingAt, splitLegAt } from '../planner';
 import { beijingNowParts, buildTripCalendar, nextEdge, openAt } from '../time';
 import { FIXED_POI_CODES, SHARE_SCHEMA_VERSION, buildCanonicalShareUrl, encodePointId, parseUrlState, serializeUrlHash } from '../serialization';
-import { TIDE_DEC_2026, buildShareSummary, getFerryStatuses, getStampInfo, rulerEstimate } from '../studio';
+import { TIDE_DEC_2026, buildShareSummary, getFerryStatuses, getTripFerries, getStampInfo, rulerEstimate } from '../studio';
 import { getDiurnalState } from '../diurnal';
 import { computeRouteDiff, formatBudgetDelta } from '../diff';
 import { encodeQrMatrix, getQrCapacityInfo, QrCapacityError, QR_MAX_BYTES } from '../qr';
@@ -456,6 +456,37 @@ describe('Offshore 48h v2 Core Domain', () => {
     const satEvening = getFerryStatuses(1440 + 18 * 60 + 10, new Set(classic.days.flat()), dayMap);
     expect(satEvening.find((f) => f.id === 'fjz')?.passed).toBe(true);
     expect(satEvening.find((f) => f.id === 'monkey')?.passed).toBe(false);
+  });
+
+  it('separates past visit days, scheduled visits and the time left to the next action', () => {
+    const chain = planner.buildBaseChain('main', DEFAULT_SETTINGS);
+    const at = (d: number, hh: number, mm: number) => getTripFerries(d * 1440 + hh * 60 + mm, chain);
+    const sunday = at(2, 9, 20);
+    expect(sunday.map(f => [f.id, f.phase])).toEqual([
+      ['fjz', 'previous'], ['rafts', 'previous'], ['monkey', 'visiting'],
+    ]);
+    expect(sunday[2]).toMatchObject({ scheduledDay: 2, start: 3405, end: 3570, leftMin: 450 });
+    expect(at(2, 8, 40)[2]).toMatchObject({ phase: 'upcoming', actionIn: 5 });
+    expect(at(2, 11, 30)[2].phase).toBe('finished');
+    expect(at(0, 19, 0).every(f => f.phase === 'future')).toBe(true);
+    expect(at(1, 13, 10)[0]).toMatchObject({ actionIn: 5, leftMin: 290, phase: 'upcoming' });
+    expect(at(1, 13, 15)[0].phase).toBe('due');
+    expect(at(1, 13, 16)[0].phase).toBe('finished');
+    expect(at(1, 16, 59)[1]).toMatchObject({ phase: 'upcoming', actionIn: 1, end: 2590 });
+    expect(at(1, 17, 0)[1]).toMatchObject({ phase: 'due', passed: false, actionIn: 0 });
+    expect(at(1, 17, 1)[1]).toMatchObject({ phase: 'elapsed', passed: true });
+    expect(at(1, 19, 11)[1].phase).toBe('finished');
+    expect(getTripFerries(1530, planner.buildBaseChain('alt', DEFAULT_SETTINGS)).map(f => f.id)).toEqual(['fjz', 'monkey']);
+  });
+
+  it('uses rescheduled visit starts rather than the default day, gate or early arrival', () => {
+    const monkey = planner.buildBaseChain('main', DEFAULT_SETTINGS).find(i => i.type === 'stop' && i.x.id === 'S11');
+    if (!monkey || monkey.type !== 'stop') throw Error('Missing S11');
+    const moved = { ...monkey, a: 1440 + 460, b: 1440 + 660, x: { ...monkey.x, visitStart: 1440 + 480 } };
+    expect(getTripFerries(1440 + 470, [moved])[0]).toMatchObject({ phase: 'upcoming', scheduledDay: 1, actionIn: 10 });
+    expect(getTripFerries(1440 + 480, [moved])[0].phase).toBe('visiting');
+    expect(getTripFerries(2880, [moved])[0].phase).toBe('previous');
+    expect(getTripFerries(1440, [])).toHaveLength(0);
   });
 
   it('routes every road/bus/ebike leg across all presets along OSM roads without cutting across lagoons', () => {

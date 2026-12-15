@@ -707,14 +707,13 @@ dialog#routeEditor.has-conflict {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
-  margin: 4px 0 5px;
 }
 .mp-quick-row button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 24px;
+  height: 28px;
   padding: 0 6px;
   border-radius: 999px;
   border: 1px solid rgba(7, 57, 88, 0.18);
@@ -834,9 +833,6 @@ dialog#routeEditor.has-conflict {
 }
 
 @media (max-width: 820px) {
-  .drawer.sheet-peek {
-    height: 136px;
-  }
   .dcard-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
